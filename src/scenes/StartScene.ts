@@ -108,7 +108,10 @@ export class StartScene extends Phaser.Scene {
 
     const audio = this.registry.get('audio') as AudioService | undefined;
     audio?.sfx('sfx/pop');
-    void audio?.say('voice/start.begruessung');
+    // Koali nickt, solange die Begrüßung läuft (siehe Character.talk).
+    const koali = this.koali;
+    koali?.talk(true);
+    void audio?.say('voice/start.begruessung').then(() => koali?.talk(false));
     // Koali freut sich sichtbar über die Berührung (Hüpfer und Freuden-Pose), während das Bild ausblendet.
     this.koali?.react();
 

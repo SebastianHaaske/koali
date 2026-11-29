@@ -10,6 +10,10 @@ const POSE_FADE_MS = 180;
 const REACT_MS = 900;
 /** Sprunghöhe beim Hüpfen in Pixeln bei Maßstab 1 (auf dem Bildschirm also 30 × unit). */
 const HOP_HEIGHT = 30;
+/** Größte Neigung beim Nicken während einer Ansage in Grad (nach beiden Seiten). */
+const TALK_ANGLE = 3;
+/** Dauer einer Nickbewegung von der einen zur anderen Seite in Millisekunden. */
+const TALK_SWING_MS = 260;
 
 /**
  * Holt die Beschreibung einer Figur aus dem Cache (die Lade-Szene hat sie als `character/<id>` abgelegt).
@@ -34,7 +38,7 @@ export function characterDefFromCache(scene: Phaser.Scene, id: string): Characte
  *
  *   Figur (Lage und Maßstab setzt die Szene, Mittelpunkt der Figur)
  *     └ hopper  (springt nach oben; sein Nullpunkt liegt bei den Füßen)
- *         └ squash  (staucht und streckt beim Hüpfen)
+ *         └ squash  (staucht und streckt beim Hüpfen; neigt sich beim Sprechen, siehe `talk`)
  *             └ breath  (atmet: streckt sich langsam von den Füßen aus)
  *                 ├ zwei Posenbilder (zum Überblenden)
  *                 └ Augen-Überlagerung (nur während des Blinzelns sichtbar)
@@ -60,6 +64,9 @@ export class Character extends Phaser.GameObjects.Container {
   private poseTimer?: Phaser.Time.TimerEvent;
   private reactTimer?: Phaser.Time.TimerEvent;
   private squishTween?: Phaser.Tweens.Tween;
+  /** Das laufende Nicken oder das Zurückneigen danach (siehe `talk`). */
+  private talkTween?: Phaser.Tweens.Tween;
+  private talkOn = false;
 
   /**
    * Baut die Figur an der Stelle (x, y) und meldet sie in der Szene an.
@@ -237,6 +244,51 @@ export class Character extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Schaltet das Sprech-Nicken ein oder aus: Solange eine Ansage läuft, neigt sich die Figur sanft
+   * hin und her (±3°, 260 ms je Richtung). Die Szene ruft `talk(true)` vor `say()` und `talk(false)`,
+   * wenn die Ansage zu Ende ist.
+   *
+   * Warum Nicken statt Mundbewegung: Die Grafiken sind ganze Bilder ohne beweglichen Mund. Ein
+   * Mund-Ausschnitt ist für später vorgesehen; bis dahin zeigt das Nicken, wer gerade spricht.
+   * Warum es Atmen und Hüpfen nicht stört: Es ändert nur die Drehung des Behälters `squash`. Hüpfen
+   * und Stauchen ändern dessen Größe und die Höhe von `hopper`, das Atmen die Größe von `breath`.
+   * Keine zwei Bewegungen schreiben dieselbe Eigenschaft. Der Drehpunkt liegt bei den Füßen, die
+   * Figur bleibt also auf dem Boden stehen.
+   * Ein doppelter Aufruf mit demselben Wert ändert nichts.
+   */
+  talk(on: boolean): void {
+    if (!this.scene || on === this.talkOn) return;
+    this.talkOn = on;
+    this.talkTween?.stop();
+    if (on) {
+      // Ein Zähler über eine volle Schwingung, endlos wiederholt. Der Sinus beginnt bei der
+      // aktuellen Neigung 0, schwingt weich nach rechts, nach links und wieder zur Mitte.
+      this.talkTween = this.scene.tweens.addCounter({
+        from: 0,
+        to: Math.PI * 2,
+        duration: TALK_SWING_MS * 2,
+        repeat: -1,
+        onUpdate: (tween) => {
+          this.squash.angle = TALK_ANGLE * Math.sin(tween.getValue() ?? 0);
+        },
+      });
+    } else {
+      // Weich zurück in die Senkrechte statt hart einzurasten.
+      this.talkTween = this.scene.tweens.add({
+        targets: this.squash,
+        angle: 0,
+        duration: TALK_SWING_MS / 2,
+        ease: 'Sine.easeOut',
+      });
+    }
+  }
+
+  /** Ob das Sprech-Nicken gerade eingeschaltet ist. Die E2E-Tests lesen es. */
+  get talking(): boolean {
+    return this.talkOn;
+  }
+
+  /**
    * Ob die Figur gerade ruhig in der Ruhepose steht (keine Reaktion, keine Überblendung).
    * Atmen und Blinzeln laufen dabei weiter. Die Tests warten darauf, bevor sie ein Bild vergleichen.
    */
@@ -265,6 +317,8 @@ export class Character extends Phaser.GameObjects.Container {
     this.poseTimer?.remove();
     this.reactTimer?.remove();
     if (!fromScene) {
+      // Das Nicken läuft über einen Zähler ohne Zielobjekt; killTweensOf fände ihn nicht.
+      this.talkTween?.stop();
       this.scene.tweens.killTweensOf([this.hopper, this.squash, this.breath, this.front, this.back]);
     }
     super.destroy(fromScene);

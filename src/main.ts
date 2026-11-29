@@ -7,6 +7,7 @@ import { registerServiceWorker } from './core/sw-register';
 import { BootScene } from './scenes/BootScene';
 import { HubScene } from './scenes/HubScene';
 import { StartScene } from './scenes/StartScene';
+import { TestBausteineScene } from './scenes/TestBausteineScene';
 import { installTestHooks } from './test-hooks';
 
 /**
@@ -28,6 +29,10 @@ const gameScenes = games.flatMap((g) => [
   withKey(g.freePlayScene.key, g.freePlayScene.scene),
   ...(g.taskScene ? [withKey(g.taskScene.key, g.taskScene.scene)] : []),
 ]);
+
+// Testszene für die gemeinsamen Bausteine (Hinweis, Ziehen, Fest): nur mit ?test in der Adresse
+// angemeldet, wie die Test-Hooks. Im echten Spiel gibt es sie nicht, und kein Weg führt zu ihr.
+const testScenes = new URLSearchParams(location.search).has('test') ? [TestBausteineScene] : [];
 
 // Schärfe auf Retina-Displays: Das Spiel zeichnet in Gerätepixeln, nicht in CSS-Pixeln.
 //
@@ -66,7 +71,7 @@ const game = new Phaser.Game({
   input: { activePointers: 3 },
   // Szenen der Minispiele (Freies Spiel, ggf. Aufgaben) kommen aus der Registry und werden
   // hier mit angemeldet, damit auch die Test-Hooks sie verfolgen.
-  scene: [BootScene, StartScene, HubScene, ...gameScenes],
+  scene: [BootScene, StartScene, HubScene, ...gameScenes, ...testScenes],
 });
 
 /** Verhindert, dass syncCanvasSize sich über das RESIZE-Ereignis selbst erneut aufruft. */

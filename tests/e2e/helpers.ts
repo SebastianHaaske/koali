@@ -17,8 +17,18 @@ export function activeScene(page: Page): Promise<string> {
 export async function enterTierwelt(page: Page, extraQuery = ''): Promise<void> {
   await page.goto(`/?test=1${extraQuery}`);
   await expect.poll(() => activeScene(page)).toBe('start');
-  await page.mouse.click(10, 10);
-  await expect.poll(() => activeScene(page)).toBe('hub');
+  // Auch hier wiederholt tippen und länger warten: Unter Volllast ging ein einzelner Tipp schon
+  // verloren, oder die Überblendung (600 ms Spieluhr) dauerte länger als die üblichen 5 Sekunden.
+  // Weitere Tipps schaden nicht, der Startbildschirm startet den Hub nur einmal.
+  await expect
+    .poll(
+      async () => {
+        if ((await activeScene(page)) === 'start') await page.mouse.click(10, 10);
+        return activeScene(page);
+      },
+      { intervals: [400], timeout: 20_000 },
+    )
+    .toBe('hub');
   await tapIntoTierwelt(page);
 }
 

@@ -3,6 +3,7 @@ import type { AssetManifest } from './core/content';
 import { loadManifest } from './core/content-loader';
 import { tapSparkCount } from './core/feedback';
 import { findByNameDeep } from './core/find-object';
+import { highlightedName, hintCount } from './core/hint';
 import { pendingGameLoads } from './core/game-assets';
 
 /** Zähler für die Schlüssel der Test-Szenen aus loadInFreshScene. */
@@ -50,6 +51,10 @@ export interface KoaliHooks {
   tapSparks(): number;
   /** Wie oft die Szene mit diesem Schlüssel seit dem Laden gestartet wurde. */
   sceneStarts(key: string): number;
+  /** Name des Objekts, das in der aktiven Szene gerade aufleuchtet (`highlight`), sonst null. */
+  highlighted(): string | null;
+  /** Wie oft `showHint` in der aktiven Szene seit ihrem Start lief. */
+  hintCount(): number;
   /**
    * Hält Tweens, Zeit (Timer) und Partikel der aktiven Szene an, damit Bildschirmaufnahmen
    * deterministisch sind. Es gibt kein Zurück; die Szene bleibt bis zum nächsten Laden stehen.
@@ -159,6 +164,12 @@ export function installTestHooks(game: Phaser.Game): void {
     }
   }
 
+  /** Die oberste aktive Szene, sonst null. */
+  const topScene = (): Phaser.Scene | null => {
+    const active = game.scene.getScenes(true);
+    return active.length > 0 ? active[active.length - 1] : null;
+  };
+
   const poseOf =(name: string): string | null => {
     const active = game.scene.getScenes(true);
     if (active.length === 0) return null;
@@ -178,6 +189,14 @@ export function installTestHooks(game: Phaser.Game): void {
     audioLog: (clear = false) => (clear ? audioCalls.splice(0) : [...audioCalls]),
     tapSparks: tapSparkCount,
     sceneStarts: (key: string) => starts.get(key) ?? 0,
+    highlighted: () => {
+      const scene = topScene();
+      return scene ? highlightedName(scene) : null;
+    },
+    hintCount: () => {
+      const scene = topScene();
+      return scene ? hintCount(scene) : 0;
+    },
     freeze: () => {
       const active = game.scene.getScenes(true);
       if (active.length === 0) return;
