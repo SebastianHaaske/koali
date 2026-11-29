@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
+  <!-- Platzhalter: Tierkind kalb, steht. Weich, ohne Konturen. -->
+  <ellipse cx="320" cy="770" rx="140" ry="20" fill="#000000" opacity="0.08"/>
+  <g transform="translate(0 0)">
+  <rect x="200" y="665" width="80" height="105" rx="40" fill="#E8D5BC"/>
+  <rect x="360" y="665" width="80" height="105" rx="40" fill="#E8D5BC"/>
+  <ellipse cx="320" cy="610" rx="150" ry="125" fill="#F5EBDD"/>
+  <ellipse cx="320" cy="650" rx="93" ry="77.5" fill="#FFFFFF"/>
+  <g>
+  <ellipse cx="145" cy="350" rx="46" ry="92" fill="#E8D5BC" transform="rotate(18 145 350)"/>
+  <ellipse cx="495" cy="350" rx="46" ry="92" fill="#E8D5BC" transform="rotate(-18 495 350)"/>
+  <ellipse cx="320" cy="360" rx="175" ry="155" fill="#F5EBDD"/>
+  <ellipse cx="211.5" cy="386.4" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <ellipse cx="428.5" cy="386.4" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <circle cx="253.5" cy="341.4" r="20" fill="#4A4A55"/>
+  <circle cx="258.5" cy="335.4" r="5" fill="#FFFFFF"/>
+  <circle cx="386.5" cy="341.4" r="20" fill="#4A4A55"/>
+  <circle cx="391.5" cy="335.4" r="5" fill="#FFFFFF"/>
+  <ellipse cx="320" cy="390.29999999999995" rx="66.5" ry="46.5" fill="#FFFFFF"/>
+  <ellipse cx="320" cy="378.29999999999995" rx="28" ry="20" fill="#5A5560"/>
+  <path d="M290 404.29999999999995 Q320 432.29999999999995 350 404.29999999999995" fill="none" stroke="#5A5560" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  </g>
+</svg>

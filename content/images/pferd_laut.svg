@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
+  <!-- Platzhalter: Tier pferd, macht ein Geräusch. Weich, ohne Konturen. -->
+  <ellipse cx="320" cy="770" rx="190" ry="20" fill="#000000" opacity="0.08"/>
+  <g transform="translate(0 0)">
+  <rect x="190" y="650" width="90" height="120" rx="45" fill="#B58C63"/>
+  <rect x="360" y="650" width="90" height="120" rx="45" fill="#B58C63"/>
+  <ellipse cx="320" cy="520" rx="220" ry="200" fill="#C9A27A"/>
+  <ellipse cx="320" cy="560" rx="136.4" ry="124" fill="#D9B98F"/>
+  <ellipse cx="320" cy="250" rx="82.5" ry="148.5" fill="#B58C63"/>
+  <g transform="rotate(-5 320 405)">
+  <ellipse cx="229.7" cy="135.5" rx="40" ry="90" fill="#B58C63" transform="rotate(-10 229.7 135.5)"/>
+  <ellipse cx="410.3" cy="135.5" rx="40" ry="90" fill="#B58C63" transform="rotate(10 410.3 135.5)"/>
+  <ellipse cx="320" cy="270" rx="150" ry="135" fill="#C9A27A"/>
+  <ellipse cx="227" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <ellipse cx="413" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <circle cx="263" cy="253.8" r="15" fill="#4A4A55"/>
+  <circle cx="268" cy="247.8" r="5" fill="#FFFFFF"/>
+  <circle cx="377" cy="253.8" r="15" fill="#4A4A55"/>
+  <circle cx="382" cy="247.8" r="5" fill="#FFFFFF"/>
+  <ellipse cx="320" cy="283.1" rx="28" ry="20" fill="#5A5560"/>
+  <ellipse cx="320" cy="329.1" rx="34" ry="40" fill="#6B4A4A"/>
+  <ellipse cx="320" cy="345.1" rx="22" ry="16" fill="#E58F9A"/>
+  </g>
+  </g>
+  <path d="M120 226 Q104 250 120 274" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.70"/>
+  <path d="M92 220 Q76 250 92 280" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M64 214 Q48 250 64 286" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.40"/>
+  <path d="M520 226 Q536 250 520 274" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.70"/>
+  <path d="M548 220 Q564 250 548 280" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M576 214 Q592 250 576 286" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.40"/>
+</svg>

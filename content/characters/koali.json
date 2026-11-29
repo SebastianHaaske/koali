@@ -3,7 +3,10 @@
   "poses": {
     "stehen": "koali_stehen",
     "winken": "koali_winken",
-    "jubeln": "koali_jubeln"
+    "jubeln": "koali_jubeln",
+    "zeigen-links": "koali_zeigen-links",
+    "zeigen-rechts": "koali_zeigen-rechts",
+    "nachdenken": "koali_nachdenken"
   },
   "idlePose": "stehen",
   "eyeOverlay": { "image": "koali_augen-zu", "x": 270, "y": 295, "width": 240, "height": 50 },

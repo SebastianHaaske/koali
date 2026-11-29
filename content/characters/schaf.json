@@ -1,6 +1,6 @@
 {
   "id": "schaf",
-  "poses": { "stehen": "schaf_stehen" },
+  "poses": { "stehen": "schaf_stehen", "freut-sich": "schaf_freut-sich", "laut": "schaf_laut" },
   "idlePose": "stehen",
-  "tapPoses": ["stehen"]
+  "tapPoses": ["freut-sich", "laut"]
 }

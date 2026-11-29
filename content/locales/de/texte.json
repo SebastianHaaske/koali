@@ -1,0 +1,78 @@
+{
+  "voice/start.begruessung": "Hallo! Schön, dass du da bist!",
+  "voice/hub.tierwelt": "Die Tierwelt!",
+
+  "voice/tier.kuh": "Die Kuh!",
+  "voice/tier.schwein": "Das Schwein!",
+  "voice/tier.schaf": "Das Schaf!",
+  "voice/tier.pferd": "Das Pferd!",
+  "voice/tier.huhn": "Das Huhn!",
+  "voice/tier.ente": "Die Ente!",
+  "voice/tier.hund": "Der Hund!",
+  "voice/tier.katze": "Die Katze!",
+
+  "voice/futter.gras": "Das Gras!",
+  "voice/futter.apfel": "Der Apfel!",
+  "voice/futter.heu": "Das Heu!",
+  "voice/futter.moehre": "Die Möhre!",
+  "voice/futter.koerner": "Die Körner!",
+  "voice/futter.brot": "Das Brot!",
+  "voice/futter.knochen": "Der Knochen!",
+  "voice/futter.fisch": "Der Fisch!",
+
+  "voice/aufgabe.finde.kuh": "Wo ist die Kuh?",
+  "voice/aufgabe.finde.schwein": "Wo ist das Schwein?",
+  "voice/aufgabe.finde.schaf": "Wo ist das Schaf?",
+  "voice/aufgabe.finde.pferd": "Wo ist das Pferd?",
+  "voice/aufgabe.finde.huhn": "Wo ist das Huhn?",
+  "voice/aufgabe.finde.ente": "Wo ist die Ente?",
+  "voice/aufgabe.finde.hund": "Wo ist der Hund?",
+  "voice/aufgabe.finde.katze": "Wo ist die Katze?",
+
+  "voice/aufgabe.hoer": "Wer macht dieses Geräusch?",
+
+  "voice/aufgabe.mama.kalb": "Wer ist die Mama vom Kalb?",
+  "voice/aufgabe.mama.ferkel": "Wer ist die Mama vom Ferkel?",
+  "voice/aufgabe.mama.lamm": "Wer ist die Mama vom Lamm?",
+  "voice/aufgabe.mama.fohlen": "Wer ist die Mama vom Fohlen?",
+  "voice/aufgabe.mama.kueken": "Wer ist die Mama vom Küken?",
+  "voice/aufgabe.mama.entlein": "Wer ist die Mama vom Entlein?",
+  "voice/aufgabe.mama.welpe": "Wer ist die Mama vom Welpen?",
+  "voice/aufgabe.mama.kaetzchen": "Wer ist die Mama vom Kätzchen?",
+
+  "voice/aufgabe.futter.kuh": "Was frisst die Kuh?",
+  "voice/aufgabe.futter.schwein": "Was frisst das Schwein?",
+  "voice/aufgabe.futter.schaf": "Was frisst das Schaf?",
+  "voice/aufgabe.futter.pferd": "Was frisst das Pferd?",
+  "voice/aufgabe.futter.huhn": "Was frisst das Huhn?",
+  "voice/aufgabe.futter.ente": "Was frisst die Ente?",
+  "voice/aufgabe.futter.hund": "Was frisst der Hund?",
+  "voice/aufgabe.futter.katze": "Was frisst die Katze?",
+
+  "voice/aufgabe.schatten": "Welches Tier passt in den Schatten?",
+  "voice/aufgabe.sortieren.beine": "Wer hat zwei Beine und wer hat vier?",
+  "voice/aufgabe.sortieren.haut": "Wer hat Federn und wer hat Fell?",
+
+  "voice/lob.1": "Super!",
+  "voice/lob.2": "Toll gemacht!",
+  "voice/lob.3": "Prima!",
+  "voice/lob.4": "Das hast du fein gemacht!",
+  "voice/lob.5": "Ganz genau!",
+  "voice/lob.6": "Klasse!",
+  "voice/lob.7": "Wunderbar!",
+  "voice/lob.8": "Juhu, das war richtig gut!",
+
+  "voice/ermutigung.1": "Fast! Probier es noch mal.",
+  "voice/ermutigung.2": "Das schaffst du!",
+  "voice/ermutigung.3": "Schau noch mal genau hin.",
+  "voice/ermutigung.4": "Nicht schlimm, versuch es noch mal.",
+  "voice/ermutigung.5": "Du bist ganz nah dran!",
+  "voice/ermutigung.6": "Komm, wir probieren es zusammen noch mal.",
+
+  "voice/hinweis.1": "Schau mal, hier!",
+  "voice/hinweis.2": "Ich glaube, das könnte es sein.",
+  "voice/hinweis.3": "Siehst du, was da wackelt?",
+
+  "voice/fest.geschafft": "Du hast alles geschafft! Hurra!",
+  "voice/fest.nochmal": "Wollen wir noch mal spielen?"
+}

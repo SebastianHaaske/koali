@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Platzhalter: Stern, weich. -->
+  <path d="M128.0 34.0 L153.9 96.3 L221.2 101.7 L169.9 145.6 L185.6 211.3 L128.0 176.1 L70.4 211.3 L86.1 145.6 L34.8 101.7 L102.1 96.3 Z" fill="#F7D774" stroke="#F7D774" stroke-width="22" stroke-linejoin="round"/>
+  <ellipse cx="108" cy="112" rx="14" ry="22" fill="#FFFFFF" opacity="0.45" transform="rotate(30 108 112)"/>
+</svg>

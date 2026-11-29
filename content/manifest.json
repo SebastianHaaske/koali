@@ -4,7 +4,14 @@
     "koali_augen-zu": "images/koali_augen-zu.svg",
     "koali_winken": "images/koali_winken.svg",
     "koali_jubeln": "images/koali_jubeln.svg",
-    "hub_hintergrund": "images/hub_hintergrund.svg"
+    "hub_hintergrund": "images/hub_hintergrund.svg",
+    "koali_zeigen-links": "images/koali_zeigen-links.svg",
+    "koali_zeigen-rechts": "images/koali_zeigen-rechts.svg",
+    "koali_nachdenken": "images/koali_nachdenken.svg",
+    "ui_stern": "images/ui_stern.svg",
+    "ui_nochmal": "images/ui_nochmal.svg",
+    "ui_wiese": "images/ui_wiese.svg",
+    "ui_home": "images/ui_home.svg"
   },
   "audio": {
     "sfx/pop": "audio/sfx/pop.mp3"

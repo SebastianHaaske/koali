@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
+  <!-- Platzhalter: Tier schwein, freut sich und hüpft. Weich, ohne Konturen. -->
+  <ellipse cx="320" cy="770" rx="170" ry="20" fill="#000000" opacity="0.08"/>
+  <g transform="translate(0 -18)">
+  <rect x="190" y="650" width="90" height="120" rx="45" fill="#F2B3B3"/>
+  <rect x="360" y="650" width="90" height="120" rx="45" fill="#F2B3B3"/>
+  <ellipse cx="320" cy="520" rx="220" ry="200" fill="#F8C9C9"/>
+  <ellipse cx="320" cy="560" rx="136.4" ry="124" fill="#FADADA"/>
+  <g>
+  <path d="M151 215.5 L196 71.75 L290 161.75 Z" fill="#F2B3B3" stroke="#F2B3B3" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M489 215.5 L444 71.75 L350 161.75 Z" fill="#F2B3B3" stroke="#F2B3B3" stroke-width="24" stroke-linejoin="round"/>
+  <ellipse cx="320" cy="270" rx="150" ry="135" fill="#F8C9C9"/>
+  <ellipse cx="227" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.95"/>
+  <ellipse cx="413" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.95"/>
+  <path d="M248 257.8 Q263 231.3 278 257.8" fill="none" stroke="#4A4A55" stroke-width="7" stroke-linecap="round"/>
+  <path d="M362 257.8 Q377 231.3 392 257.8" fill="none" stroke="#4A4A55" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="320" cy="297.1" rx="60" ry="40.5" fill="#F2B3B3"/>
+  <ellipse cx="298" cy="297.1" rx="8" ry="12" fill="#C98A8A"/>
+  <ellipse cx="342" cy="297.1" rx="8" ry="12" fill="#C98A8A"/>
+  <ellipse cx="320" cy="283.1" rx="28" ry="20" fill="#5A5560"/>
+  <path d="M274 309.1 Q320 367.1 366 309.1" fill="none" stroke="#5A5560" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  </g>
+</svg>

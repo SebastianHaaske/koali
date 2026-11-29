@@ -6,6 +6,10 @@
 //
 // Geprüft werden: content/manifest.json, content/characters/*.json und die Spiel-Manifeste
 // content/games/*/manifest.json (Regel R3: per Dateisystem, nicht über die Registry).
+// Außerdem: content/config/spiel.json, content/locales/de/texte.json (Schlüsselregel),
+// content/games/tierwelt/animals.json (Verweise) und die Sprachdateien zu den Texten.
+// Fehlende Sprachdateien sind eine Warnung (eine Zeile auf stderr mit der Anzahl), mit
+// `--streng` ein Fehler.
 // Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N}, Exit 0; bei Fehlern die
 // vollständige Liste und Exit 1. Läuft mit Node direkt (Typ-Entfernung), kein Build nötig.
 
@@ -14,6 +18,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { characterImageKeys, findKeyCollisions, missingFiles, validateCharacter, validateManifest } from '../src/core/content.ts';
 import type { AssetManifest } from '../src/core/content.ts';
+import { validateGameConfig } from '../src/core/content.ts';
+import { isVoiceKey, voicePath } from '../src/core/voice-keys.ts';
+import { validateAnimals } from '../src/games/tierwelt/animals.ts';
 
 const contentDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'content');
 const problems: string[] = [];
@@ -85,6 +92,71 @@ if (existsSync(charactersDir)) {
     } catch (e) {
       problems.push(`${file}: ${(e as Error).message}`);
     }
+  }
+}
+
+// 4. Spielregeln (content/config/spiel.json): Pflicht, weil die Aufgabenrunde sie liest.
+const spielFile = join(contentDir, 'config', 'spiel.json');
+if (!existsSync(spielFile)) {
+  problems.push(`${spielFile}: Datei fehlt`);
+} else {
+  const raw = readJson(spielFile);
+  if (raw !== null) {
+    try {
+      validateGameConfig(raw);
+      count += 1;
+    } catch (e) {
+      problems.push(`${spielFile}: ${(e as Error).message}`);
+    }
+  }
+}
+
+// 5. Sprachtexte (content/locales/de/texte.json): jeder Schlüssel muss der Schlüsselregel folgen.
+const texteFile = join(contentDir, 'locales', 'de', 'texte.json');
+const voiceKeys: string[] = [];
+if (!existsSync(texteFile)) {
+  problems.push(`${texteFile}: Datei fehlt`);
+} else {
+  const raw = readJson(texteFile);
+  if (raw !== null) {
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      problems.push(`${texteFile}: kein Objekt`);
+    } else {
+      for (const [key, text] of Object.entries(raw as Record<string, unknown>)) {
+        if (!isVoiceKey(key)) problems.push(`${texteFile}: "${key}" ist kein gültiger Sprachschlüssel`);
+        else if (typeof text !== 'string' || text.trim() === '') problems.push(`${texteFile}: Text zu ${key} fehlt`);
+        else voiceKeys.push(key);
+      }
+      count += voiceKeys.length;
+    }
+  }
+}
+
+// 6. Tierkatalog (content/games/tierwelt/animals.json): Verweise auf Figuren, Bilder und Texte müssen stimmen.
+const animalsFile = join(gamesDir, 'tierwelt', 'animals.json');
+if (existsSync(animalsFile)) {
+  const raw = readJson(animalsFile);
+  if (raw !== null) {
+    try {
+      const characterIds = existsSync(charactersDir)
+        ? readdirSync(charactersDir).filter((n) => n.endsWith('.json')).map((n) => n.replace(/\.json$/, ''))
+        : [];
+      const catalog = validateAnimals(raw, { characters: characterIds, images: [...knownImageKeys], voiceKeys });
+      count += catalog.animals.length + catalog.foods.length;
+    } catch (e) {
+      problems.push(`${animalsFile}: ${(e as Error).message}`);
+    }
+  }
+}
+
+// 7. Sprachdateien: In Teil A fehlen sie noch, das ist nur eine Warnung (eine Zeile mit der
+// Anzahl). Mit --streng (ab dem Sprachschub) ist jede fehlende Datei ein Fehler.
+const missingVoice = voiceKeys.map((k) => voicePath(k)).filter((p) => !existsSync(join(contentDir, p)));
+if (missingVoice.length > 0) {
+  if (process.argv.includes('--streng')) {
+    for (const p of missingVoice) problems.push(`Sprachdatei fehlt: ${p}`);
+  } else {
+    console.error(`Sprachdateien fehlen: ${missingVoice.length}`);
   }
 }
 
