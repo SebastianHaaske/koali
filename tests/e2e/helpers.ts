@@ -50,3 +50,51 @@ export async function tapIntoTierwelt(page: Page): Promise<void> {
     )
     .toBe('tierwelt-frei');
 }
+
+/**
+ * Wartet, bis die Aufgabenszene läuft und ihre erste Aufgabe aufgebaut hat (Bilder und Figuren geladen).
+ */
+export async function waitForTask(page: Page): Promise<void> {
+  await expect.poll(() => activeScene(page), { timeout: 20_000 }).toBe('tierwelt-aufgaben');
+  await expect.poll(() => page.evaluate(() => window.__koali!.task() !== null), { timeout: 20_000 }).toBe(true);
+}
+
+/**
+ * Führt direkt in die Aufgabenszene der Tierwelt, ohne Umweg über Hub und freies Spiel.
+ * Die Adresse trägt `?test=1&seed=7&stufe=N`: Mit dem festen Startwert stellt die Szene bei jedem
+ * Lauf dieselben Aufgaben. `clockScale` verlangsamt die Uhr der Szene schon vor ihrem Start
+ * (1 = normal); damit lässt sich die Sperre während der Ansage sicher treffen.
+ * Route-Sperren (fehlende Dateien) setzt der Test vor dem Aufruf.
+ */
+export async function enterAufgaben(page: Page, stufe: number, clockScale = 1): Promise<void> {
+  await page.goto(`/?test=1&seed=7&stufe=${stufe}`);
+  await expect.poll(() => activeScene(page)).toBe('start');
+  await page.evaluate(
+    ([s, scale]) => {
+      const game = window.__koali!.game;
+      game.scene.getScene('tierwelt-aufgaben').time.timeScale = scale!;
+      game.scene.stop('start');
+      game.scene.start('tierwelt-aufgaben', { stufe: s });
+    },
+    [stufe, clockScale] as const,
+  );
+  await waitForTask(page);
+}
+
+/**
+ * Tippt im freien Spiel der Tierwelt auf den Stern, bis die Aufgabenszene ihre erste Aufgabe zeigt.
+ * Wiederholt, weil der Stern erst nach dem Laden der Bilder da ist; weitere Tipps ignoriert er.
+ */
+export async function startRundeUeberStern(page: Page): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const p = await page.evaluate(() => window.__koali!.pointOf('start-runde'));
+        if (p !== null && (await activeScene(page)) === 'tierwelt-frei') await page.mouse.click(p.x, p.y);
+        return activeScene(page);
+      },
+      { intervals: [400], timeout: 20_000 },
+    )
+    .toBe('tierwelt-aufgaben');
+  await waitForTask(page);
+}

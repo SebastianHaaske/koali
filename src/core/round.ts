@@ -1,4 +1,6 @@
 // Rundenlogik (rein, ohne Phaser): eine Runde besteht aus N Aufgaben, je Aufgabe werden die Versuche gezählt.
+// Zur Sperre: nextTask lässt die Sperre stehen, die Szene ruft unlock nach der Ansage. Auch die erste
+// Aufgabe sperrt die Szene mit lock, solange sie angesagt wird (Tipps während einer Ansage zählen nicht).
 
 /** Was auf eine Antwort folgt: loben, ermutigen, Lösung zeigen oder nichts (gesperrt/fertig). */
 export type AnswerOutcome = 'praise' | 'encourage' | 'reveal' | 'ignore';
@@ -6,8 +8,15 @@ export type AnswerOutcome = 'praise' | 'encourage' | 'reveal' | 'ignore';
 /** Zustand einer Runde: aktuelle Aufgabe, Fehlversuche in ihr, Sperre während Ansage/Rückmeldung, Ende. */
 export interface RoundState { index: number; total: number; wrongTries: number; locked: boolean; done: boolean }
 
-/** Neue Runde mit `total` Aufgaben, noch nichts gespielt. */
+/**
+ * Neue Runde mit `total` Aufgaben, noch nichts gespielt.
+ * Wirft bei einer unbrauchbaren Zahl (keine ganze Zahl oder kleiner als 1): Eine Runde ohne Aufgaben
+ * käme nie zu einem Ende, das soll sofort auffallen.
+ */
 export function startRound(total: number): RoundState {
+  if (!Number.isInteger(total) || total < 1) {
+    throw new Error(`Eine Runde braucht mindestens 1 Aufgabe (ganze Zahl), nicht ${String(total)} Aufgaben`);
+  }
   return { index: 0, total, wrongTries: 0, locked: false, done: false };
 }
 
@@ -32,8 +41,21 @@ export function unlock(state: RoundState): RoundState {
   return { ...state, locked: false };
 }
 
-/** Nächste Aufgabe nach `praise`: Fehlversuche zurück auf 0, nach der letzten Aufgabe `done`. */
+/**
+ * Sperrt die Runde, ohne dass eine Antwort vorliegt: für die Ansage einer Aufgabe.
+ * Warum: Tipps während einer Ansage zählen nicht; die Szene ruft danach `unlock`.
+ */
+export function lock(state: RoundState): RoundState {
+  return { ...state, locked: true };
+}
+
+/**
+ * Nächste Aufgabe nach `praise`: Fehlversuche zurück auf 0, nach der letzten Aufgabe `done`.
+ * Die Sperre bleibt, wie sie ist (siehe Kopf der Datei). Ist die Runde schon fertig, ändert sich
+ * nichts mehr: Ein doppelter Aufruf zählt nicht über das Ende hinaus.
+ */
 export function nextTask(state: RoundState): RoundState {
+  if (state.done) return state;
   const index = state.index + 1;
   return { ...state, index, wrongTries: 0, done: index >= state.total };
 }

@@ -5,9 +5,39 @@ import { tapSparkCount } from './core/feedback';
 import { findByNameDeep } from './core/find-object';
 import { highlightedName, hintCount } from './core/hint';
 import { pendingGameLoads } from './core/game-assets';
+import type { RoundState } from './core/round';
 
 /** Zähler für die Schlüssel der Test-Szenen aus loadInFreshScene. */
 let loadCounter = 0;
+
+/**
+ * Was eine Aufgabenszene den Tests über ihre laufende Aufgabe verrät. Die Namen (`target`, `drag`,
+ * `wrong`, `objects`) sind Namen von Spielobjekten, passend zu `pointOf` und `boundsOf`.
+ */
+export interface TaskInfo {
+  /** Art der Aufgabe, z. B. `finde` oder `sortieren`. */
+  kind: string;
+  /** Die richtige Antwort als Kennung aus der Aufgabe (Tier, Futter oder Gruppe). */
+  correct: string;
+  /** Alle Antwortmöglichkeiten als Kennungen. */
+  options?: string[];
+  /** Name des Objekts, das gezogen wird; fehlt bei Aufgaben zum Antippen. */
+  drag?: string;
+  /** Name des richtigen Ziels: antippen bzw. das gezogene Objekt dort ablegen. */
+  target: string;
+  /** Namen der falschen Ziele. */
+  wrong: string[];
+  /** Namen aller Objekte, die das Kind in dieser Aufgabe antippt oder zieht (für die Layout-Prüfung). */
+  objects: string[];
+  /** Nur beim Sortieren: wie viele Tiere schon in einem Korb liegen. */
+  sorted?: number;
+}
+
+/** Eine Szene, die den Tests ihre Aufgabe und ihren Rundenzustand zeigt (die Aufgabenszenen der Minispiele). */
+interface TaskDebug {
+  debugTask?: () => TaskInfo | null;
+  debugRound?: () => RoundState | null;
+}
 
 /** Bildschirmposition (CSS-Pixel) eines Spielobjekts. */
 export interface ScreenPoint {
@@ -55,6 +85,10 @@ export interface KoaliHooks {
   highlighted(): string | null;
   /** Wie oft `showHint` in der aktiven Szene seit ihrem Start lief. */
   hintCount(): number;
+  /** Die laufende Aufgabe der aktiven Szene; null, wenn sie keine Aufgabenszene ist, noch lädt oder die Runde fertig ist. */
+  task(): TaskInfo | null;
+  /** Der Rundenzustand der aktiven Szene; null, wenn sie keine Aufgabenszene ist oder noch lädt. */
+  roundState(): RoundState | null;
   /**
    * Hält Tweens, Zeit (Timer) und Partikel der aktiven Szene an, damit Bildschirmaufnahmen
    * deterministisch sind. Es gibt kein Zurück; die Szene bleibt bis zum nächsten Laden stehen.
@@ -197,6 +231,9 @@ export function installTestHooks(game: Phaser.Game): void {
       const scene = topScene();
       return scene ? hintCount(scene) : 0;
     },
+    // Die Hooks kennen kein Spiel beim Namen: Jede Szene mit `debugTask`/`debugRound` wird gefragt.
+    task: () => (topScene() as TaskDebug | null)?.debugTask?.() ?? null,
+    roundState: () => (topScene() as TaskDebug | null)?.debugRound?.() ?? null,
     freeze: () => {
       const active = game.scene.getScenes(true);
       if (active.length === 0) return;

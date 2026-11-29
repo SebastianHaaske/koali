@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { answer, nextTask, pickLevelForTask, startRound, unlock } from '../../src/core/round';
+import { answer, lock, nextTask, pickLevelForTask, startRound, unlock } from '../../src/core/round';
 
 describe('Runde', () => {
   test('Startzustand', () => {
@@ -55,6 +55,39 @@ describe('Runde', () => {
     expect(s.done).toBe(true);
     expect(answer(s, true).outcome).toBe('ignore');
     expect(answer(s, false).outcome).toBe('ignore');
+  });
+
+  test('startRound lehnt eine unbrauchbare Aufgabenzahl ab', () => {
+    expect(() => startRound(0)).toThrow(/Aufgaben/);
+    expect(() => startRound(-2)).toThrow(/Aufgaben/);
+    expect(() => startRound(2.5)).toThrow(/Aufgaben/);
+    expect(() => startRound(Number.NaN)).toThrow(/Aufgaben/);
+  });
+
+  test('lock sperrt (für die Ansage), jede Antwort wird dann ignoriert, unlock gibt wieder frei', () => {
+    const fresh = Object.freeze(startRound(6));
+    const s = lock(fresh);
+    expect(s.locked).toBe(true);
+    expect(fresh.locked).toBe(false);
+    expect(answer(s, true)).toEqual({ state: s, outcome: 'ignore' });
+    expect(answer(s, false).outcome).toBe('ignore');
+    expect(answer(unlock(s), true).outcome).toBe('praise');
+  });
+
+  test('nextTask lässt die Sperre stehen (die Szene ruft unlock nach der Ansage)', () => {
+    const praised = answer(startRound(6), true).state;
+    const s = nextTask(praised);
+    expect(s.index).toBe(1);
+    expect(s.locked).toBe(true);
+    expect(answer(s, true).outcome).toBe('ignore');
+  });
+
+  test('nextTask nach dem Ende ändert nichts mehr (kein Weiterzählen bei doppeltem Aufruf)', () => {
+    let s = startRound(1);
+    s = nextTask(answer(s, true).state);
+    expect(s.done).toBe(true);
+    expect(s.index).toBe(1);
+    expect(nextTask(s)).toBe(s);
   });
 
   test('Zustand wird nie verändert', () => {
