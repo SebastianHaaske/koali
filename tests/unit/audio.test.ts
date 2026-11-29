@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
-import { AudioService, isAnimalSound,type SoundBackend, type SoundHandle } from '../../src/core/audio';
+import { AudioService, isAnimalSound, type SoundBackend, type SoundHandle } from '../../src/core/audio';
 
 // Fake-Handle: merkt sich stop() und lässt den Test "complete" auslösen.
 type FakeHandle = SoundHandle & { stop: Mock<() => void>; setVolume: Mock<(v: number) => void>; finish: () => void; halt: () => void };
@@ -232,6 +232,61 @@ describe('AudioService', () => {
       // Nach dem Ausblenden startet dieselbe Musik wieder neu.
       service.music('musik/tierwelt');
       expect(backend.play).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('N2: dieselbe Musik zurück während des Ausblendens läuft weiter, ohne zweiten Ton', () => {
+    vi.useFakeTimers();
+    try {
+      service.music('musik/tierwelt');
+      const h = handles.get('musik/tierwelt')!;
+      service.stopMusic(600);
+      vi.advanceTimersByTime(200);
+      service.music('musik/tierwelt');
+      expect(backend.play).toHaveBeenCalledOnce();
+      expect(h.setVolume).toHaveBeenLastCalledWith(0.35);
+      vi.advanceTimersByTime(1000);
+      expect(h.stop).not.toHaveBeenCalled();
+      // Der Ton ist wieder die laufende Musik: Lautstärke folgt, stopMusic wirkt.
+      service.setVolume('music', 0.2);
+      expect(h.setVolume).toHaveBeenLastCalledWith(0.2);
+      service.stopMusic();
+      expect(h.stop).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('N2: andere Musik während des Ausblendens beendet den ausklingenden Ton sofort', () => {
+    vi.useFakeTimers();
+    try {
+      service.music('a');
+      service.stopMusic(600);
+      service.music('b');
+      expect(handles.get('a')!.stop).toHaveBeenCalledOnce();
+      const calls = handles.get('a')!.setVolume.mock.calls.length;
+      vi.advanceTimersByTime(1000);
+      expect(handles.get('a')!.setVolume.mock.calls.length).toBe(calls); // Zeitgeber ist abgebrochen
+      expect(backend.play).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('N2: wird der ausklingende Ton von außen beendet, läuft der Zeitgeber nicht weiter', () => {
+    vi.useFakeTimers();
+    try {
+      service.music('a');
+      const h = handles.get('a')!;
+      service.stopMusic(600);
+      vi.advanceTimersByTime(100);
+      h.halt();
+      const calls = h.setVolume.mock.calls.length;
+      vi.advanceTimersByTime(1000);
+      expect(h.setVolume.mock.calls.length).toBe(calls);
+      expect(h.stop).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

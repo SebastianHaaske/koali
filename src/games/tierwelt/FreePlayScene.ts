@@ -12,6 +12,7 @@ import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { applyTouchArea } from '../../core/touch';
 import type { AnimalDef } from './animals';
 import { CATALOG, GAME_MANIFEST, TIERWELT_MUSIC } from './catalog';
+import { buildAfterLoad } from './music';
 import { AnimalTapSound } from './say-after';
 import { animalLayout, parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
 
@@ -83,19 +84,20 @@ export class FreePlayScene extends Phaser.Scene {
       this.leaving = true;
       tapSound.cancel();
     });
-    // Die Musik der Tierwelt läuft beim Wechsel zwischen Freiem Spiel und Aufgaben weiter (gleicher Schlüssel);
-    // der Hub blendet sie beim Betreten aus.
-    getAudio(this)?.music(TIERWELT_MUSIC);
     this.cameras.main.setBackgroundColor('#FCEFE3');
     this.cameras.main.fadeIn(FADE_MS, ...FADE_COLOR);
     addHomeButton(this);
     installTapSpark(this);
 
-    void loadGameContent(this, { manifest: GAME_MANIFEST, characters: CHARACTERS }).then((current) => {
-      // `false`: Wer inzwischen zurück zum Hub gegangen ist oder die Tierwelt erneut betreten hat,
-      // bekommt aus dem alten Ladevorgang keine Tiere mehr (sie stünden sonst doppelt).
-      if (current) this.buildScene();
-    });
+    // `false` vom Laden: Wer inzwischen zurück zum Hub gegangen ist oder die Tierwelt erneut betreten hat,
+    // bekommt aus dem alten Ladevorgang keine Tiere mehr (sie stünden sonst doppelt) und keine Musik.
+    // Die Musik startet erst nach dem Laden, weil ihre Datei dann erst im Cache liegt.
+    void buildAfterLoad(
+      loadGameContent(this, { manifest: GAME_MANIFEST, characters: CHARACTERS }),
+      getAudio(this),
+      TIERWELT_MUSIC,
+      () => this.buildScene(),
+    );
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.relayout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {

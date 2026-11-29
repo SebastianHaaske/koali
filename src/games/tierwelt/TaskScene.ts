@@ -16,6 +16,7 @@ import { answer, lock, nextTask, startRound, unlock, type AnswerOutcome, type Ro
 import { sayWith } from '../../core/say';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { parseSeed, seededRandom } from '../../core/seed';
+import { buildAfterLoad } from './music';
 import { CATALOG, CONFIG, ENCOURAGE_LINES, GAME_MANIFEST, PRAISE_LINES, TASK_CHARACTERS, TIERWELT_MUSIC } from './catalog';
 import { makeRound, type TierweltTask } from './levels';
 import { burstStars } from './pieces';
@@ -132,8 +133,6 @@ export class TaskScene extends Phaser.Scene {
    * werden hier alle Merker zurückgesetzt.
    */
   create(): void {
-    // Dieselbe Musik wie im Freien Spiel: sie läuft beim Wechsel weiter und wird nicht neu gestartet.
-    getAudio(this)?.music(TIERWELT_MUSIC);
     this.visit++;
     this.tasks = [];
     this.round = null;
@@ -165,11 +164,15 @@ export class TaskScene extends Phaser.Scene {
       this.touched = true;
     });
 
-    void loadGameContent(this, { manifest: GAME_MANIFEST, characters: TASK_CHARACTERS }).then((current) => {
-      // `false`: Wer inzwischen gegangen ist oder die Szene erneut betreten hat, bekommt aus dem
-      // alten Ladevorgang keine Runde mehr.
-      if (current) this.build();
-    });
+    // `false` vom Laden: Wer inzwischen gegangen ist oder die Szene erneut betreten hat, bekommt aus dem
+    // alten Ladevorgang keine Runde und keine Musik mehr. Dieselbe Musik wie im Freien Spiel: Sie läuft
+    // beim Wechsel weiter (gleicher Schlüssel) und startet erst nach dem Laden (siehe music.ts).
+    void buildAfterLoad(
+      loadGameContent(this, { manifest: GAME_MANIFEST, characters: TASK_CHARACTERS }),
+      getAudio(this),
+      TIERWELT_MUSIC,
+      () => this.build(),
+    );
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.relayout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {

@@ -24,9 +24,9 @@ const KOALI_POSITION = { x: 0.5, y: 0.62 };
 const PLACE_HEIGHT = 230;
 /** Schweben der Orte: ±6 Pixel (mal unit), ein ganzes Auf und Ab dauert 2,2 Sekunden. */
 const FLOAT_AMPLITUDE = 6;
+const FLOAT_PERIOD_MS = 2200;
 /** Dauer des Ausblendens der Spielmusik beim Betreten des Hubs in Millisekunden. */
 const MUSIC_FADE_OUT_MS = 600;
-const FLOAT_PERIOD_MS = 2200;
 /** Sprunghöhe eines Ortes beim Betreten in Pixeln bei Maßstab 1. */
 const JUMP_HEIGHT = 44;
 

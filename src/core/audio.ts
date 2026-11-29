@@ -41,6 +41,10 @@ export class AudioService {
   private readonly runningSfx = new Map<SoundHandle, string>();
   private currentVoice: { handle: SoundHandle; finish: () => void } | null = null;
   private currentMusic: { key: string; handle: SoundHandle } | null = null;
+  /** Musik, die gerade ausblendet (zählt nicht mehr als `currentMusic`), samt Zeitgeber des Ausblendens. */
+  private fading: { entry: { key: string; handle: SoundHandle }; timer: ReturnType<typeof setInterval> } | null = null;
+  /** Schlüssel, für die schon eine Warnung „Musik fehlt“ kam (je Schlüssel nur eine). */
+  private readonly warnedMusic = new Set<string>();
 
   constructor(private readonly backend: SoundBackend) {}
 
@@ -135,29 +139,66 @@ export class AudioService {
    */
   music(key: string): void {
     if (this.currentMusic?.key === key) return;
+    // Kommt dieselbe Musik zurück, während sie noch ausblendet (Tierwelt sofort wieder betreten), läuft sie
+    // einfach weiter: Ausblenden abbrechen, Lautstärke zurück. Sonst spielten alter und neuer Ton übereinander.
+    if (this.fading?.entry.key === key) {
+      const { entry } = this.fading;
+      this.cancelFade();
+      entry.handle.setVolume?.(this.volumes.music);
+      this.currentMusic = entry;
+      return;
+    }
+    this.finishFade();
     this.currentMusic?.handle.stop();
     this.currentMusic = null;
-    if (!this.available(key)) return;
+    if (!this.hasMusic(key)) return;
     const handle = this.backend.play(key, this.volumes.music, true);
     if (!handle) return;
     const entry = { key, handle };
     this.currentMusic = entry;
-    // Endet der Ton von außen, soll music() mit demselben Schlüssel wieder neu starten.
+    // Endet der Ton von außen, soll music() mit demselben Schlüssel wieder neu starten,
+    // und ein laufendes Ausblenden hat nichts mehr zu tun.
     handle.once('stop', () => {
       if (this.currentMusic === entry) this.currentMusic = null;
+      if (this.fading?.entry === entry) this.cancelFade();
     });
+  }
+
+  /** Wie `available`, warnt aber nur einmal je Schlüssel: Musik wird bei jedem Szenenaufbau angefordert, nicht nur einmal. */
+  private hasMusic(key: string): boolean {
+    if (this.backend.has(key)) return true;
+    if (!this.warnedMusic.has(key)) {
+      this.warnedMusic.add(key);
+      console.warn(`Audio: "${key}" fehlt, wird übersprungen.`);
+    }
+    return false;
+  }
+
+  /** Bricht ein laufendes Ausblenden ab, ohne den Ton anzufassen. */
+  private cancelFade(): void {
+    if (this.fading) clearInterval(this.fading.timer);
+    this.fading = null;
+  }
+
+  /** Beendet ein laufendes Ausblenden sofort: Der ausklingende Ton wird gestoppt. */
+  private finishFade(): void {
+    const fading = this.fading;
+    this.cancelFade();
+    fading?.entry.handle.stop();
   }
 
   /**
    * Beendet die Musik, auf Wunsch mit Ausblenden über `fadeMs` Millisekunden (Verlassen der Tierwelt).
    * Ohne laufende Musik passiert nichts. Während des Ausblendens zählt die Musik schon als beendet:
-   * Ein neues `music()` startet frisch, und `setVolume('music')` fasst den ausklingenden Ton nicht mehr an.
+   * `setVolume('music')` fasst den ausklingenden Ton nicht mehr an. Ruft jemand `music()` mit demselben
+   * Schlüssel, läuft sie weiter; mit einem anderen, wird das Ausblenden sofort beendet.
    */
   stopMusic(fadeMs = 0): void {
-    const music = this.currentMusic;
-    if (!music) return;
+    this.finishFade();
+    const entry = this.currentMusic;
+    if (!entry) return;
     this.currentMusic = null;
-    const { handle } = music;
+    const { handle } = entry;
     if (fadeMs <= 0 || !handle.setVolume) {
       handle.stop();
       return;
@@ -169,12 +210,13 @@ export class AudioService {
     const timer = setInterval(() => {
       i += 1;
       if (i >= steps) {
-        clearInterval(timer);
+        this.cancelFade();
         handle.stop();
       } else {
         handle.setVolume?.(from * (1 - i / steps));
       }
     }, STEP_MS);
+    this.fading = { entry, timer };
   }
 
   /**
