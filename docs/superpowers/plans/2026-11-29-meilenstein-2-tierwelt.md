@@ -288,6 +288,31 @@ Ablauf (Werkzeuge der Canva-Anbindung):
 
 - [ ] **Commit(s)** je Gruppe (`feat: Grafiken Koali und Bauernhof`, `feat: Grafiken Tiere, Tierkinder, Futter`, `feat: Grafiken Hub und Bedienung`)
 
+### Task 11b: Lebendige Landschaft
+
+Auf Wunsch des Auftraggebers (2026-11-29): Hub-Wiese und Bauernhof bewegen sich sanft, damit die Welt lebt, auch wenn das Kind nichts antippt.
+
+**Files:**
+- Create: `src/core/ambience-logic.ts` (rein), `src/core/ambience.ts` (Phaser), `content/scenes/hub/ambience.json`, `content/scenes/tierwelt/ambience.json`, `tests/unit/ambience-logic.test.ts`, `tests/e2e/ambience.spec.ts`
+- Modify: `src/scenes/HubScene.ts`, `src/games/tierwelt/FreePlayScene.ts`, `src/games/tierwelt/TaskScene.ts`, Manifeste, `docs/asset-liste.md`
+
+**Interfaces:**
+- Konfiguration je Szene (`ambience.json`): Liste von Ebenen `{ kind: 'drift' | 'sway' | 'flyby' | 'pulse'; image: string; count: number; depth: number; area: { x: number; y: number; width: number; height: number } (relativ 0..1); speed: number; tappable: boolean }`.
+  - `drift`: Wolken ziehen langsam quer und tauchen am anderen Rand wieder auf (Parallaxe über verschiedene Geschwindigkeiten).
+  - `sway`: Grasbüschel und Blumen im Vordergrund wiegen sich (Neigung ±4°, versetzte Phasen).
+  - `flyby`: Schmetterling oder Vogel fliegt in zufälligen Abständen von 8–20 s auf einer weichen Kurve durchs Bild.
+  - `pulse`: Sonne atmet leicht (Maßstab 1,0–1,04).
+- `validateAmbience(raw: unknown): AmbienceLayer[]`, `flybyPath(rand, area): { x: number; y: number }[]` (Bezier-Stützpunkte innerhalb der Fläche), `driftWrap(x, width, margin): number` in `ambience-logic.ts`.
+- `addAmbience(scene, layers, layout): { relayout(layout: Layout): void; destroy(): void }` in `ambience.ts`. Antippbare Elemente reagieren (Wolke federt, Schmetterling flattert schneller davon, Funke wie überall). Die Landschaft liegt hinter Figuren und Bedienelementen und fängt keine Tipps ab, die für Tiere oder Knöpfe gedacht sind.
+- Leistung: höchstens 24 bewegte Objekte je Szene; `freeze()` hält auch die Landschaft an; bei verborgener App (Hintergrund) läuft nichts weiter.
+
+**Grafik:** eigene, freigestellte Ebenenbilder aus Canva im Stil des Style Guides: 3 Wolken, 2 Grasbüschel, 2 Blumen, Schmetterling (Flügel offen und zu, zwei Bilder für das Flattern), Vogel (zwei Flügelstellungen), Sonne. Die Hintergründe aus Task 11 werden dafür ohne Wolken, Sonne und Vordergrund-Gras erzeugt (Prompt-Baustein in der Asset-Liste ergänzen). Downloads mit der Freigabe aus Task 11.
+
+- [ ] **Step 1: Failing Tests:** Unit: `validateAmbience` lehnt `count > 12` je Ebene und Flächen außerhalb 0..1 ab; `flybyPath` bleibt für 100 Startwerte in der Fläche; `driftWrap` bringt ein Objekt, das rechts hinausgezogen ist, links wieder herein. E2E: Hub und Bauernhof haben Landschaftsobjekte (`__koali.ambienceCount(): number` > 0), alle innerhalb des Bildes in allen Projekten, nach `freeze()` bewegt sich nichts mehr (zwei Aufnahmen gleich), ein Tipp auf eine Wolke erzeugt einen Funken und startet keine Szene, Tippen auf ein Tier vor einer Wolke trifft das Tier.
+- [ ] **Step 2–4:** Umsetzen, `npm test`, `npm run test:e2e` grün, Screenshots Hub und Bauernhof (iPad quer, iPhone) ansehen.
+- [ ] **Haltepunkt (Look-Abnahme Landschaft):** zusammen mit oder nach der Look-Abnahme aus Task 11 eine kurze Bildschirmaufnahme oder zwei Screenshots im Abstand von 2 s zeigen.
+- [ ] **Commit** `feat: lebendige Landschaft für Hub und Bauernhof`
+
 ### Task 12: Stimme mit ElevenLabs
 
 **Files:**
