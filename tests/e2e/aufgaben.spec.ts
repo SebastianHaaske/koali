@@ -438,9 +438,19 @@ test('Aufgaben: Drehen mitten in Stufe 3 ordnet neu an, ein laufendes Ziehen end
   await page.waitForTimeout(500);
   await expectTaskLayout(page);
   expect(await round(page)).toMatchObject({ index: before!.index, wrongTries: 0, done: false });
-  const resting = await pointOf(page, t.drag!);
+  // Gemessen wird der Fußpunkt (Mitte der Unterkante), nicht die Mitte des Umrisses: Die Figur atmet
+  // dauerhaft und streckt sich dabei von den Füßen aus nach oben, die Mitte des Umrisses wandert
+  // dadurch um mehrere Pixel hin und her (gemessen: rund 5 Pixel in anderthalb Sekunden), je nach
+  // Zeitpunkt über oder unter der Grenze. Die Füße bleiben beim Atmen stehen; bewegen sie sich
+  // noch, gleitet die Figur noch zurück.
+  const feet = async (): Promise<Point> => {
+    const r = await boundsOf(page, t.drag!);
+    expect(r, `${t.drag} fehlt`).not.toBeNull();
+    return { x: r!.x + r!.width / 2, y: r!.y + r!.height };
+  };
+  const resting = await feet();
   await page.waitForTimeout(400);
-  const later = await pointOf(page, t.drag!);
+  const later = await feet();
   expect(Math.hypot(later.x - resting.x, later.y - resting.y)).toBeLessThanOrEqual(2);
 
   // Die Runde bleibt nach dem Drehen bis zum Ende lösbar.

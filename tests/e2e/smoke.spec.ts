@@ -22,7 +22,8 @@ test('Sprachdatei lob.1 wird angefragt, geladen und nach einer richtigen Antwort
   expect(await hasAudio(page, 'voice/lob.1')).toBe(true);
   // Eine richtige Antwort lösen: das Lob wird gesprochen (Protokoll) und seine Datei lag im Cache.
   const t = (await page.evaluate(() => window.__koali!.task()))!;
-  await expect.poll(() => page.evaluate(() => window.__koali!.roundState()?.locked === false)).toBe(true);
+  // Erst antworten, wenn die Ansage der Aufgabe vorbei ist (Runde nicht mehr gesperrt); unter Last dauert das länger.
+  await expect.poll(() => page.evaluate(() => window.__koali!.roundState()?.locked === false), { timeout: 30_000 }).toBe(true);
   const p = (await page.evaluate((n) => window.__koali!.pointOf(n), t.target))!;
   await page.mouse.click(p.x, p.y);
   await expect.poll(() => page.evaluate(() => window.__koali!.audioLog().some((l) => l.startsWith('say:voice/lob.')))).toBe(true);
