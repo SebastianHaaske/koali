@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { AudioService } from './audio';
+import { isAnimalSound, type AudioService } from './audio';
 import type { Layout } from './layout';
 
 /** Dauer des Ein- und Ausblendens zwischen Szenen in Millisekunden. */
@@ -24,7 +24,10 @@ export function fadeTo(scene: Phaser.Scene, key: string, data?: object): void {
   if (leaving.has(scene)) return;
   leaving.add(scene);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => leaving.delete(scene));
-  getAudio(scene)?.hush();
+  const audio = getAudio(scene);
+  audio?.hush();
+  // Ein Tierlaut klingt nicht in die nächste Szene hinein; der Klick-Ton, der oft gerade davor lief, bleibt.
+  audio?.stopSfx(isAnimalSound);
   scene.cameras.main.fadeOut(FADE_MS, ...FADE_COLOR);
   scene.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
     scene.scene.start(key, data);

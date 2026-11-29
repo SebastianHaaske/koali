@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
-import { AudioService, type SoundBackend, type SoundHandle } from '../../src/core/audio';
+import { AudioService, isAnimalSound,type SoundBackend, type SoundHandle } from '../../src/core/audio';
 
 // Fake-Handle: merkt sich stop() und lässt den Test "complete" auslösen.
 type FakeHandle = SoundHandle & { stop: Mock<() => void>; setVolume: Mock<(v: number) => void>; finish: () => void; halt: () => void };
@@ -182,6 +182,65 @@ describe('AudioService', () => {
     service.stopSfx();
     expect(handles.get('a')!.stop).not.toHaveBeenCalled();
     expect(handles.get('v')!.stop).not.toHaveBeenCalled();
+  });
+
+  test('stopSfx mit Filter stoppt nur passende Effekte (Tierlaut ja, Klick-Ton nein)', () => {
+    void service.sfx('tier/kuh');
+    void service.sfx('sfx/pop');
+    service.stopSfx(isAnimalSound);
+    expect(handles.get('tier/kuh')!.stop).toHaveBeenCalledOnce();
+    expect(handles.get('sfx/pop')!.stop).not.toHaveBeenCalled();
+    // Der Klick-Ton bleibt in der Liste und wird von einem späteren stopSfx ohne Filter erfasst.
+    service.stopSfx();
+    expect(handles.get('sfx/pop')!.stop).toHaveBeenCalledOnce();
+  });
+
+  test('gleiche Musik läuft weiter, statt neu zu starten (Wechsel innerhalb der Tierwelt)', () => {
+    service.music('musik/tierwelt');
+    service.music('musik/tierwelt');
+    expect(backend.play).toHaveBeenCalledOnce();
+    expect(handles.get('musik/tierwelt')!.stop).not.toHaveBeenCalled();
+  });
+
+  test('Musik startet wieder, nachdem sie von außen beendet wurde', () => {
+    service.music('musik/tierwelt');
+    handles.get('musik/tierwelt')!.halt();
+    service.music('musik/tierwelt');
+    expect(backend.play).toHaveBeenCalledTimes(2);
+  });
+
+  test('stopMusic ohne Ausblenden stoppt sofort', () => {
+    service.music('musik/tierwelt');
+    service.stopMusic();
+    expect(handles.get('musik/tierwelt')!.stop).toHaveBeenCalledOnce();
+    expect(() => service.stopMusic()).not.toThrow();
+  });
+
+  test('stopMusic blendet aus: Lautstärke sinkt schrittweise, am Ende stoppt der Ton', () => {
+    vi.useFakeTimers();
+    try {
+      service.music('musik/tierwelt');
+      const h = handles.get('musik/tierwelt')!;
+      service.stopMusic(400);
+      expect(h.stop).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(200);
+      const mid = h.setVolume.mock.calls.at(-1)![0];
+      expect(mid).toBeGreaterThan(0);
+      expect(mid).toBeLessThan(0.35);
+      vi.advanceTimersByTime(300);
+      expect(h.stop).toHaveBeenCalledOnce();
+      // Nach dem Ausblenden startet dieselbe Musik wieder neu.
+      service.music('musik/tierwelt');
+      expect(backend.play).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('stopMusic ohne setVolume im Backend stoppt sofort', () => {
+    backend.play.mockReturnValueOnce({ stop: vi.fn(), once: vi.fn() });
+    service.music('x');
+    expect(() => service.stopMusic(400)).not.toThrow();
   });
 
   test('has meldet, ob es den Ton gibt, ohne Warnung', () => {

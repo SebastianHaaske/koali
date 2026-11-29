@@ -8,15 +8,30 @@
 // scripts/lib/loudness.ts). Zweistufig: erst messen, dann mit den Messwerten rechnen. Liegt eine Datei
 // schon innerhalb von 1 LU am Ziel, bleibt sie unberührt (mehrfaches Umkodieren würde die Klangqualität mindern).
 // Geschrieben wird erst in eine Zwischendatei, die dann die Datei ersetzt; ein Abbruch lässt das Original heil.
-// Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N,"changed":M} (im Trockenlauf zusätzlich
-// "dryRun":true und die Liste "files"), Exit 0; bei Fehlern der vollständige Fehler als JSON, Exit 1.
+// Dateien unter 0,4 s oder aus reiner Stille kann loudnorm nicht messen (z. B. kurze Klick-Töne): Sie bleiben
+// unverändert und werden unter "skipped" gemeldet (Exit 0). Ein Fehler an einer Datei stoppt den Lauf nicht;
+// alle übrigen werden weiter bearbeitet, am Ende kommt eine Sammelmeldung.
+// Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N,"changed":M,"skipped":[…],"errors":[]} (im
+// Trockenlauf zusätzlich "dryRun":true und die Liste "files"), Exit 0; ging etwas wirklich schief, dieselbe
+// Zeile mit "status":"error" und den Fehlern je Datei auf stderr, Exit 1. Ein Aufruffehler (z. B. Ordner fehlt)
+// meldet sich als JSON mit Typ, Text und Stapel, Exit 1.
 // Läuft mit Node direkt (Typ-Entfernung). Voraussetzung: ffmpeg im PATH.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isWithinTolerance, kindOf, measureArgs, normalizeArgs, parseMeasurement, targetFor } from '../lib/loudness.ts';
+import {
+  isWithinTolerance,
+  kindOf,
+  measureArgs,
+  normalizeArgs,
+  NotMeasurableError,
+  parseMeasurement,
+  summarize,
+  targetFor,
+  type FileResult,
+} from '../lib/loudness.ts';
 
 const defaultRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', 'audio');
 
@@ -45,39 +60,50 @@ function main(): void {
   const root = args.find((a) => !a.startsWith('--')) ?? defaultRoot;
   if (!existsSync(root)) throw new Error(`Ordner fehlt: ${root}`);
 
-  // Pfad relativ zum Audio-Ordner bestimmt die Art; die Prüfung läuft vor jeder Arbeit,
-  // damit eine Datei im falschen Ordner den ganzen Lauf stoppt, bevor etwas verändert ist.
-  const files = listMp3(root).map((full) => {
-    const rel = relative(root, full).replace(/\\/g, '/');
-    const kind = kindOf(rel);
-    return { full, rel, kind, target: targetFor(kind) };
-  });
+  // Der Pfad relativ zum Audio-Ordner bestimmt die Art (und damit den Zielwert).
+  const files = listMp3(root).map((full) => ({ full, rel: relative(root, full).replace(/\\/g, '/') }));
 
   if (dryRun) {
-    const list = files.map((f) => `${f.rel} -> ${f.kind} ${f.target} LUFS`);
+    // Der Trockenlauf misst nichts; eine Datei im unbekannten Ordner zeigt er als Hinweis statt als Abbruch.
+    const list = files.map((f) => {
+      try {
+        const kind = kindOf(f.rel);
+        return `${f.rel} -> ${kind} ${targetFor(kind)} LUFS`;
+      } catch (e) {
+        return `${f.rel} -> FEHLER: ${(e as Error).message}`;
+      }
+    });
     console.log(JSON.stringify({ status: 'ok', dryRun: true, count: files.length, files: list }));
     return;
   }
 
-  let changed = 0;
-  for (const f of files) {
+  // Jede Datei für sich: Ein Fehler wird gemerkt, die übrigen Dateien laufen weiter.
+  const results: FileResult[] = files.map((f) => {
     try {
-      const m = parseMeasurement(ffmpeg(measureArgs(f.full, f.target)));
-      if (isWithinTolerance(Number(m.input_i), f.target)) continue;
-      const tmp = `${f.full}.tmp.mp3`;
+      const target = targetFor(kindOf(f.rel));
+      const m = parseMeasurement(ffmpeg(measureArgs(f.full, target)));
+      if (isWithinTolerance(Number(m.input_i), target)) return { file: f.rel, outcome: 'unchanged' };
+      const tmp = `${f.full}.tmp`; // ohne .mp3-Endung, damit ein Rest nach Abbruch nie als Tondatei gilt
       try {
-        ffmpeg(normalizeArgs(f.full, tmp, f.target, m));
+        ffmpeg(normalizeArgs(f.full, tmp, target, m));
         renameSync(tmp, f.full);
       } finally {
         if (existsSync(tmp)) unlinkSync(tmp);
       }
-      changed += 1;
+      return { file: f.rel, outcome: 'changed' };
     } catch (e) {
-      // Dateiname in die Meldung, damit bei vielen Dateien klar ist, welche kaputt ist.
-      throw new Error(`${f.rel}: ${(e as Error).message}`, { cause: e });
+      if (e instanceof NotMeasurableError) return { file: f.rel, outcome: 'skipped', message: e.message };
+      return { file: f.rel, outcome: 'error', message: (e as Error).message };
     }
+  });
+
+  const summary = summarize(results);
+  if (summary.status === 'error') {
+    // Sammelmeldung mit allen Fehlern, damit man nicht Datei für Datei neu starten muss.
+    console.error(JSON.stringify(summary));
+    process.exit(1);
   }
-  console.log(JSON.stringify({ status: 'ok', count: files.length, changed }));
+  console.log(JSON.stringify(summary));
 }
 
 try {

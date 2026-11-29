@@ -19,7 +19,7 @@ npm run normalize-audio -- --dry-run
 npm run normalize-audio
 ```
 
-Der Trockenlauf zeigt je Datei nur Art und Ziel an und ändert nichts. Der echte Lauf misst jede Datei mit ffmpeg (`loudnorm`), rechnet sie auf das Ziel und ersetzt sie. Dateien, die schon höchstens 1 LU vom Ziel entfernt sind, bleiben unberührt, ein zweiter Lauf ändert also nichts mehr. Ein Ordner außerhalb der bekannten Namen bricht den Lauf mit einer Fehlermeldung ab.
+Der Trockenlauf zeigt je Datei nur Art und Ziel an und ändert nichts. Der echte Lauf misst jede Datei mit ffmpeg (`loudnorm`), rechnet sie auf das Ziel und ersetzt sie. Dateien, die schon höchstens 1 LU vom Ziel entfernt sind, bleiben unberührt, ein zweiter Lauf ändert also nichts mehr. Dateien unter 0,4 s oder aus reiner Stille (etwa sehr kurze Klick-Töne) kann `loudnorm` nicht messen. Sie bleiben unverändert und stehen in der Ausgabe unter `skipped`; ihre Lautstärke muss man von Hand im Spiel prüfen. Geht an einer Datei etwas schief (kaputte Datei, Ordner mit unbekanntem Namen), laufen die übrigen trotzdem durch. Am Ende kommt eine Sammelmeldung mit allen Fehlern, und der Exit-Code ist dann 1.
 
 Voraussetzung: `ffmpeg` ist im PATH.
 

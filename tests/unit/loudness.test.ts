@@ -3,6 +3,8 @@ import {
   isWithinTolerance,
   kindOf,
   measureArgs,
+  NotMeasurableError,
+  summarize,
   normalizeArgs,
   parseMeasurement,
   targetFor,
@@ -72,9 +74,41 @@ describe('parseMeasurement', () => {
     expect(() => parseMeasurement('nichts Brauchbares')).toThrow(/nichts Brauchbares/);
   });
 
-  test('Stille ergibt −inf und damit einen Fehler', () => {
+  test('zu kurze Datei oder Stille ergibt −inf: eigener Fehlertyp NotMeasurableError, kein Abbruch des Laufs', () => {
     const silent = stderr.replace('"-30.52"', '"-inf"');
-    expect(() => parseMeasurement(silent)).toThrow(/-inf|still/i);
+    expect(() => parseMeasurement(silent)).toThrow(NotMeasurableError);
+    expect(() => parseMeasurement(silent)).toThrow(/0,4 s|still/);
+  });
+
+  test('anderer Parse-Fehler ist kein NotMeasurableError', () => {
+    expect(() => parseMeasurement('nichts')).not.toThrow(NotMeasurableError);
+  });
+});
+
+describe('summarize', () => {
+  test('alles gut: ok, Zähler, leere Listen', () => {
+    const s = summarize([
+      { file: 'a.mp3', outcome: 'changed' },
+      { file: 'b.mp3', outcome: 'unchanged' },
+    ]);
+    expect(s).toEqual({ status: 'ok', count: 2, changed: 1, skipped: [], errors: [] });
+  });
+
+  test('übersprungene Dateien sind kein Fehler und werden mit Grund gemeldet', () => {
+    const s = summarize([{ file: 'sfx/pop.mp3', outcome: 'skipped', message: 'zu kurz' }]);
+    expect(s.status).toBe('ok');
+    expect(s.skipped).toEqual([{ file: 'sfx/pop.mp3', reason: 'zu kurz' }]);
+  });
+
+  test('ein Fehler macht den Status zu error, die übrigen Zähler bleiben erhalten', () => {
+    const s = summarize([
+      { file: 'a.mp3', outcome: 'changed' },
+      { file: 'b.mp3', outcome: 'error', message: 'ffmpeg Exit 1' },
+      { file: 'c.mp3', outcome: 'changed' },
+    ]);
+    expect(s.status).toBe('error');
+    expect(s.changed).toBe(2);
+    expect(s.errors).toEqual([{ file: 'b.mp3', message: 'ffmpeg Exit 1' }]);
   });
 });
 

@@ -61,7 +61,7 @@ export function normalizeArgs(input: string, output: string, target: number, m: 
   const filter =
     `${filterBase(target)}:measured_I=${m.input_i}:measured_TP=${m.input_tp}` +
     `:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
-  return ['-hide_banner', '-nostats', '-y', '-i', input, '-af', filter, '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', output];
+  return ['-hide_banner', '-nostats', '-y', '-i', input, '-af', filter, '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', '-f', 'mp3', output];
 }
 
 /** Liest den JSON-Block, den loudnorm am Ende der ffmpeg-Ausgabe (stderr) ausgibt. */
@@ -70,9 +70,41 @@ export function parseMeasurement(stderr: string): Measurement {
   if (!match) throw new Error(`Keine loudnorm-Messung in der ffmpeg-Ausgabe: ${stderr.slice(-300)}`);
   const m = JSON.parse(match[0]) as Measurement;
   if (!Number.isFinite(Number(m.input_i))) {
-    throw new Error(`Datei ist still oder nicht messbar (input_i = ${m.input_i})`);
+    throw new NotMeasurableError(`still oder kürzer als 0,4 s, loudnorm kann sie nicht messen (input_i = ${m.input_i})`);
   }
   return m;
+}
+
+/** Die Datei lässt sich nicht messen (Stille oder unter 0,4 s). Kein Programmfehler: Der Lauf überspringt sie und macht weiter. */
+export class NotMeasurableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NotMeasurableError';
+  }
+}
+
+/** Ergebnis je Datei. */
+export type FileResult = { file: string; outcome: 'changed' | 'unchanged' | 'skipped' | 'error'; message?: string };
+
+/**
+ * Fasst die Einzelergebnisse zusammen. `status` ist nur dann 'error', wenn wirklich etwas schiefging;
+ * übersprungene Dateien (nicht messbar) bleiben ein Hinweis.
+ */
+export function summarize(results: FileResult[]): {
+  status: 'ok' | 'error';
+  count: number;
+  changed: number;
+  skipped: { file: string; reason: string }[];
+  errors: { file: string; message: string }[];
+} {
+  const errors = results.filter((r) => r.outcome === 'error').map((r) => ({ file: r.file, message: r.message ?? '' }));
+  return {
+    status: errors.length > 0 ? 'error' : 'ok',
+    count: results.length,
+    changed: results.filter((r) => r.outcome === 'changed').length,
+    skipped: results.filter((r) => r.outcome === 'skipped').map((r) => ({ file: r.file, reason: r.message ?? '' })),
+    errors,
+  };
 }
 
 /** Liegt die gemessene Lautheit nah genug am Ziel? Dann bleibt die Datei unverändert (kein erneutes Umkodieren). */

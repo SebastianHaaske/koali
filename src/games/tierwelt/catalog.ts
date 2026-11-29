@@ -10,6 +10,8 @@ import { feedbackKeysIn } from './levels';
 // Geprüfte Inhalte der Tierwelt für freies Spiel und Aufgabenszene, einmal beim Laden des Moduls berechnet.
 
 /** Präfixe der Sprachschlüssel, die der Tierwelt gehören (Tiernamen, Aufgabentexte, Futternamen). */
+/** Schlüssel der Hintergrundmusik der Tierwelt (die Datei kommt mit den Tönen; fehlt sie, bleibt es stumm). */
+export const TIERWELT_MUSIC = 'musik/tierwelt';
 export const VOICE_PREFIXES = ['voice/tier.', 'voice/aufgabe.', 'voice/futter.'];
 
 /** Bilder des Spiels. */

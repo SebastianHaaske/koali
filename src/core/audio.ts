@@ -30,12 +30,17 @@ export type Channel = 'music' | 'sfx' | 'voice';
  */
 export const DEFAULT_VOLUMES: Record<Channel, number> = { music: 0.35, sfx: 1, voice: 1 };
 
+/** Ist das ein Tierlaut (`tier/<id>`)? Die sind lang genug, um beim Szenenwechsel hineinzuklingen; Klick-Töne sind es nicht. */
+export function isAnimalSound(key: string): boolean {
+  return key.startsWith('tier/');
+}
+
 export class AudioService {
   private readonly volumes: Record<Channel, number> = { ...DEFAULT_VOLUMES };
   /** Alle gerade laufenden Effekte, damit sich ein Tierlaut vorzeitig stoppen lässt. */
-  private readonly runningSfx = new Set<SoundHandle>();
+  private readonly runningSfx = new Map<SoundHandle, string>();
   private currentVoice: { handle: SoundHandle; finish: () => void } | null = null;
-  private currentMusic: SoundHandle | null = null;
+  private currentMusic: { key: string; handle: SoundHandle } | null = null;
 
   constructor(private readonly backend: SoundBackend) {}
 
@@ -43,7 +48,7 @@ export class AudioService {
   setVolume(channel: Channel, v: number): void {
     this.volumes[channel] = Math.min(1, Math.max(0, v));
     // Läuft die Musik schon, soll der neue Wert sofort zu hören sein (nicht erst beim nächsten Start).
-    if (channel === 'music') this.currentMusic?.setVolume?.(this.volumes.music);
+    if (channel === 'music') this.currentMusic?.handle.setVolume?.(this.volumes.music);
   }
 
   /**
@@ -58,7 +63,7 @@ export class AudioService {
     if (!this.available(key)) return Promise.resolve();
     const handle = this.backend.play(key, this.volumes.sfx);
     if (!handle) return Promise.resolve();
-    this.runningSfx.add(handle);
+    this.runningSfx.set(handle, key);
     return new Promise<void>((resolve) => {
       const done = (): void => {
         this.runningSfx.delete(handle);
@@ -70,14 +75,15 @@ export class AudioService {
   }
 
   /**
-   * Stoppt alle laufenden Effekte (ihre Promises lösen auf). Warum: Tippt das Kind schnell
+   * Stoppt laufende Effekte (ihre Promises lösen auf); mit `filter` nur die passenden, etwa nur Tierlaute
+   * beim Szenenwechsel, damit der Klick-Ton ausklingt. Warum: Tippt das Kind schnell
    * hintereinander auf Tiere, sollen sich die Tierlaute nicht überlagern.
    * Bewusst getrennt von `hush` (nur Stimme): Der Klick-Ton beim Verlassen einer Szene soll ausklingen.
    */
-  stopSfx(): void {
-    const running = [...this.runningSfx];
-    this.runningSfx.clear();
-    for (const handle of running) handle.stop();
+  stopSfx(filter?: (key: string) => boolean): void {
+    const running = [...this.runningSfx].filter(([, key]) => !filter || filter(key));
+    for (const [handle] of running) this.runningSfx.delete(handle);
+    for (const [handle] of running) handle.stop();
   }
 
   /** Gibt es diesen Ton? Ohne Warnung, anders als sfx und say; für Aufrufer, die eine Rückfall-Pause brauchen. */
@@ -122,12 +128,53 @@ export class AudioService {
     this.stopVoice();
   }
 
-  /** Startet Hintergrundmusik in einer Schleife und ersetzt dabei die vorherige. */
+  /**
+   * Startet Hintergrundmusik in einer Schleife und ersetzt dabei die vorherige.
+   * Läuft genau diese Musik schon, bleibt sie unberührt: So spielt die Musik der Tierwelt beim Wechsel
+   * zwischen Freiem Spiel und Aufgaben ohne Unterbrechung weiter.
+   */
   music(key: string): void {
-    this.currentMusic?.stop();
+    if (this.currentMusic?.key === key) return;
+    this.currentMusic?.handle.stop();
     this.currentMusic = null;
     if (!this.available(key)) return;
-    this.currentMusic = this.backend.play(key, this.volumes.music, true);
+    const handle = this.backend.play(key, this.volumes.music, true);
+    if (!handle) return;
+    const entry = { key, handle };
+    this.currentMusic = entry;
+    // Endet der Ton von außen, soll music() mit demselben Schlüssel wieder neu starten.
+    handle.once('stop', () => {
+      if (this.currentMusic === entry) this.currentMusic = null;
+    });
+  }
+
+  /**
+   * Beendet die Musik, auf Wunsch mit Ausblenden über `fadeMs` Millisekunden (Verlassen der Tierwelt).
+   * Ohne laufende Musik passiert nichts. Während des Ausblendens zählt die Musik schon als beendet:
+   * Ein neues `music()` startet frisch, und `setVolume('music')` fasst den ausklingenden Ton nicht mehr an.
+   */
+  stopMusic(fadeMs = 0): void {
+    const music = this.currentMusic;
+    if (!music) return;
+    this.currentMusic = null;
+    const { handle } = music;
+    if (fadeMs <= 0 || !handle.setVolume) {
+      handle.stop();
+      return;
+    }
+    const STEP_MS = 50;
+    const steps = Math.max(1, Math.round(fadeMs / STEP_MS));
+    const from = this.volumes.music;
+    let i = 0;
+    const timer = setInterval(() => {
+      i += 1;
+      if (i >= steps) {
+        clearInterval(timer);
+        handle.stop();
+      } else {
+        handle.setVolume?.(from * (1 - i / steps));
+      }
+    }, STEP_MS);
   }
 
   /**

@@ -11,8 +11,8 @@ import { BG_HEIGHT, BG_WIDTH, computeLayout, type Layout } from '../../core/layo
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { applyTouchArea } from '../../core/touch';
 import type { AnimalDef } from './animals';
-import { CATALOG, GAME_MANIFEST } from './catalog';
-import { sayAfterSound } from './say-after';
+import { CATALOG, GAME_MANIFEST, TIERWELT_MUSIC } from './catalog';
+import { AnimalTapSound } from './say-after';
 import { animalLayout, parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
 
 /** Figuren dieses Spiels (content/characters/<id>.json): die erwachsenen Tiere. */
@@ -50,10 +50,8 @@ export class FreePlayScene extends Phaser.Scene {
   /** Kantenlänge des Sterns in Spielpixeln ohne Pulsieren; der Puls-Faktor liegt in `pulse.k`. */
   private startSize = 0;
   private readonly pulse = { k: 1 };
-  /** Geplante Namensansage; ein neues Antippen ersetzt sie, damit sich nichts staut. */
-  private sayTimer?: Phaser.Time.TimerEvent;
-  /** Zähler der Tipps: Nur die Ansage des jüngsten Tipps wird gesprochen. */
-  private sayToken = 0;
+  /** Laut und Namensansage beim Antippen; je Besuch neu (siehe `create`), beim Verlassen abgebrochen. */
+  private tapSound?: AnimalTapSound;
   /** Ob die Szene gerade ausblendet (Zurück oder Stern angetippt). */
   private leaving = false;
 
@@ -72,13 +70,22 @@ export class FreePlayScene extends Phaser.Scene {
     this.ambience = undefined;
     this.startButton = undefined;
     this.pulse.k = 1;
-    this.sayTimer = undefined;
+    // Frisch je Besuch: Eine wartende Ansage aus einem früheren Besuch gehört einem alten Objekt und wird nie gesprochen.
+    const tapSound = new AnimalTapSound(
+      getAudio(this),
+      (ms) => new Promise<void>((resolve) => this.time.delayedCall(ms, resolve)),
+      () => !this.leaving && this.sys.isActive(),
+    );
+    this.tapSound = tapSound;
     // Sobald die Szene ausblendet (Zurück-Knopf oder Stern), gilt sie als verlassen.
     this.leaving = false;
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, () => {
       this.leaving = true;
-      this.sayTimer?.remove();
+      tapSound.cancel();
     });
+    // Die Musik der Tierwelt läuft beim Wechsel zwischen Freiem Spiel und Aufgaben weiter (gleicher Schlüssel);
+    // der Hub blendet sie beim Betreten aus.
+    getAudio(this)?.music(TIERWELT_MUSIC);
     this.cameras.main.setBackgroundColor('#FCEFE3');
     this.cameras.main.fadeIn(FADE_MS, ...FADE_COLOR);
     addHomeButton(this);
@@ -93,7 +100,7 @@ export class FreePlayScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.relayout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.relayout, this);
-      this.sayTimer?.remove();
+      tapSound.cancel();
     });
   }
 
@@ -118,32 +125,16 @@ export class FreePlayScene extends Phaser.Scene {
    * Reaktion auf das Antippen eines Tiers: Das Tier reagiert (die Figur wechselt dabei selbst
    * zwischen ihren zwei Reaktions-Posen), sein Laut spielt, danach nennt eine Stimme den Namen.
    *
-   * Wildes Tippen: Eine noch laufende Ansage wird sofort beendet, und der Laut spielt nur, wenn das
+   * Wildes Tippen: Eine noch laufende Ansage und ein noch laufender Laut werden beendet, aber nur, wenn das
    * Tier die Reaktion angenommen hat (sonst stapelten sich Laute übereinander). Die Namensansage
    * kommt, sobald der Laut zu Ende ist (fehlt er, nach kurzer Pause); ein neues Antippen ersetzt
    * die noch wartende. Während der Ausblendung zum nächsten Bild reagieren die Tiere nicht mehr,
    * und eine schon geplante Ansage entfällt (siehe `leaving`).
    */
   private onAnimalTap(character: Character, animal: AnimalDef): void {
-    if (this.leaving) return;
-    const audio = getAudio(this);
-    audio?.hush();
-    audio?.stopSfx(); // ein noch laufender Tierlaut endet, damit sich Laute nicht überlagern
-    if (!character.react()) return;
-    const sound = audio?.sfx(animal.sound) ?? Promise.resolve();
-    this.sayTimer?.remove();
-    const token = ++this.sayToken;
-    // Koali spricht erst, wenn der Laut zu Ende ist (fehlt der Laut, nach kurzer Rückfall-Pause).
-    void sayAfterSound({
-      hasSound: audio?.has(animal.sound) ?? false,
-      sound,
-      wait: (ms) =>
-        new Promise<void>((resolve) => {
-          this.sayTimer = this.time.delayedCall(ms, resolve);
-        }),
-      isCurrent: () => token === this.sayToken && !this.leaving && this.sys.isActive(),
-      say: () => void audio?.say(animal.name),
-    });
+    // Ein abgelehnter Tipp (das Tier hüpft noch) ändert nichts am laufenden Laut und an der Ansage.
+    // Laut stoppen, spielen und Namen sprechen, sobald der Laut zu Ende ist: siehe AnimalTapSound.
+    this.tapSound?.tap(() => character.react(), animal.sound, animal.name);
   }
 
   /**

@@ -121,9 +121,10 @@ test('Tierwelt: wildes Tippen auf ein Tier stapelt keine Laute und ergibt genau 
   const log = await page.evaluate(() => window.__koali!.audioLog());
   expect(log.filter((e) => e === 'sfx:tier/kuh')).toHaveLength(1);
   expect(log.filter((e) => e === 'say:voice/tier.kuh')).toHaveLength(1);
-  // Der Laut kommt vor der Ansage, und jeder Tipp beendet zuerst eine laufende Ansage.
+  // Der Laut kommt vor der Ansage. Nur ein angenommener Tipp beendet zuerst eine laufende Ansage (hush);
+  // abgelehnte Tipps (das Tier hüpft noch) lassen Laut und Ansage in Ruhe, also hushen sie auch nicht.
   expect(log.indexOf('sfx:tier/kuh')).toBeLessThan(log.indexOf('say:voice/tier.kuh'));
-  expect(log.filter((e) => e === 'hush').length).toBeGreaterThanOrEqual(5);
+  expect(log.filter((e) => e === 'hush').length).toBe(log.filter((e) => e === 'sfx:tier/kuh').length);
 });
 
 test('Tierwelt: Zurück kurz nach dem Antippen, die Ansage redet nicht in den Hub hinein', async ({ page }) => {

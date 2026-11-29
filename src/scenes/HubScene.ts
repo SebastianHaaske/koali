@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import ambienceJson from '../../content/scenes/hub/ambience.json';
 import { validateAmbience } from '../core/ambience-logic';
 import { addAmbience, type Ambience } from '../core/ambience';
-import type { AudioService } from '../core/audio';
+import { isAnimalSound, type AudioService } from '../core/audio';
 import { Character, CHARACTER_HEIGHT, characterDefFromCache } from '../core/character';
 import { loadManifest } from '../core/content-loader';
 import { readDpr } from '../core/dpr';
@@ -24,6 +24,8 @@ const KOALI_POSITION = { x: 0.5, y: 0.62 };
 const PLACE_HEIGHT = 230;
 /** Schweben der Orte: ±6 Pixel (mal unit), ein ganzes Auf und Ab dauert 2,2 Sekunden. */
 const FLOAT_AMPLITUDE = 6;
+/** Dauer des Ausblendens der Spielmusik beim Betreten des Hubs in Millisekunden. */
+const MUSIC_FADE_OUT_MS = 600;
 const FLOAT_PERIOD_MS = 2200;
 /** Sprunghöhe eines Ortes beim Betreten in Pixeln bei Maßstab 1. */
 const JUMP_HEIGHT = 44;
@@ -73,6 +75,8 @@ export class HubScene extends Phaser.Scene {
   create(): void {
     this.tapState = initialHubTapState();
     this.places = [];
+    // Kommt das Kind aus der Tierwelt zurück, blendet deren Musik jetzt aus (ohne Musik passiert nichts).
+    this.audio()?.stopMusic(MUSIC_FADE_OUT_MS);
     const visit = ++this.visit;
     this.cameras.main.setBackgroundColor('#FCEFE3');
     this.cameras.main.fadeIn(FADE_MS, ...FADE_COLOR);
@@ -247,6 +251,7 @@ export class HubScene extends Phaser.Scene {
   private enter(place: Place): void {
     // Eine noch laufende Namensansage soll nicht in die Tierwelt hineinreden.
     this.audio()?.hush();
+    this.audio()?.stopSfx(isAnimalSound);
     this.audio()?.sfx('sfx/pop');
     this.koali?.react();
 

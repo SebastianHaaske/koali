@@ -16,7 +16,7 @@ import { answer, lock, nextTask, startRound, unlock, type AnswerOutcome, type Ro
 import { sayWith } from '../../core/say';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { parseSeed, seededRandom } from '../../core/seed';
-import { CATALOG, CONFIG, ENCOURAGE_LINES, GAME_MANIFEST, PRAISE_LINES, TASK_CHARACTERS } from './catalog';
+import { CATALOG, CONFIG, ENCOURAGE_LINES, GAME_MANIFEST, PRAISE_LINES, TASK_CHARACTERS, TIERWELT_MUSIC } from './catalog';
 import { makeRound, type TierweltTask } from './levels';
 import { burstStars } from './pieces';
 import { taskFrame } from './task-layout';
@@ -132,6 +132,8 @@ export class TaskScene extends Phaser.Scene {
    * werden hier alle Merker zurückgesetzt.
    */
   create(): void {
+    // Dieselbe Musik wie im Freien Spiel: sie läuft beim Wechsel weiter und wird nicht neu gestartet.
+    getAudio(this)?.music(TIERWELT_MUSIC);
     this.visit++;
     this.tasks = [];
     this.round = null;
