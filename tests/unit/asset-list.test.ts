@@ -48,7 +48,7 @@ describe('Asset-Liste: Zeilen', () => {
   test('Zeilen außerhalb des Manifests gibt es nur als geplant oder abgeleitet (Landschaft, neue Posen, Augen-Ausschnitte, Icons)', () => {
     const manifest = new Set(input.manifestImages);
     const outside = rows.filter((r) => !manifest.has(r.key) && r.group !== 'App-Icons');
-    expect(outside.length).toBeGreaterThan(0);
+    // Seit Task 11b stehen auch die Landschaftsebenen im Manifest; außerhalb liegt nur noch, was später kommt (kann leer sein).
     for (const r of outside) {
       expect(r.planned, r.key).toBe(true);
       const allowed =

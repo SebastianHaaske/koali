@@ -1,0 +1,12 @@
+[
+  { "kind": "pulse", "image": "land_sonne", "count": 1, "depth": 1, "area": { "x": 0.7, "y": 0.03, "width": 0.24, "height": 0.17 }, "speed": 1, "size": 0.15, "tappable": false },
+  { "kind": "drift", "image": "land_wolke-1", "count": 1, "depth": 2, "area": { "x": 0.04, "y": 0.04, "width": 0.92, "height": 0.08 }, "speed": 0.012, "size": 0.14, "tappable": true },
+  { "kind": "drift", "image": "land_wolke-2", "count": 1, "depth": 2, "area": { "x": 0.04, "y": 0.1, "width": 0.92, "height": 0.08 }, "speed": 0.02, "size": 0.12, "tappable": true },
+  { "kind": "drift", "image": "land_wolke-3", "count": 1, "depth": 3, "area": { "x": 0.04, "y": 0.15, "width": 0.92, "height": 0.08 }, "speed": 0.028, "size": 0.1, "tappable": true },
+  { "kind": "sway", "image": "land_gras-1", "count": 2, "depth": 4, "area": { "x": 0.02, "y": 0.88, "width": 0.46, "height": 0.12 }, "speed": 1, "size": 0.09, "tappable": false },
+  { "kind": "sway", "image": "land_gras-2", "count": 2, "depth": 4, "area": { "x": 0.52, "y": 0.88, "width": 0.46, "height": 0.12 }, "speed": 0.8, "size": 0.09, "tappable": false },
+  { "kind": "sway", "image": "land_blume-1", "count": 2, "depth": 4, "area": { "x": 0.04, "y": 0.5, "width": 0.92, "height": 0.5 }, "speed": 1.2, "size": 0.1, "tappable": false },
+  { "kind": "sway", "image": "land_blume-2", "count": 2, "depth": 4, "area": { "x": 0.04, "y": 0.5, "width": 0.92, "height": 0.5 }, "speed": 1.1, "size": 0.1, "tappable": false },
+  { "kind": "flyby", "image": "land_schmetterling-offen", "image2": "land_schmetterling-zu", "count": 1, "depth": 3, "area": { "x": 0.04, "y": 0.25, "width": 0.92, "height": 0.5 }, "speed": 0.1, "size": 0.06, "tappable": true },
+  { "kind": "flyby", "image": "land_vogel-fluegel-oben", "image2": "land_vogel-fluegel-unten", "count": 1, "depth": 3, "area": { "x": 0.04, "y": 0.04, "width": 0.92, "height": 0.25 }, "speed": 0.14, "size": 0.07, "tappable": false }
+]

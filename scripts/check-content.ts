@@ -8,7 +8,7 @@
 // content/games/*/manifest.json (Regel R3: per Dateisystem, nicht über die Registry).
 // Außerdem: content/config/spiel.json, content/locales/de/texte.json (Schlüsselregel),
 // content/games/tierwelt/animals.json (Verweise, genau acht Tiere), die daraus abgeleiteten
-// Aufgabenschlüssel in texte.json, die Zahl der Lob- und Ermutigungstexte gegen spiel.json und
+// Aufgabenschlüssel in texte.json, die Landschaftsdateien content/scenes/*/ambience.json, die Zahl der Lob- und Ermutigungstexte gegen spiel.json und
 // die Sprachdateien zu den Texten.
 // Fehlende Sprachdateien sind eine Warnung (eine Zeile auf stderr mit der Anzahl), mit
 // `--streng` ein Fehler.
@@ -18,6 +18,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ambienceImageKeys, validateAmbience } from '../src/core/ambience-logic.ts';
 import { characterImageKeys, findKeyCollisions, missingFiles, validateCharacter, validateManifest } from '../src/core/content.ts';
 import type { AssetManifest } from '../src/core/content.ts';
 import { validateGameConfig } from '../src/core/content.ts';
@@ -160,6 +161,27 @@ if (existsSync(animalsFile)) {
       if (gameConfig) for (const p of feedbackProblems(voiceKeys, gameConfig)) problems.push(`${texteFile}: ${p}`);
     } catch (e) {
       problems.push(`${animalsFile}: ${(e as Error).message}`);
+    }
+  }
+}
+
+// 6b. Landschaft (content/scenes/<szene>/ambience.json): gültig, und jedes Bild muss in einem Manifest stehen.
+const scenesDir = join(contentDir, 'scenes');
+if (existsSync(scenesDir)) {
+  for (const scene of readdirSync(scenesDir, { withFileTypes: true })) {
+    if (!scene.isDirectory()) continue;
+    const file = join(scenesDir, scene.name, 'ambience.json');
+    if (!existsSync(file)) continue;
+    const raw = readJson(file);
+    if (raw === null) continue;
+    try {
+      const layers = validateAmbience(raw);
+      count += layers.length;
+      for (const key of ambienceImageKeys(layers)) {
+        if (!knownImageKeys.has(key)) problems.push(`${file}: Bild-Schlüssel "${key}" steht in keinem Manifest`);
+      }
+    } catch (e) {
+      problems.push(`${file}: ${(e as Error).message}`);
     }
   }
 }

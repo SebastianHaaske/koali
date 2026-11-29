@@ -305,7 +305,7 @@ export interface AssetInput {
 /** Zieldatei: normiertes WebP unter content/images, Name = Schlüssel. */
 const webp = (key: string): string => `content/images/${key}.webp`;
 
-/** Landschaftsebenen (Task 11b); noch in keinem Manifest. */
+/** Landschaftsebenen (Task 11b); stehen im globalen Manifest. */
 function landscapeRows(): AssetRow[] {
   const row = (key: string, ratio: Ratio, prompt: string, reference = ''): AssetRow => ({
     key,
@@ -463,7 +463,9 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
 
   for (const r of landscapeRows()) {
     if (rows.some((x) => x.key === r.key)) throw new Error(`Bild-Schlüssel doppelt in der Asset-Liste: ${r.key}`);
-    rows.push(r);
+    // Seit Task 11b stehen die Ebenen im Manifest: Sie zählen dann als benutzt und nicht mehr als geplant.
+    if (manifest.has(r.key)) used.add(r.key);
+    rows.push({ ...r, planned: !manifest.has(r.key) });
   }
 
   for (const size of ICON_SIZES) {
@@ -523,7 +525,7 @@ const GROUP_TEXT: Record<Group, string> = {
     'Hintergründe werden ohne Wolken, Sonne und Vordergrund-Gras erzeugt, weil diese als eigene Landschaftsebenen (Gruppe „Landschaft“) darübergelegt werden. Hintergründe werden nicht freigestellt und nicht auf Höhe 1024 normiert: Sie werden in Task 11 mit `sharp` so zugeschnitten, dass sie 2360×1640 Pixel abdecken, und als WebP abgelegt. Das Tor dagegen ist ein einzelnes Bild auf Weiß, wird freigestellt und normiert wie eine Figur.',
   Bedienung: 'Vier kleine Symbole für die Bedienung, einzeln auf Weiß, ohne Referenz.',
   'Landschaft (Task 11b)':
-    'Ebenenbilder für die lebendige Landschaft (Wolken ziehen, Gras wiegt sich, Schmetterling und Vogel fliegen). Sie stehen noch in keinem Manifest; Task 11b legt sie an. Wolken entstehen auf hellblauem Grund (eine weiße Wolke auf Weiß ließe sich nicht freistellen), alle anderen Ebenen auf Weiß. Schmetterling zu und Vogel Flügel unten entstehen mit dem ersten Bild als Referenz.',
+    'Ebenenbilder für die lebendige Landschaft (Wolken ziehen, Gras wiegt sich, Schmetterling und Vogel fliegen). Sie stehen im globalen Manifest (Hub und Bauernhof nutzen sie gemeinsam), die Anordnung steht in `content/scenes/<szene>/ambience.json`. Wolken entstehen auf hellblauem Grund (eine weiße Wolke auf Weiß ließe sich nicht freistellen), alle anderen Ebenen auf Weiß. Schmetterling zu und Vogel Flügel unten entstehen mit dem ersten Bild als Referenz.',
   'App-Icons':
     'Die App-Icons entstehen nicht über Canva, sondern werden aus der fertigen Koali-Grundpose berechnet (`npm run make-icons`). Der Status hier zeigt, ob sie mit der echten Grafik neu erzeugt wurden.',
 };

@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import ambienceJson from '../../../content/scenes/tierwelt/ambience.json';
+import { addAmbience, type Ambience } from '../../core/ambience';
+import { validateAmbience } from '../../core/ambience-logic';
 import { Character, characterDefFromCache } from '../../core/character';
 import { readDpr } from '../../core/dpr';
 import { addHomeButton, installTapSpark } from '../../core/feedback';
@@ -13,6 +16,9 @@ import { animalLayout, parseStufe, PULSE_MAX, startButtonGeometry } from './spot
 
 /** Figuren dieses Spiels (content/characters/<id>.json): die erwachsenen Tiere. */
 const CHARACTERS = CATALOG.animals.map((a) => a.character);
+
+/** Die lebendige Landschaft des Bauernhofs (Wolken, Gras, Sonne, Flieger), einmal beim Laden des Moduls geprüft. */
+const AMBIENCE = validateAmbience(ambienceJson);
 
 /** Pause zwischen Tierlaut und Namensansage in Millisekunden (der Laut soll nicht übersprochen werden). */
 const SAY_DELAY_MS = 700;
@@ -39,6 +45,8 @@ export class FreePlayScene extends Phaser.Scene {
    * Eine Zuordnung über die Reihenfolge würde dann die folgenden Tiere auf falsche Plätze stellen.
    */
   private animals: { character: Character; spotIndex: number }[] = [];
+  /** Die Landschaft hinter den Tieren; sie räumt sich beim Verlassen der Szene selbst ab. */
+  private ambience?: Ambience;
   private startButton?: Phaser.GameObjects.Image;
   /** Kantenlänge des Sterns in Spielpixeln ohne Pulsieren; der Puls-Faktor liegt in `pulse.k`. */
   private startSize = 0;
@@ -60,6 +68,7 @@ export class FreePlayScene extends Phaser.Scene {
   create(): void {
     this.animals = [];
     this.background = undefined;
+    this.ambience = undefined;
     this.startButton = undefined;
     this.pulse.k = 1;
     this.sayTimer = undefined;
@@ -90,6 +99,8 @@ export class FreePlayScene extends Phaser.Scene {
   /** Stellt Wiese, Tiere und Stern auf, sobald alles geladen ist. */
   private buildScene(): void {
     this.background = this.add.image(0, 0, 'tierwelt_hintergrund').setDepth(0);
+    // Landschaft über dem Hintergrund (Tiefe 1 bis 4), unter Tieren und Stern (10): Sie fängt keinen Tipp ab, der ihnen gilt.
+    this.ambience = addAmbience(this, AMBIENCE, computeLayout({ width: this.scale.width, height: this.scale.height }, readSafeInsets(), readDpr()));
     CATALOG.animals.forEach((animal, index) => {
       const def = characterDefFromCache(this, animal.character);
       if (!def) return;
@@ -158,7 +169,7 @@ export class FreePlayScene extends Phaser.Scene {
   }
 
   /**
-   * Ordnet Wiese, Tiere und Stern neu an (beim Aufbau und bei jedem Drehen des Geräts).
+   * Ordnet Wiese, Landschaft, Tiere und Stern neu an (beim Aufbau und bei jedem Drehen des Geräts).
    * Die Plätze hängen von der Ausrichtung ab (quer zwei, hoch drei Reihen) und lassen Zurück-Knopf
    * und Stern frei.
    */
@@ -167,6 +178,7 @@ export class FreePlayScene extends Phaser.Scene {
     this.background
       ?.setPosition(layout.bg.x, layout.bg.y)
       .setDisplaySize(BG_WIDTH * layout.bg.scale, BG_HEIGHT * layout.bg.scale);
+    this.ambience?.relayout(layout);
 
     // Alle Maße kommen aus spots.ts (rein, in Node getestet): Maßstab und Mitten der Tiere, Lage des Sterns.
     const { scale, centers } = animalLayout(layout.safe, layout.orientation, layout.unit, layout.dpr, layout.minTouch);

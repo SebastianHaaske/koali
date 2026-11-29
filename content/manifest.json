@@ -13,7 +13,19 @@
     "ui_stern": "images/ui_stern.webp",
     "ui_nochmal": "images/ui_nochmal.webp",
     "ui_wiese": "images/ui_wiese.webp",
-    "ui_home": "images/ui_home.webp"
+    "ui_home": "images/ui_home.webp",
+    "land_wolke-1": "images/land_wolke-1.webp",
+    "land_wolke-2": "images/land_wolke-2.webp",
+    "land_wolke-3": "images/land_wolke-3.webp",
+    "land_gras-1": "images/land_gras-1.webp",
+    "land_gras-2": "images/land_gras-2.webp",
+    "land_blume-1": "images/land_blume-1.webp",
+    "land_blume-2": "images/land_blume-2.webp",
+    "land_schmetterling-offen": "images/land_schmetterling-offen.webp",
+    "land_schmetterling-zu": "images/land_schmetterling-zu.webp",
+    "land_vogel-fluegel-oben": "images/land_vogel-fluegel-oben.webp",
+    "land_vogel-fluegel-unten": "images/land_vogel-fluegel-unten.webp",
+    "land_sonne": "images/land_sonne.webp"
   },
   "audio": {
     "sfx/pop": "audio/sfx/pop.mp3"

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { AssetManifest } from './core/content';
 import { loadManifest } from './core/content-loader';
+import { ambienceOf } from './core/ambience';
 import { tapSparkCount } from './core/feedback';
 import { findByNameDeep } from './core/find-object';
 import { highlightedName, hintCount } from './core/hint';
@@ -78,6 +79,12 @@ export interface KoaliHooks {
    * deterministisch sind. Es gibt kein Zurück; die Szene bleibt bis zum nächsten Laden stehen.
    */
   freeze(): void;
+  /** Anzahl der Landschaftsobjekte (Wolken, Gras, Sonne, Flieger) der aktiven Szene; 0, wenn sie keine hat. */
+  ambienceCount(): number;
+  /** Die gerade sichtbaren Landschaftsobjekte der aktiven Szene mit Name, Umriss (CSS-Pixel) und ob sie antippbar sind. */
+  ambienceObjects(): { name: string; rect: ScreenRect; tappable: boolean }[];
+  /** Setzt ein Landschaftsobjekt auf eine Bildschirmstelle (CSS-Pixel, Mitte) und lässt es dort stehen (siehe `Ambience.hold`). */
+  holdAmbience(name: string, point: ScreenPoint): void;
   /** Startet eine neue Szene ohne preload, die das Manifest aus create() lädt; erfüllt, wenn fertig. */
   loadInFreshScene(m: AssetManifest): Promise<void>;
 }
@@ -272,6 +279,29 @@ export function installTestHooks(game: Phaser.Game): void {
       for (const child of scene.children.list) {
         if (child.type === 'ParticleEmitter') (child as Phaser.GameObjects.Particles.ParticleEmitter).pause();
       }
+    },
+    ambienceCount: () => {
+      const scene = topScene();
+      return scene ? (ambienceOf(scene)?.objects().length ?? 0) : 0;
+    },
+    ambienceObjects: () => {
+      const scene = topScene();
+      const ambience = scene ? ambienceOf(scene) : undefined;
+      if (!scene || !ambience) return [];
+      return ambience
+        .objects()
+        .filter((o) => o.visible && o.alpha > 0.01)
+        .map((o) => ({ name: o.name, rect: toScreen(scene, o.getBounds()), tappable: o.getData('tappable') === true }));
+    },
+    holdAmbience: (name: string, point: ScreenPoint) => {
+      const scene = topScene();
+      if (!scene) return;
+      // Umkehrung von toScreen: Seite (CSS-Pixel) -> Leinwand -> Kamera -> Welt.
+      const canvas = game.canvas.getBoundingClientRect();
+      const camera = scene.cameras.main;
+      const x = ((point.x - canvas.left) / (canvas.width / game.scale.width) - camera.x) / camera.zoom + camera.scrollX;
+      const y = ((point.y - canvas.top) / (canvas.height / game.scale.height) - camera.y) / camera.zoom + camera.scrollY;
+      ambienceOf(scene)?.hold(name, x, y);
     },
     loadInFreshScene: (m: AssetManifest) =>
       new Promise<void>((resolve) => {

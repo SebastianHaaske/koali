@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import ambienceJson from '../../content/scenes/hub/ambience.json';
+import { validateAmbience } from '../core/ambience-logic';
+import { addAmbience, type Ambience } from '../core/ambience';
 import type { AudioService } from '../core/audio';
 import { Character, CHARACTER_HEIGHT, characterDefFromCache } from '../core/character';
 import { loadManifest } from '../core/content-loader';
@@ -11,6 +14,9 @@ import type { MiniGameDefinition } from '../core/registry';
 import { sayWith } from '../core/say';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio, keepInside } from '../core/scene-utils';
 import { hubTap, initialHubTapState, type HubTapState } from '../core/tap-logic';
+
+/** Die lebendige Landschaft des Hubs (Wolken, Gras, Sonne, Flieger), einmal beim Laden des Moduls geprüft. */
+const AMBIENCE = validateAmbience(ambienceJson);
 
 /** Koalis Platz, relativ im sicheren Bereich. */
 const KOALI_POSITION = { x: 0.5, y: 0.62 };
@@ -54,6 +60,8 @@ export class HubScene extends Phaser.Scene {
   private background?: Phaser.GameObjects.Image;
   private koali: Character | null = null;
   private places: Place[] = [];
+  /** Die Landschaft hinter Koali und den Orten; sie räumt sich beim Verlassen des Hubs selbst ab. */
+  private ambience?: Ambience;
   /** Zählt die Aufenthalte im Hub, damit ein verspätet fertig geladenes Bild nicht im falschen Aufenthalt landet. */
   private visit = 0;
 
@@ -70,6 +78,8 @@ export class HubScene extends Phaser.Scene {
     this.cameras.main.fadeIn(FADE_MS, ...FADE_COLOR);
 
     this.background = this.add.image(0, 0, 'hub_hintergrund').setDepth(0);
+    // Landschaft über dem Hintergrund (Tiefe 1 bis 4), unter Orten (10) und Koali (20): Sie fängt keinen Tipp ab, der ihnen gilt.
+    this.ambience = addAmbience(this, AMBIENCE, computeLayout({ width: this.scale.width, height: this.scale.height }, readSafeInsets(), readDpr()));
 
     // Koali: winkt zur Begrüßung und freut sich über jedes Antippen.
     const def = characterDefFromCache(this, 'koali');
@@ -150,7 +160,7 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * Ordnet Hintergrund, Koali und Orte neu an. Läuft beim Start und bei jeder Größenänderung
+   * Ordnet Hintergrund, Landschaft, Koali und Orte neu an. Läuft beim Start und bei jeder Größenänderung
    * (Drehen des Geräts). Gesetzt werden nur Lage und Maßstab der äußeren Behälter; laufende
    * Bewegungen (Atmen, Schweben, Wackeln, Springen) leben in den inneren Teilen und laufen weiter.
    */
@@ -162,6 +172,7 @@ export class HubScene extends Phaser.Scene {
     this.background
       ?.setPosition(layout.bg.x, layout.bg.y)
       .setDisplaySize(BG_WIDTH * layout.bg.scale, BG_HEIGHT * layout.bg.scale);
+    this.ambience?.relayout(layout);
 
     if (this.koali) {
       const p = placeInSafe(layout, KOALI_POSITION);

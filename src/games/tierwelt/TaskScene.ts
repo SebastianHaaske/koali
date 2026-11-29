@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import ambienceJson from '../../../content/scenes/tierwelt/ambience.json';
+import { addAmbience, type Ambience } from '../../core/ambience';
+import { validateAmbience } from '../../core/ambience-logic';
 import { celebrate } from '../../core/celebration';
 import { Character, characterDefFromCache } from '../../core/character';
 import { readDpr } from '../../core/dpr';
@@ -38,6 +41,15 @@ const ENCOURAGE_LOCK_MS = 700;
 const PRAISE_MS = 1200;
 /** Spätestens dann geht es weiter, auch wenn das Lob noch spräche. */
 const PRAISE_MAX_MS = 3000;
+/**
+ * Landschaft der Aufgabenszene: nur die ruhigen Ebenen des Bauernhofs (ziehende Wolken, atmende Sonne), und nicht
+ * antippbar. Warum: Die Aufgabe soll ruhiger wirken als das freie Spiel, Gras und Flieger lenkten vom Antworten ab,
+ * und eine antippbare Wolke dürfte nie eine Antwort stören.
+ */
+const AMBIENCE = validateAmbience(ambienceJson)
+  .filter((l) => l.kind === 'drift' || l.kind === 'pulse')
+  .map((l) => ({ ...l, tappable: false }));
+
 /** Deckkraft des hellen Schleiers über der Wiese: Die Aufgabe soll ruhiger wirken als das freie Spiel. */
 const CALM_ALPHA = 0.6;
 
@@ -78,6 +90,8 @@ export class TaskScene extends Phaser.Scene {
   private guide: Character | null = null;
   private background?: Phaser.GameObjects.Image;
   private calm?: Phaser.GameObjects.Rectangle;
+  /** Die ruhige Landschaft über dem Schleier; räumt sich beim Verlassen selbst ab. */
+  private ambience?: Ambience;
   /** Nummer des Besuchs; zählt beim Betreten und beim Verlassen hoch und entwertet so alles Verzögerte. */
   private visit = 0;
   /** Nummer der Runde in diesem Besuch („nochmal" beginnt eine neue). */
@@ -125,6 +139,7 @@ export class TaskScene extends Phaser.Scene {
     this.guide = null;
     this.background = undefined;
     this.calm = undefined;
+    this.ambience = undefined;
     this.roundNo = 0;
     this.advancedFor = -1;
     this.praising = false;
@@ -173,6 +188,8 @@ export class TaskScene extends Phaser.Scene {
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.GetColor(...FADE_COLOR), CALM_ALPHA)
       .setOrigin(0, 0)
       .setDepth(1);
+    // Wolken und Sonne liegen bei Tiefe 1 bis 4, also über dem Schleier und unter allen Aufgabenteilen (ab 5).
+    this.ambience = addAmbience(this, AMBIENCE, this.currentLayout(), this.rand);
     const def = characterDefFromCache(this, 'koali');
     this.guide = def ? new Character(this, def, 0, 0).setName('koali').setDepth(10) : null;
     if (this.guide) {
@@ -457,6 +474,7 @@ export class TaskScene extends Phaser.Scene {
       ?.setPosition(layout.bg.x, layout.bg.y)
       .setDisplaySize(BG_WIDTH * layout.bg.scale, BG_HEIGHT * layout.bg.scale);
     this.calm?.setSize(this.scale.width, this.scale.height);
+    this.ambience?.relayout(layout);
 
     const frame = taskFrame(layout.safe, layout.orientation, layout.unit, layout.dpr, layout.minTouch);
     this.guide?.setPosition(layout.safe.x + frame.guide.x, layout.safe.y + frame.guide.y).setScale(frame.guide.scale);
