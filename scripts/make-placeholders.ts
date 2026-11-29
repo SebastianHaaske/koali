@@ -1,5 +1,5 @@
-// Platzhalter-Grafiken: erzeugt einfache, weiche SVGs ohne Text für alle Figuren, Posen,
-// Futterbilder und Bedienelemente der Tierwelt.
+// Platzhalter-Grafiken: erzeugt einfache, weiche SVGs ohne Text für die Tiere, Futterbilder
+// und Bedienelemente der Tierwelt. Koali hat keine Platzhalter mehr (echte Grafik als WebP).
 //
 // Warum: Das Spiel soll vollständig laufen und testbar sein, bevor die endgültigen Bilder aus
 // Canva da sind. Die Platzhalter folgen dem Stil der ersten Platzhalter (weiche Formen, keine
@@ -20,57 +20,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADULTS, BABIES, POSES, animalSvg } from './lib/placeholder-animals.ts';
-import { CHEEK, EYE, NOSE, circ, ell, mayOverwrite, svg } from './lib/placeholder-svg.ts';
+import { EYE, circ, ell, mayOverwrite, svg } from './lib/placeholder-svg.ts';
 
 const imagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'content', 'images');
 const force = process.argv.includes('--force');
-
-// ---------------------------------------------------------------- Koali
-
-/**
- * Koali auf 768×1024 in den Maßen der ersten Platzhalter. Die Posen unterscheiden sich in den
- * Armen: einer zeigt zur Seite oder beide hängen, bei „nachdenken“ liegt eine Hand am Kinn
- * und der Blick geht nach oben, dazu zwei Gedankenbläschen (ohne Text).
- */
-function koaliSvg(pose: 'zeigen-links' | 'zeigen-rechts' | 'nachdenken'): string {
-  const fur = '#9A9AA0';
-  const light = '#F3E6D3';
-  const hangL = ell(172, 690, 62, 150, fur, 'transform="rotate(8 172 690)"');
-  const hangR = ell(596, 690, 62, 150, fur, 'transform="rotate(-8 596 690)"');
-  const arms =
-    pose === 'zeigen-links'
-      ? [ell(120, 600, 160, 56, fur, 'transform="rotate(-8 120 600)"'), hangR]
-      : pose === 'zeigen-rechts'
-        ? [hangL, ell(648, 600, 160, 56, fur, 'transform="rotate(8 648 600)"')]
-        : [hangL, ell(520, 520, 56, 120, fur, 'transform="rotate(35 520 520)"')];
-  const eyeDy = pose === 'nachdenken' ? -8 : 0;
-  const eyeDx = pose === 'zeigen-links' ? -8 : pose === 'zeigen-rechts' ? 8 : 6;
-  const L = [
-    ell(384, 990, 210, 24, '#000000', 'opacity="0.08"'),
-    ell(290, 945, 80, 48, fur),
-    ell(478, 945, 80, 48, fur),
-    ...arms,
-    ell(384, 720, 215, 240, fur),
-    ell(384, 750, 140, 175, light),
-    circ(214, 236, 92, fur),
-    circ(554, 236, 92, fur),
-    circ(214, 236, 52, light),
-    circ(554, 236, 52, light),
-    ell(384, 330, 190, 165, fur),
-    ell(262, 385, 32, 24, CHEEK, 'opacity="0.85"'),
-    ell(506, 385, 32, 24, CHEEK, 'opacity="0.85"'),
-    circ(310 + eyeDx, 320 + eyeDy, 18, EYE),
-    circ(458 + eyeDx, 320 + eyeDy, 18, EYE),
-    circ(316 + eyeDx, 313 + eyeDy, 6, '#FFFFFF'),
-    circ(464 + eyeDx, 313 + eyeDy, 6, '#FFFFFF'),
-    ell(384, 362, 36, 25, NOSE),
-    `<path d="M352 405 Q384 432 416 405" fill="none" stroke="${NOSE}" stroke-width="7" stroke-linecap="round"/>`,
-    ell(384, 492, 150, 44, '#9ED9C0'),
-    ell(440, 548, 40, 52, '#9ED9C0'),
-  ];
-  if (pose === 'nachdenken') L.push(circ(610, 190, 14, '#E8E8EE'), circ(650, 130, 24, '#E8E8EE'), circ(704, 56, 36, '#E8E8EE'));
-  return svg(768, 1024, `Platzhalter: Koali, Pose ${pose}. Weiche Formen, keine Konturen.`, L);
-}
 
 // ---------------------------------------------------------------- Futter
 
@@ -191,7 +144,6 @@ function allPlaceholders(): Map<string, string> {
   const out = new Map<string, string>();
   for (const id of ADULTS) for (const pose of POSES) out.set(`${id}_${pose}`, animalSvg(id, pose, false));
   for (const id of BABIES) out.set(`${id}_stehen`, animalSvg(id, 'stehen', true));
-  for (const pose of ['zeigen-links', 'zeigen-rechts', 'nachdenken'] as const) out.set(`koali_${pose}`, koaliSvg(pose));
   for (const [id, lines] of Object.entries(FOOD)) out.set(`futter_${id}`, svg(320, 320, `Platzhalter: Futter ${id}, ohne Text.`, lines));
   for (const [key, text] of Object.entries(UI)) out.set(key, text);
   return out;
