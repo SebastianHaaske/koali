@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import type { AudioService } from './audio';
 import { MAX_DPR, readDpr } from './dpr';
 import { readSafeInsets } from './insets';
 import { computeLayout } from './layout';
+import { fadeTo, getAudio } from './scene-utils';
 
 /** Anzahl der Sterne je Funke. */
 const SPARK_STARS = 8;
@@ -97,10 +97,6 @@ const HOME_MARGIN = 16;
 const HOME_TEXTURE = 'ui_home';
 /** Auflösung der Knopf-Textur: so groß wie der Knopf beim höchsten Gerätepixel-Faktor, damit er überall scharf bleibt. */
 const HOME_TEXTURE_SIZE = HOME_SIZE * MAX_DPR;
-/** Dauer der Überblendung zurück zum Hub in Millisekunden (wie im Hub selbst). */
-const HOME_FADE_MS = 400;
-/** Farbe der Überblendung (Cremefarbe der Seite) als Rot, Grün, Blau. */
-const HOME_FADE_COLOR = [252, 239, 227] as const;
 
 /**
  * Zeichnet das Haus-Symbol einmalig als Textur: runder Untergrund in Creme, Haus mit Dach in
@@ -133,7 +129,7 @@ function ensureHomeTexture(scene: Phaser.Scene): void {
 /**
  * Setzt den gemeinsamen Zurück-Knopf in die Szene: ein Haus-Symbol oben links im sicheren Bereich,
  * 88×88 CSS-Pixel (unabhängig von `unit`, damit er auf jedem Gerät mindestens Touch-Ziel-Größe hat).
- * Antippen spielt Pop und blendet in 400 ms zum Hub über. Der Name des Objekts ist `home`.
+ * Antippen spielt Pop und blendet (FADE_MS) zum Hub über. Der Name des Objekts ist `home`.
  *
  * Warum gemeinsam: Jedes Spiel braucht denselben Weg zurück, und das Kind soll ihn überall am selben
  * Platz finden. Spätere Minispiele rufen nur diese Funktion in `create()` auf.
@@ -166,11 +162,8 @@ export function addHomeButton(scene: Phaser.Scene): Phaser.GameObjects.Image {
   button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
     if (leaving) return;
     leaving = true;
-    (scene.registry.get('audio') as AudioService | undefined)?.sfx('sfx/pop');
-    scene.cameras.main.fadeOut(HOME_FADE_MS, ...HOME_FADE_COLOR);
-    scene.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      scene.scene.start('hub');
-    });
+    getAudio(scene)?.sfx('sfx/pop');
+    fadeTo(scene, 'hub');
   });
   return button;
 }

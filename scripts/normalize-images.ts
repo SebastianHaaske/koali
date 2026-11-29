@@ -24,7 +24,15 @@ async function main(): Promise<void> {
 
   mkdirSync(target, { recursive: true });
   for (const name of files) {
-    const out = await normalizeImage(readFileSync(join(source, name)), { targetHeight: 1024, padding: 16 });
+    // Der Dateiname geht in jede Fehlermeldung, damit bei vielen Mastern klar ist, welcher kaputt ist.
+    // normalizeImage nennt ihn bei eigenen Fehlern selbst; Fehler von sharp (z. B. kein lesbares Bild) bekommen ihn hier.
+    const out = await normalizeImage(readFileSync(join(source, name)), { targetHeight: 1024, padding: 16 }, name).catch(
+      (e: unknown) => {
+        const err = e as Error;
+        if (err.message.includes(name)) throw err;
+        throw new Error(`${name}: ${err.message}`, { cause: err });
+      },
+    );
     writeFileSync(join(target, `${basename(name, extname(name))}.webp`), out.webp);
   }
   console.log(JSON.stringify({ status: 'ok', count: files.length }));

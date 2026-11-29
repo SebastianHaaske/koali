@@ -26,20 +26,55 @@ export interface NormalizedImage {
 export const DEFAULT_OPTIONS: NormalizeOptions = { targetHeight: 1024, padding: 16 };
 
 /**
+ * Findet das kleinste Rechteck, das alle nicht ganz transparenten Pixel enthält.
+ * Liefert null, wenn das Bild komplett transparent ist.
+ * Warum selbst gerechnet: sharps trim() schneidet alles ab, was dem Pixel oben links ähnelt.
+ * Hat ein Master dort einen deckenden Fleck, würde der Trim danach falsch ansetzen. Hier zählt
+ * allein die Transparenz.
+ */
+async function opaqueBounds(input: Buffer): Promise<{ left: number; top: number; width: number; height: number } | null> {
+  const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let minX = info.width;
+  let minY = info.height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      // Vierter Wert je Pixel (RGBA) ist der Alphakanal.
+      if (data[(y * info.width + x) * info.channels + 3]! > 0) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) return null;
+  return { left: minX, top: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+}
+
+/**
  * Normiert ein PNG mit Alphakanal: transparente Ränder abschneiden, auf
  * `targetHeight - 2 * padding` Höhe skalieren (Seitenverhältnis bleibt), mit transparentem
  * Rand `padding` auffüllen. Liefert das Ergebnis als PNG (für Tests und Vorschau) und
  * als WebP mit Qualität 90 und erhaltenem Alpha (das ist die Datei, die ausgeliefert wird).
+ * `label` (z. B. der Dateiname) erscheint in Fehlermeldungen, damit man die Datei findet.
  */
-export async function normalizeImage(input: Buffer, opts: NormalizeOptions = DEFAULT_OPTIONS): Promise<NormalizedImage> {
+export async function normalizeImage(
+  input: Buffer,
+  opts: NormalizeOptions = DEFAULT_OPTIONS,
+  label = 'Bild',
+): Promise<NormalizedImage> {
   const { targetHeight, padding } = opts;
   const innerHeight = targetHeight - 2 * padding;
   if (!Number.isInteger(innerHeight) || innerHeight <= 0) {
-    throw new Error(`targetHeight (${targetHeight}) muss größer sein als zweimal padding (${padding})`);
+    throw new Error(`${label}: targetHeight (${targetHeight}) muss größer sein als zweimal padding (${padding})`);
   }
 
-  // trim() schneidet den transparenten Rand ab; danach wird der Inhalt auf die Innenhöhe skaliert.
-  const trimmed = await sharp(input).ensureAlpha().trim().resize({ height: innerHeight }).toBuffer();
+  // Inhalt (alles Nichttransparente) ausschneiden, danach auf die Innenhöhe skalieren.
+  const bounds = await opaqueBounds(input);
+  if (!bounds) throw new Error(`${label}: das Bild ist komplett transparent, es gibt nichts zu normieren`);
+  const trimmed = await sharp(input).ensureAlpha().extract(bounds).resize({ height: innerHeight }).toBuffer();
 
   // extend() legt den transparenten Innenabstand um die Figur.
   const padded = sharp(trimmed).extend({

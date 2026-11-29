@@ -181,8 +181,9 @@ test('Hub-Bild je Format (Referenzaufnahme)', async ({ page }, testInfo) => {
   await expect.poll(() => page.evaluate(() => window.__koali!.pointOf('place:tierwelt') !== null)).toBe(true);
   await page.waitForTimeout(600);
   await waitForCalmKoali(page);
-  await page.evaluate(() => window.__koali!.game.scene.pause('hub'));
-  // Die Szene hält an einem zufälligen Punkt von Atem und Schweben an (wenige Pixel Unterschied
-  // an den Rändern der Figuren). Deshalb die kleine Toleranz; ein verrutschtes Layout fällt trotzdem auf.
-  await expect(page).toHaveScreenshot('hub.png', { maxDiffPixelRatio: 0.02 });
+  // Tweens, Zeit und Partikel anhalten: Atem und Schweben stehen dann still, die Aufnahme ist
+  // reproduzierbar. Die Szene bleibt dabei sichtbar (anders als bei scene.pause).
+  await page.evaluate(() => window.__koali!.freeze());
+  // Kleine Toleranz für Rundungsunterschiede beim Zeichnen; ein verrutschtes Layout fällt trotzdem auf.
+  await expect(page).toHaveScreenshot('hub.png', { maxDiffPixelRatio: 0.002 });
 });

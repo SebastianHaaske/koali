@@ -6,14 +6,11 @@ import { readDpr } from '../core/dpr';
 import { installTapSpark } from '../core/feedback';
 import { games } from '../core/games';
 import { readSafeInsets } from '../core/insets';
-import { BG_HEIGHT, BG_WIDTH, computeLayout, placeInSafe, type Layout } from '../core/layout';
+import { BG_HEIGHT, BG_WIDTH, computeLayout, placeInSafe } from '../core/layout';
 import type { MiniGameDefinition } from '../core/registry';
+import { FADE_COLOR, FADE_MS, fadeTo, getAudio, keepInside } from '../core/scene-utils';
 import { hubTap, initialHubTapState, type HubTapState } from '../core/tap-logic';
 
-/** Dauer des Einblendens beim Betreten und des Ausblendens beim Verlassen in Millisekunden. */
-const FADE_MS = 400;
-/** Farbe der Überblendung (dieselbe Cremefarbe wie der Seitenhintergrund), als Rot, Grün, Blau. */
-const FADE_COLOR = [252, 239, 227] as const;
 /** Koalis Platz, relativ im sicheren Bereich. */
 const KOALI_POSITION = { x: 0.5, y: 0.62 };
 /** Höhe eines Ortes in Pixeln bei Maßstab 1. */
@@ -118,7 +115,7 @@ export class HubScene extends Phaser.Scene {
 
   /** Der Audio-Dienst aus der Registry (fehlt nur in Ausnahmefällen, dann bleibt es stumm). */
   private audio(): AudioService | undefined {
-    return this.registry.get('audio') as AudioService | undefined;
+    return getAudio(this);
   }
 
   /**
@@ -166,7 +163,8 @@ export class HubScene extends Phaser.Scene {
       .setDisplaySize(BG_WIDTH * layout.bg.scale, BG_HEIGHT * layout.bg.scale);
 
     if (this.koali) {
-      const p = this.keepInside(layout, placeInSafe(layout, KOALI_POSITION), this.koali.width * unit, CHARACTER_HEIGHT * unit);
+      const p = placeInSafe(layout, KOALI_POSITION);
+      keepInside(p, { width: this.koali.width * unit, height: CHARACTER_HEIGHT * unit }, layout.safe);
       this.koali.setPosition(p.x, p.y).setScale(unit);
     }
 
@@ -184,26 +182,10 @@ export class HubScene extends Phaser.Scene {
       this.applyImageY(place);
       // Rand für Schweben und Springen mit einrechnen, damit oben nichts aus dem Bild ragt.
       const reach = (FLOAT_AMPLITUDE + JUMP_HEIGHT) * unit;
-      const p = this.keepInside(
-        layout,
-        placeInSafe(layout, place.def.hubPosition),
-        image.width * display,
-        image.height * display + 2 * reach,
-      );
+      const p = placeInSafe(layout, place.def.hubPosition);
+      keepInside(p, { width: image.width * display, height: image.height * display + 2 * reach }, layout.safe);
       root.setPosition(p.x, p.y).setScale(unit);
     }
-  }
-
-  /**
-   * Schiebt einen Mittelpunkt so weit zurück, dass ein Objekt dieser Größe ganz im sicheren Bereich liegt.
-   * Warum: Ein Ort bei relativ 0.95 läge auf dem iPhone sonst halb außerhalb des Bildschirms.
-   * Ist das Objekt größer als der Bereich, landet es in dessen Mitte.
-   */
-  private keepInside(layout: Layout, p: { x: number; y: number }, width: number, height: number): { x: number; y: number } {
-    const { safe } = layout;
-    const clamp = (v: number, start: number, length: number, size: number): number =>
-      size >= length ? start + length / 2 : Math.min(start + length - size / 2, Math.max(start + size / 2, v));
-    return { x: clamp(p.x, safe.x, safe.width, width), y: clamp(p.y, safe.y, safe.height, height) };
   }
 
   /** Setzt die Höhe des Ortsbildes aus Ruhelage und aktueller Sprunghöhe. */
@@ -250,6 +232,8 @@ export class HubScene extends Phaser.Scene {
    * das Freie Spiel des Minispiels (mit genau dem Szenenschlüssel aus seiner Definition).
    */
   private enter(place: Place): void {
+    // Eine noch laufende Namensansage soll nicht in die Tierwelt hineinreden.
+    this.audio()?.hush();
     this.audio()?.sfx('sfx/pop');
     this.koali?.react();
 
@@ -268,9 +252,6 @@ export class HubScene extends Phaser.Scene {
       },
     });
 
-    this.cameras.main.fadeOut(FADE_MS, ...FADE_COLOR);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(place.def.freePlayScene.key);
-    });
+    fadeTo(this, place.def.freePlayScene.key);
   }
 }

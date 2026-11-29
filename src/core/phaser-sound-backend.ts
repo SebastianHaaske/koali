@@ -16,14 +16,24 @@ export function createPhaserSoundBackend(game: Phaser.Game): SoundBackend {
     play(key: string, volume: number): SoundHandle | null {
       const sound = game.sound.add(key, { volume });
       sound.once('complete', () => sound.destroy());
-      sound.play();
+      // play() liefert false, wenn der Ton nicht starten konnte (z. B. Audio gesperrt): dann kein Handle.
+      if (!sound.play()) {
+        sound.destroy();
+        return null;
+      }
       return {
         stop: () => {
           sound.stop();
           sound.destroy();
         },
-        once: (_event, cb) => {
-          sound.once('complete', cb);
+        once: (event, cb) => {
+          if (event === 'complete') {
+            sound.once('complete', cb);
+          } else {
+            // Von außen beendet: stop() und destroy() lösen je ein eigenes Ereignis aus.
+            sound.once('stop', cb);
+            sound.once('destroy', cb);
+          }
         },
       };
     },

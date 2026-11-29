@@ -10,7 +10,7 @@ function game(id: string, overrides: Partial<MiniGameDefinition> = {}): MiniGame
     id,
     hubIcon: `${id}-icon`,
     hubPosition: { x: 0.5, y: 0.5 },
-    nameVoiceKey: `${id}-name`,
+    nameVoiceKey: `voice/hub.${id}`,
     freePlayScene: { key: `${id}-free`, scene: Dummy as never },
     levels: [],
     // Das Hub-Icon muss im eigenen Manifest stehen, sonst lehnt die Registry das Spiel ab.
@@ -94,6 +94,12 @@ describe('buildRegistry', () => {
     expect(() =>
       buildRegistry({ './a.ts': { default: game('a', { assets: { images: {}, audio: {} } }) } }),
     ).toThrow(/hubIcon "a-icon".*"a"/);
+  });
+
+  it('wirft, wenn nameVoiceKey kein gültiger Sprachschlüssel ist, und nennt Schlüssel und id', () => {
+    expect(() =>
+      buildRegistry({ './a.ts': { default: game('a', { nameVoiceKey: 'hub.x' }) } }),
+    ).toThrow(/nameVoiceKey "hub\.x".*"a"/);
   });
 
   it('akzeptiert die Randwerte 0 und 1', () => {

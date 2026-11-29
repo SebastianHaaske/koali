@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import sharp from 'sharp';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { normalizeImage } from '../../scripts/lib/normalize.ts';
 
 /**
@@ -61,5 +65,49 @@ describe('normalizeImage', () => {
     expect(data[3]).toBe(0);
     const mid = (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * 4 + 3;
     expect(data[mid]).toBe(255);
+  });
+
+  test('deckender Fleck oben links verschiebt den Trim nicht (Trim auf Transparenz, nicht auf Farbe)', async () => {
+    // Figur wie sonst, dazu ein deckender Fleck in der linken oberen Ecke (z. B. Rest vom Export).
+    const base = await makeFigure(1088, 1456);
+    const dot = await sharp({
+      create: { width: 40, height: 40, channels: 4, background: { r: 10, g: 10, b: 10, alpha: 1 } },
+    }).png().toBuffer();
+    const input = await sharp(base).composite([{ input: dot, left: 0, top: 0 }]).png().toBuffer();
+    const out = await normalizeImage(input, { targetHeight: 1024, padding: 16 });
+    // Der Ausreißer gehört zum Inhalt; die Figur samt Pixel wird auf Innenhöhe 992 gebracht.
+    const inner = await contentSize(out.png);
+    expect(inner.height).toBe(1024 - 2 * 16);
+    expect(out.height).toBe(1024);
+  });
+
+  test('komplett transparentes Bild wirft und nennt den Dateinamen', async () => {
+    const empty = await sharp({
+      create: { width: 64, height: 64, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    }).png().toBuffer();
+    await expect(normalizeImage(empty, { targetHeight: 1024, padding: 16 }, 'leer.png')).rejects.toThrow(/leer\.png/);
+  });
+
+  test('CLI: Fehlermeldung nennt die kaputte Datei', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'koali-norm-'));
+    try {
+      const empty = await sharp({
+        create: { width: 64, height: 64, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+      }).png().toBuffer();
+      writeFileSync(join(dir, 'kaputt-figur.png'), empty);
+      let stderr = '';
+      let status = 0;
+      try {
+        execFileSync(process.execPath, ['scripts/normalize-images.ts', dir, join(dir, 'out')], { stdio: 'pipe' });
+      } catch (e) {
+        const err = e as { status: number; stderr: Buffer };
+        status = err.status;
+        stderr = err.stderr.toString();
+      }
+      expect(status).toBe(1);
+      expect(stderr).toContain('kaputt-figur.png');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

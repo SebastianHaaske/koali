@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
-import type { AudioService } from '../../core/audio';
 import { Character, CHARACTER_HEIGHT, characterDefFromCache } from '../../core/character';
 import manifestJson from '../../../content/games/tierwelt/manifest.json';
 import { validateManifest } from '../../core/content';
-import { loadManifest } from '../../core/content-loader';
 import { readDpr } from '../../core/dpr';
 import { addHomeButton, installTapSpark } from '../../core/feedback';
+import { loadGameContent } from '../../core/game-assets';
 import { readSafeInsets } from '../../core/insets';
-import { BG_HEIGHT, BG_WIDTH, computeLayout, placeInSafe, type Layout } from '../../core/layout';
+import { BG_HEIGHT, BG_WIDTH, computeLayout, placeInSafe } from '../../core/layout';
+import { FADE_COLOR, FADE_MS, getAudio, keepInside } from '../../core/scene-utils';
 
 /** Bilder des Spiels, geprüft beim Laden des Moduls. */
 const MANIFEST = validateManifest(manifestJson);
@@ -17,10 +17,8 @@ const ANIMALS = [
   { id: 'schaf', x: 0.5, y: 0.62 },
   { id: 'huhn', x: 0.82, y: 0.62 },
 ] as const;
-/** Dauer des Einblendens in Millisekunden (wie im Hub). */
-const FADE_MS = 400;
-/** Farbe der Überblendung (Cremefarbe der Seite) als Rot, Grün, Blau. */
-const FADE_COLOR = [252, 239, 227] as const;
+/** Figuren dieses Spiels (content/characters/<id>.json). */
+const CHARACTERS = ANIMALS.map((a) => a.id);
 
 /**
  * Freies Spiel der Tierwelt (Platzhalter für Meilenstein 1): Wiese mit Kuh, Schaf und Huhn.
@@ -41,8 +39,6 @@ export class FreePlayScene extends Phaser.Scene {
    * Eine Zuordnung über die Reihenfolge würde dann die folgenden Tiere auf falsche Plätze stellen.
    */
   private animals: { character: Character; spot: { x: number; y: number } }[] = [];
-  /** Zählt die Besuche, damit ein verspätet fertiges Laden aus einem früheren Besuch nichts mehr aufbaut. */
-  private visit = 0;
 
   constructor() {
     super('tierwelt-intern');
@@ -56,40 +52,21 @@ export class FreePlayScene extends Phaser.Scene {
   create(): void {
     this.animals = [];
     this.background = undefined;
-    const visit = ++this.visit;
     this.cameras.main.setBackgroundColor('#FCEFE3');
     this.cameras.main.fadeIn(FADE_MS, ...FADE_COLOR);
     addHomeButton(this);
     installTapSpark(this);
 
-    void this.loadContent().then(() => {
-      // Wer inzwischen zurück zum Hub gegangen ist, bekommt keine Tiere mehr in die alte Szene.
-      // Der Besuchszähler deckt auch den Fall ab, dass die Tierwelt inzwischen erneut betreten
-      // wurde: Dann ist die Szene wieder aktiv, aber das Laden gehört zum früheren Besuch und
-      // würde die Tiere ein zweites Mal aufstellen.
-      if (visit !== this.visit || !this.sys.isActive()) return;
-      this.buildScene();
+    void loadGameContent(this, { manifest: MANIFEST, characters: CHARACTERS }).then((current) => {
+      // `false`: Wer inzwischen zurück zum Hub gegangen ist oder die Tierwelt erneut betreten hat,
+      // bekommt aus dem alten Ladevorgang keine Tiere mehr (sie stünden sonst doppelt).
+      if (current) this.buildScene();
     });
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.relayout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.relayout, this);
     });
-  }
-
-  /**
-   * Lädt Figurenbeschreibungen (JSON) und danach die Bilder aus dem Manifest des Spiels
-   * (content/games/tierwelt/manifest.json, dieselbe Datei, die auch der Hub und check-content lesen).
-   * Fehlende Dateien bremsen nichts: loadManifest ersetzt Bilder durch Ersatzkreise,
-   * eine fehlende Figurenbeschreibung lässt das Tier einfach weg (characterDefFromCache meldet es).
-   */
-  private async loadContent(): Promise<void> {
-    await new Promise<void>((resolve) => {
-      for (const { id } of ANIMALS) this.load.json(`character/${id}`, `characters/${id}.json`);
-      this.load.once(Phaser.Loader.Events.COMPLETE, () => resolve());
-      this.load.start();
-    });
-    await loadManifest(this, MANIFEST);
   }
 
   /** Stellt Wiese und Tiere auf, sobald alles geladen ist. */
@@ -101,7 +78,7 @@ export class FreePlayScene extends Phaser.Scene {
       const animal = new Character(this, def, 0, 0).setName(`tier:${id}`).setDepth(10);
       animal.setInteractive();
       animal.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-        (this.registry.get('audio') as AudioService | undefined)?.sfx('sfx/pop');
+        getAudio(this)?.sfx('sfx/pop');
         animal.react();
       });
       this.animals.push({ character: animal, spot: { x, y } });
@@ -120,19 +97,9 @@ export class FreePlayScene extends Phaser.Scene {
       .setDisplaySize(BG_WIDTH * layout.bg.scale, BG_HEIGHT * layout.bg.scale);
 
     for (const { character, spot } of this.animals) {
-      const p = keepInside(layout, placeInSafe(layout, spot), character.width * layout.unit, CHARACTER_HEIGHT * layout.unit);
+      const p = placeInSafe(layout, spot);
+      keepInside(p, { width: character.width * layout.unit, height: CHARACTER_HEIGHT * layout.unit }, layout.safe);
       character.setPosition(p.x, p.y).setScale(layout.unit);
     }
   }
-}
-
-/**
- * Schiebt einen Mittelpunkt so weit zurück, dass ein Objekt dieser Größe ganz im sicheren Bereich liegt.
- * Ist das Objekt größer als der Bereich, landet es in dessen Mitte.
- */
-function keepInside(layout: Layout, p: { x: number; y: number }, width: number, height: number): { x: number; y: number } {
-  const { safe } = layout;
-  const clamp = (v: number, start: number, length: number, size: number): number =>
-    size >= length ? start + length / 2 : Math.min(start + length - size / 2, Math.max(start + size / 2, v));
-  return { x: clamp(p.x, safe.x, safe.width, width), y: clamp(p.y, safe.y, safe.height, height) };
 }

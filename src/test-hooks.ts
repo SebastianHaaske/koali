@@ -41,6 +41,11 @@ export interface KoaliHooks {
   tapSparks(): number;
   /** Wie oft die Szene mit diesem Schlüssel seit dem Laden gestartet wurde. */
   sceneStarts(key: string): number;
+  /**
+   * Hält Tweens, Zeit (Timer) und Partikel der aktiven Szene an, damit Bildschirmaufnahmen
+   * deterministisch sind. Es gibt kein Zurück; die Szene bleibt bis zum nächsten Laden stehen.
+   */
+  freeze(): void;
   /** Startet eine neue Szene ohne preload, die das Manifest aus create() lädt; erfüllt, wenn fertig. */
   loadInFreshScene(m: AssetManifest): Promise<void>;
 }
@@ -138,6 +143,17 @@ export function installTestHooks(game: Phaser.Game): void {
     boundsOf,
     tapSparks: tapSparkCount,
     sceneStarts: (key: string) => starts.get(key) ?? 0,
+    freeze: () => {
+      const active = game.scene.getScenes(true);
+      if (active.length === 0) return;
+      const scene = active[active.length - 1];
+      scene.tweens.pauseAll();
+      scene.time.paused = true;
+      // Partikel-Emitter (Typ 'ParticleEmitter') gibt es in M1 noch nicht; die Schleife hält künftige an.
+      for (const child of scene.children.list) {
+        if (child.type === 'ParticleEmitter') (child as Phaser.GameObjects.Particles.ParticleEmitter).pause();
+      }
+    },
     loadInFreshScene: (m: AssetManifest) =>
       new Promise<void>((resolve) => {
         // Szene ohne eigenes preload: loadManifest wird aus create() gerufen, wie später bei den Minispielen.

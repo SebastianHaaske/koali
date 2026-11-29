@@ -2,10 +2,13 @@
 // Bewusst ohne Phaser (Regel R4), damit er in Node testbar ist. Die Anbindung an Phaser
 // liegt in phaser-sound-backend.ts.
 
-/** Laufender Ton: lässt sich stoppen und meldet sein Ende. */
+/**
+ * Laufender Ton: lässt sich stoppen und meldet sein Ende.
+ * `complete`: bis zum Ende gespielt. `stop`: von außen beendet (stop oder destroy).
+ */
 export type SoundHandle = {
   stop(): void;
-  once(event: 'complete', cb: () => void): void;
+  once(event: 'complete' | 'stop', cb: () => void): void;
 };
 
 /** Schmale Schnittstelle zur Tonausgabe, damit der Dienst nichts von Phaser wissen muss. */
@@ -41,7 +44,8 @@ export class AudioService {
   /**
    * Spricht eine Ansage. Eine noch laufende Ansage wird vorher gestoppt, damit sich
    * Stimmen nie überlagern. Das Promise löst auf, wenn die Ansage zu Ende ist, abgebrochen
-   * wurde oder die Datei fehlt (dann mit Warnung in der Konsole, ohne Fehler).
+   * wurde (auch von außen per stop/destroy), nicht abgespielt werden konnte oder die Datei
+   * fehlt (dann mit Warnung in der Konsole, ohne Fehler).
    */
   say(key: string): Promise<void> {
     this.stopVoice();
@@ -61,7 +65,17 @@ export class AudioService {
       };
       this.currentVoice = { handle, finish };
       handle.once('complete', finish);
+      // Endet der Ton von außen (stop/destroy), käme 'complete' nie; ohne dies hinge das Promise ewig.
+      handle.once('stop', finish);
     });
+  }
+
+  /**
+   * Stoppt die laufende Ansage (ihr Promise löst auf). Ohne laufende Ansage passiert nichts.
+   * Warum öffentlich: Beim Szenenwechsel soll eine Ansage der alten Szene nicht in die neue hineinreden.
+   */
+  hush(): void {
+    this.stopVoice();
   }
 
   /** Startet Hintergrundmusik und ersetzt dabei die vorherige. */

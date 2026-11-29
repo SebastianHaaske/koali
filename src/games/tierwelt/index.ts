@@ -12,7 +12,7 @@ const tierwelt: MiniGameDefinition = {
   id: 'tierwelt',
   hubIcon: 'hub_tierwelt-tor',
   hubPosition: { x: 0.25, y: 0.4 },
-  nameVoiceKey: 'hub.tierwelt.name',
+  nameVoiceKey: 'voice/hub.tierwelt',
   freePlayScene: { key: 'tierwelt-frei', scene: FreePlayScene },
   levels: [],
   assets: validateManifest(manifestJson),

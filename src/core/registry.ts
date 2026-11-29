@@ -2,6 +2,7 @@
 // Bewusst rein (Regel R4): Phaser nur als Typ, damit Vitest dieses Modul in Node laden kann.
 import type Phaser from 'phaser';
 import type { AssetManifest } from './content';
+import { isVoiceKey } from './voice-keys';
 
 /** Beschreibung, mit der sich ein Minispiel beim Hub anmeldet (Spec, Abschnitt Modul-Schnittstelle). */
 export interface MiniGameDefinition {
@@ -10,7 +11,7 @@ export interface MiniGameDefinition {
   hubIcon: string;
   /** Relativ 0..1 im sicheren Bereich. */
   hubPosition: { x: number; y: number };
-  /** Ansage beim ersten Antippen im Hub. */
+  /** Ansage beim ersten Antippen im Hub; ein Sprachschlüssel `voice/<bereich>.<name>` (voice-keys.ts). */
   nameVoiceKey: string;
   freePlayScene: { key: string; scene: new () => Phaser.Scene };
   /** Ab Meilenstein 2. */
@@ -51,6 +52,13 @@ export function buildRegistry(modules: Record<string, { default: MiniGameDefinit
     const { x, y } = def.hubPosition;
     if (!inUnitRange(x) || !inUnitRange(y)) {
       throw new Error(`Registry: hubPosition von "${def.id}" (${x}, ${y}) liegt außerhalb von 0..1 (Modul "${path}")`);
+    }
+
+    // Namensansage: Sie muss dem Schlüsselmuster folgen, sonst fände sich die Sprachdatei nie.
+    if (!isVoiceKey(def.nameVoiceKey)) {
+      throw new Error(
+        `Registry: nameVoiceKey "${def.nameVoiceKey}" von "${def.id}" ist kein Sprachschlüssel (voice/<bereich>.<name>, Modul "${path}")`,
+      );
     }
 
     // Hub-Icon: Der Hub lädt das Bild aus dem Manifest des Spiels nach. Steht der Schlüssel dort

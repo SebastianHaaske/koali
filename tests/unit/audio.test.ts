@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { AudioService, type SoundBackend, type SoundHandle } from '../../src/core/audio';
 
 // Fake-Handle: merkt sich stop() und lässt den Test "complete" auslösen.
-type FakeHandle = SoundHandle & { stop: Mock<() => void>; finish: () => void };
+type FakeHandle = SoundHandle & { stop: Mock<() => void>; finish: () => void; halt: () => void };
 function makeHandle(): FakeHandle {
-  let done: (() => void) | undefined;
+  const callbacks: Partial<Record<'complete' | 'stop', () => void>> = {};
   return {
     stop: vi.fn<() => void>(),
-    once: (_event: 'complete', cb: () => void) => {
-      done = cb;
+    once: (event: 'complete' | 'stop', cb: () => void) => {
+      callbacks[event] = cb;
     },
-    finish: () => done?.(),
+    finish: () => callbacks.complete?.(),
+    // Der Ton endet von außen (stop/destroy), ohne dass er bis zum Ende lief.
+    halt: () => callbacks.stop?.(),
   };
 }
 
@@ -50,6 +52,31 @@ describe('AudioService', () => {
     const p = service.say('a');
     handles.get('a')!.finish();
     await expect(p).resolves.toBeUndefined();
+  });
+
+  test('Ansage löst auch auf, wenn der Ton per stop endet (nicht nur per complete)', async () => {
+    const p = service.say('a');
+    handles.get('a')!.halt();
+    await expect(p).resolves.toBeUndefined();
+  });
+
+  test('play liefert null: say löst auf und merkt sich nichts', async () => {
+    backend.play.mockReturnValueOnce(null);
+    await expect(service.say('a')).resolves.toBeUndefined();
+    // Eine weitere Ansage darf nicht an einem Phantom-Handle scheitern.
+    void service.say('b');
+    expect(handles.get('b')!.stop).not.toHaveBeenCalled();
+  });
+
+  test('hush stoppt die laufende Ansage und löst ihr Promise auf', async () => {
+    const p = service.say('a');
+    service.hush();
+    expect(handles.get('a')!.stop).toHaveBeenCalledOnce();
+    await expect(p).resolves.toBeUndefined();
+  });
+
+  test('hush ohne laufende Ansage tut nichts', () => {
+    expect(() => service.hush()).not.toThrow();
   });
 
   test('fehlende Sprachdatei: kein Fehler, Promise löst auf', async () => {

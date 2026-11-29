@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// E2E-Konfiguration: drei WebKit-Projekte (iPad quer, iPad hoch, iPhone) für das Layout,
+// E2E-Konfiguration: vier WebKit-Projekte (iPad quer, iPad hoch, iPhone, iPhone Pro Max) für das Layout,
 // ein WebKit-Projekt mit Gerätepixel-Faktor 2 (ipad-retina) für Schärfe und Eingabe auf Retina-Displays,
 // ein Chromium-Projekt nur für den Offline-Test (Service-Worker-Steuerung geht dort am besten).
 // In den WebKit-Projekten ist der Service Worker blockiert: Sonst bediente er Dateien aus dem
@@ -31,6 +31,12 @@ export default defineConfig({
       name: 'iphone-pro',
       testIgnore: /offline\.spec\.ts/,
       use: { ...devices['Desktop Safari'], viewport: { width: 402, height: 874 }, hasTouch: true, serviceWorkers: 'block' },
+    },
+    {
+      // Größtes iPhone-Format (440×956): prüft, dass Layout und Berührungsflächen auch dort stimmen.
+      name: 'iphone-pro-max',
+      testIgnore: /offline\.spec\.ts/,
+      use: { ...devices['Desktop Safari'], viewport: { width: 440, height: 956 }, hasTouch: true, serviceWorkers: 'block' },
     },
     {
       // Wie ipad-quer, aber mit zwei Gerätepixeln je CSS-Pixel (echtes iPad). Der Bildvergleich
