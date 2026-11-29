@@ -61,6 +61,8 @@ export function createSortView(host: TaskHost, task: SortTask, catalog: AnimalCa
         // Neben jedem Korb losgelassen: kein Versuch, das Tier gleitet zurück.
         if (key === null) return;
         const basket = baskets.find((b) => b.key === key);
+        // Im Schutzfenster, in der kurzen Sperre nach einem Fehlversuch und während des Lobs zählt
+        // nichts: ablehnen, das Tier gleitet ohne Wackeln zurück.
         if (!basket || !host.canAnswer()) return false;
         const correct = task.groups[id] === key;
         const last = placed.size === animals.length - 1;

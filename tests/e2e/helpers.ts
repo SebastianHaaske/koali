@@ -63,7 +63,7 @@ export async function waitForTask(page: Page): Promise<void> {
  * Führt direkt in die Aufgabenszene der Tierwelt, ohne Umweg über Hub und freies Spiel.
  * Die Adresse trägt `?test=1&seed=7&stufe=N`: Mit dem festen Startwert stellt die Szene bei jedem
  * Lauf dieselben Aufgaben. `clockScale` verlangsamt die Uhr der Szene schon vor ihrem Start
- * (1 = normal); damit lässt sich die Sperre während der Ansage sicher treffen.
+ * (1 = normal); damit lässt sich das Schutzfenster zu Beginn einer Aufgabe sicher treffen.
  * Route-Sperren (fehlende Dateien) setzt der Test vor dem Aufruf.
  */
 export async function enterAufgaben(page: Page, stufe: number, clockScale = 1): Promise<void> {

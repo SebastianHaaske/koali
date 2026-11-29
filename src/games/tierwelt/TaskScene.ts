@@ -23,9 +23,15 @@ import { createTaskView } from './view-factory';
 /**
  * Schutzfenster ab Beginn einer Aufgaben-Ansage in Millisekunden: So lange zählt keine Antwort,
  * damit ein Tipp aus der vorigen Aufgabe nicht in die neue rutscht. Danach zählen Antworten, auch
- * wenn die Ansage noch spricht (die Rückmeldung löst sie dann ab).
+ * wenn die Ansage noch spricht (die Rückmeldung löst sie dann ab). Beim Geräusch-Rätsel bleibt das
+ * Fenster zusätzlich zu, bis der Tierlaut einmal zu hören war (siehe `announce`).
  */
 const PROMPT_GUARD_MS = 800;
+/**
+ * Notbremse für das Schutzfenster des Geräusch-Rätsels in Millisekunden: Es wartet auf das Ende von
+ * Ansage und Tierlaut; meldet ein Ton sein Ende nie, wird die Aufgabe nach dieser Zeit trotzdem frei.
+ */
+const MAX_GUARD_MS = 8000;
 /** Feste Sperre nach einem Fehlversuch in Millisekunden: das Wackeln plus etwas Luft, nicht die ganze Ermutigung. */
 const ENCOURAGE_LOCK_MS = 700;
 /** So lange freut sich das Spiel mindestens über eine richtige Antwort, bevor die nächste Aufgabe kommt. */
@@ -39,8 +45,9 @@ const CALM_ALPHA = 0.6;
  * Aufgabenrunde der Tierwelt: sechs Aufgaben der gewählten Stufe, am Ende ein Fest.
  *
  * Ablauf einer Aufgabe: Koali sagt sie an (in den ersten 800 ms zählt noch keine Antwort, danach
- * schon, auch wenn er noch spricht), das Kind antwortet durch Tippen oder Ziehen. Richtig: Sterne, Lob in wechselnden Worten, das Tier freut sich, nach kurzer
- * Zeit kommt die nächste Aufgabe. Falsch: freundliches Wackeln und eine Ermutigung; nach dem zweiten
+ * schon, auch wenn er noch spricht; beim Geräusch-Rätsel erst, wenn der Tierlaut zu hören war), das
+ * Kind antwortet durch Tippen oder Ziehen. Richtig: Sterne, Lob in wechselnden Worten, das Tier
+ * freut sich, nach kurzer Zeit kommt die nächste Aufgabe. Falsch: freundliches Wackeln und eine Ermutigung; nach dem zweiten
  * Fehlversuch leuchtet die richtige Antwort auf. Nach 6 Sekunden ohne Eingabe gibt Koali einen Hinweis.
  * Antippen von Koali wiederholt die Ansage. Nach der letzten Aufgabe feiert das Fest; „nochmal"
  * startet eine neue Runde derselben Stufe, „zurück" führt ins freie Spiel.
@@ -80,6 +87,10 @@ export class TaskScene extends Phaser.Scene {
   private promptNo = 0;
   /** Ob gerade gelobt wird (dann gibt es nichts zu beantworten und nichts zu wiederholen). */
   private praising = false;
+  /** Schutzfenster der laufenden Aufgabe: Nummer seiner Sperre, ob die Mindestzeit um ist, ob der Tierlaut zu hören war. */
+  private guardTurn = 0;
+  private guardOver = false;
+  private soundHeard = true;
   /** Aufgabe (Index), für die schon weitergeschaltet wurde: Merker gegen doppeltes Weiterschalten. */
   private advancedFor = -1;
   /** Seit wann keine Eingabe kam (Uhr der Spielschleife); null heißt: beim nächsten Bild neu setzen. */
@@ -190,35 +201,77 @@ export class TaskScene extends Phaser.Scene {
   }
 
   /**
-   * Stellt eine neue Aufgabe vor: Ansage starten und die Antworten für das Schutzfenster sperren
-   * (`PROMPT_GUARD_MS`). Danach zählen Antworten, auch wenn die Ansage noch spricht.
+   * Stellt eine neue Aufgabe vor: Ansage starten und die Antworten für das Schutzfenster sperren.
+   *
+   * Das Fenster dauert `PROMPT_GUARD_MS` ab Beginn der Ansage; danach zählen Antworten, auch wenn
+   * die Ansage noch spricht. Ausnahme Geräusch-Rätsel: Dort bleibt es zu, bis der Tierlaut einmal
+   * zu hören war (Ansage plus Laut, mindestens `PROMPT_GUARD_MS`). Ohne den Laut gäbe es nichts zu
+   * erraten, eine Antwort davor wäre geraten. Fehlen die Tondateien, enden Ansage und Laut sofort,
+   * und es bleibt bei `PROMPT_GUARD_MS`. Hängt ein Ton, öffnet `MAX_GUARD_MS` das Fenster trotzdem.
    */
   private announce(): void {
     if (!this.round) return;
+    const task = this.tasks[this.round.index]!;
     this.round = lock(this.round);
-    this.lockFor(PROMPT_GUARD_MS);
-    this.speakPrompt();
+    const turn = ++this.turn;
+    const visit = this.visit;
+    this.guardTurn = turn;
+    this.guardOver = false;
+    this.soundHeard = task.kind !== 'hoer';
+    this.time.delayedCall(PROMPT_GUARD_MS, () => {
+      if (turn !== this.turn || visit !== this.visit) return;
+      this.guardOver = true;
+      this.openGuard();
+    });
+    if (task.kind === 'hoer') {
+      this.time.delayedCall(MAX_GUARD_MS, () => {
+        if (turn !== this.turn || visit !== this.visit) return;
+        this.guardOver = true;
+        this.soundHeard = true;
+        this.openGuard();
+      });
+    }
+    this.speakWithSound(task.prompt);
   }
 
   /**
-   * Spricht die Ansage der laufenden Aufgabe (beim Vorstellen und wenn das Kind Koali antippt).
-   * Beim Geräusch-Rätsel folgt auf die Ansage der Tierlaut, aber nur, wenn inzwischen weder
-   * geantwortet noch neu angesagt wurde (`promptNo`): Sonst spielte der Laut in das Lob hinein.
+   * Gibt die Runde nach dem Schutzfenster frei, sobald beides erfüllt ist: Die Mindestzeit ist um,
+   * und (beim Geräusch-Rätsel) der Tierlaut war zu hören. Wirkt nur, solange keine neuere Sperre
+   * (Fehlversuch, Lob) läuft.
    */
-  private speakPrompt(): void {
+  private openGuard(): void {
+    if (!this.round || this.turn !== this.guardTurn || !this.guardOver || !this.soundHeard) return;
+    this.round = unlock(this.round);
+  }
+
+  /**
+   * Spricht eine Zeile zur laufenden Aufgabe: ihre Ansage (beim Vorstellen und wenn das Kind Koali
+   * antippt) oder eine Ermutigung nach einem Fehlversuch. Beim Geräusch-Rätsel folgt darauf jedes
+   * Mal der Tierlaut, damit das Kind das Rätsel wieder hört.
+   *
+   * Der Laut entfällt, wenn inzwischen geantwortet oder eine neue Zeile begonnen wurde (`promptNo`):
+   * Sonst spielte er in das Lob oder in die nächste Zeile hinein.
+   */
+  private speakWithSound(line: string): void {
     if (!this.round) return;
     const task = this.tasks[this.round.index]!;
     const promptNo = ++this.promptNo;
     const visit = this.visit;
-    void sayWith(this, this.guide ?? undefined, task.prompt).then(() => {
-      if (promptNo !== this.promptNo || visit !== this.visit || this.leaving) return;
-      if (task.kind === 'hoer') getAudio(this)?.sfx(task.sound);
-    });
+    const current = (): boolean => promptNo === this.promptNo && visit === this.visit && !this.leaving;
+    void sayWith(this, this.guide ?? undefined, line)
+      .then(() => (current() && task.kind === 'hoer' ? getAudio(this)?.sfx(task.sound) : undefined))
+      .then(() => {
+        if (!current() || task.kind !== 'hoer') return;
+        // Der Laut ist zu Ende (oder fehlt): Das Rätsel war zu hören.
+        this.soundHeard = true;
+        this.openGuard();
+      });
   }
 
   /**
-   * Gibt die gesperrte Runde nach `ms` Millisekunden wieder frei. Die Dauer ist fest und hängt nicht
-   * am Ende einer Ansage: So wird eine richtige Antwort nie verworfen, nur weil Koali noch spricht.
+   * Gibt die gesperrte Runde nach `ms` Millisekunden wieder frei (nach einem Fehlversuch). Die Dauer
+   * ist fest und hängt nicht am Ende der Ermutigung: So wird eine richtige Antwort nie verworfen,
+   * nur weil Koali noch spricht.
    * Warum die Nummer (`turn`): Nur die jüngste Sperre gibt frei; eine ältere darf weder eine neue
    * Sperre noch das Lob vorzeitig aufheben.
    */
@@ -274,10 +327,10 @@ export class TaskScene extends Phaser.Scene {
     return result.outcome;
   }
 
-  /** Spricht eine Ermutigung, nie zweimal dieselbe hintereinander. */
+  /** Spricht eine Ermutigung, nie zweimal dieselbe hintereinander; beim Geräusch-Rätsel folgt der Tierlaut noch einmal. */
   private sayEncouragement(): void {
     this.lastEncourage = pickLine(ENCOURAGE_LINES, this.lastEncourage, Math.random);
-    void sayWith(this, this.guide ?? undefined, this.lastEncourage);
+    this.speakWithSound(this.lastEncourage);
   }
 
   /**
@@ -350,20 +403,25 @@ export class TaskScene extends Phaser.Scene {
   }
 
   /**
-   * Antippen von Koali: Er hüpft und wiederholt die Ansage. Das ist keine neue Aufgabe, deshalb
-   * gibt es dabei keine Sperre: Wer mitten in der Wiederholung antwortet, wird gezählt.
-   * Während des Lobs und nach dem Ende der Runde hüpft er nur.
+   * Antippen von Koali: Er hüpft und wiederholt die Ansage (beim Geräusch-Rätsel samt Tierlaut).
+   * Das ist keine neue Aufgabe, deshalb gibt es dabei keine Sperre: Wer mitten in der Wiederholung
+   * antwortet, wird gezählt. Während des Lobs und nach dem Ende der Runde hüpft er nur.
    */
   private onGuideTap(): void {
-    if (this.leaving) return;
-    this.guide?.react();
-    if (this.round && !this.round.done && !this.praising) this.speakPrompt();
+    if (this.leaving || !this.guide) return;
+    // Nur ein angenommener Hüpfer wiederholt die Ansage: Bei wildem Tippen begänne sie sonst mit
+    // jedem Tipp von vorn und käme nie zu Ende (und der Tierlaut des Geräusch-Rätsels nie).
+    if (!this.guide.react()) return;
+    if (this.round && !this.round.done && !this.praising) {
+      this.speakWithSound(this.tasks[this.round.index]!.prompt);
+    }
   }
 
   /**
    * Läuft in jedem Bild: gibt nach `hinweisNachMs` ohne Eingabe einen Hinweis auf das richtige Ziel.
    * Die Wartezeit beginnt neu mit jeder Berührung, solange ein Finger aufliegt und solange die
-   * Runde gesperrt ist (Ansage, Rückmeldung). Nach einem Hinweis beginnt sie ebenfalls neu.
+   * Runde gesperrt ist (Schutzfenster einer neuen Aufgabe, kurze Sperre nach einem Fehlversuch, Lob).
+   * Nach einem Hinweis beginnt sie ebenfalls neu.
    */
   override update(time: number): void {
     const round = this.round;

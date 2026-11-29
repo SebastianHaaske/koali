@@ -69,7 +69,8 @@ export function createDragView(host: TaskHost, task: DragTask, catalog: AnimalCa
       // Neben jedem Ziel losgelassen: kein Versuch, der Baustein lässt die Figur zurückgleiten.
       if (id === null) return;
       const target = targets.find((t) => t.id === id);
-      // Während einer Ansage oder Rückmeldung zählt nichts: ablehnen, die Figur gleitet zurück.
+      // Im Schutzfenster einer neuen Aufgabe, in der kurzen Sperre nach einem Fehlversuch und
+      // während des Lobs zählt nichts: ablehnen, die Figur gleitet ohne Wackeln zurück.
       if (!target || !host.canAnswer()) return false;
       // Wer sich freut: das Tier, um das es geht (beim Futter die gezogene Figur, sonst die Mutter).
       const happy = target.character ?? item.character;

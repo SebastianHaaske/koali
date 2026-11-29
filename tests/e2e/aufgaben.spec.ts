@@ -453,21 +453,24 @@ test('Aufgaben: Drehen mitten in Stufe 3 ordnet neu an, ein laufendes Ziehen end
  * Führt wie `enterAufgaben` in die Aufgabenszene, lässt aber Aufgaben-Ansagen und Ermutigungen
  * `ms` Millisekunden „sprechen" (die Sprachdateien fehlen noch und endeten sonst sofort). So lässt
  * sich prüfen, was während einer laufenden Ansage gilt. Das Protokoll (`audioLog`) bleibt erhalten.
+ * Mit `soundMs` „klingen" auch die Tierlaute (`tier/…`) so lange; ohne Angabe enden sie sofort.
  */
-async function enterWithLongLines(page: Page, stufe: number, ms: number): Promise<void> {
+async function enterWithLongLines(page: Page, stufe: number, ms: number, soundMs = 0): Promise<void> {
   await page.goto(`/?test=1&seed=7&stufe=${stufe}`);
   await expect.poll(() => activeScene(page)).toBe('start');
   await page.evaluate(
-    ([s, delay]) => {
+    ([s, delay, soundDelay]) => {
       const game = window.__koali!.game;
-      const audio = game.registry.get('audio') as { say: (key: string) => Promise<void> };
+      const audio = game.registry.get('audio') as { say: (key: string) => Promise<void>; sfx: (key: string) => Promise<void> };
+      const wait = (t: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, t));
       const say = audio.say.bind(audio);
-      audio.say = (key) =>
-        /^voice\/(aufgabe|ermutigung)\./.test(key) ? say(key).then(() => new Promise<void>((resolve) => setTimeout(resolve, delay))) : say(key);
+      audio.say = (key) => (/^voice\/(aufgabe|ermutigung)\./.test(key) ? say(key).then(() => wait(delay)) : say(key));
+      const sfx = audio.sfx.bind(audio);
+      audio.sfx = (key) => (soundDelay > 0 && key.startsWith('tier/') ? sfx(key).then(() => wait(soundDelay)) : sfx(key));
       game.scene.stop('start');
       game.scene.start('tierwelt-aufgaben', { stufe: s });
     },
-    [stufe, ms] as const,
+    [stufe, ms, soundMs] as const,
   );
   await waitForTask(page);
 }
@@ -524,14 +527,62 @@ test('Aufgaben: richtig abgelegt zählt, während die Ansage noch spricht', asyn
   expect((await round(page))!.wrongTries).toBe(0);
 });
 
-test('Aufgaben: Antippen von Koali wiederholt die Ansage ohne Sperre', async ({ page }) => {
+test('Aufgaben: Geräusch-Rätsel zählt erst, wenn der Tierlaut zu hören war, und spielt ihn nach einem Fehlversuch erneut', async ({ page }) => {
+  test.setTimeout(240_000);
+  // Ansagen und Ermutigungen „sprechen" 4 s, der Tierlaut „klingt" 3 s.
+  await enterWithLongLines(page, 2, 4000, 3000);
+  // Bis zum ersten Geräusch-Rätsel vorspielen (eingestreute Aufgaben der Stufe 1 werden gelöst).
+  for (let i = 0; i < 6 && (await task(page))!.kind !== 'hoer'; i++) await solveStep(page);
+  const t = (await task(page))!;
+  expect(t.kind).toBe('hoer');
+  const index = (await round(page))!.index;
+  const sounds = async (): Promise<number> => (await audioLog(page)).filter((l) => l.startsWith('sfx:tier/')).length;
+  const before = await sounds();
+  const encouragements = (await audioLog(page)).filter((l) => l.startsWith('say:voice/ermutigung.')).length;
+
+  // Die 800 ms sind um, die Ansage spricht aber noch und der Laut kam noch nicht: Die richtige
+  // Antwort zählt nicht, das Tier hüpft, es gibt keine Ermutigung.
+  await page.waitForTimeout(1500);
+  expect(await sounds()).toBe(before);
+  await tap(page, t.target);
+  await page.waitForTimeout(300);
+  expect(await round(page)).toMatchObject({ index, wrongTries: 0, locked: true });
+  expect(['freut-sich', 'laut']).toContain(await page.evaluate((n) => window.__koali!.poseOf(n), t.target));
+  expect((await audioLog(page)).filter((l) => l.startsWith('say:voice/ermutigung.'))).toHaveLength(encouragements);
+
+  // Der Laut beginnt nach der Ansage; solange er klingt, bleibt die Aufgabe zu.
+  await expect.poll(sounds, { timeout: 20_000 }).toBe(before + 1);
+  expect((await round(page))!.locked).toBe(true);
+
+  // Laut zu Ende: Jetzt zählt eine Antwort. Erst eine falsche: Nach der Ermutigung kommt der Laut noch einmal.
+  await waitOpen(page);
+  await tap(page, t.wrong[0]!);
+  await expect.poll(async () => (await round(page))!.wrongTries).toBe(1);
+  await expect.poll(sounds, { timeout: 20_000 }).toBe(before + 2);
+  const log = await audioLog(page);
+  const lastSound = log.map((l) => l.startsWith('sfx:tier/')).lastIndexOf(true);
+  const lastEncouragement = log.map((l) => l.startsWith('say:voice/ermutigung.')).lastIndexOf(true);
+  expect(lastEncouragement).toBeGreaterThanOrEqual(0);
+  expect(lastSound).toBeGreaterThan(lastEncouragement);
+
+  // Die richtige Antwort zählt danach.
+  await waitOpen(page);
+  await tap(page, t.target);
+  await expect.poll(async () => (await round(page))!.index, { timeout: 20_000 }).toBe(index + 1);
+});
+
+test('Aufgaben: Antippen von Koali wiederholt die Ansage ohne Sperre, bei wildem Tippen nur einmal je Hüpfer', async ({ page }) => {
   test.setTimeout(120_000);
   await enterAufgaben(page, 1);
   await waitOpen(page);
   const prompts = async (): Promise<number> => (await audioLog(page)).filter((l) => l.startsWith('say:voice/aufgabe.')).length;
   expect(await prompts()).toBe(1);
-  await tap(page, 'koali');
+  // Fünf schnelle Tipps: Koali nimmt einen Hüpfer an, die Ansage beginnt genau einmal neu.
+  const koali = await pointOf(page, 'koali');
+  for (let i = 0; i < 5; i++) await page.mouse.click(koali.x, koali.y);
   await expect.poll(prompts).toBe(2);
+  await page.waitForTimeout(300);
+  expect(await prompts()).toBe(2);
   // Keine neue Aufgabe, also keine Sperre: Die Antwort gleich danach zählt.
   expect(await round(page)).toMatchObject({ index: 0, locked: false });
   await tap(page, (await task(page))!.target);

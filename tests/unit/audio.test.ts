@@ -94,6 +94,30 @@ describe('AudioService', () => {
     warn.mockRestore();
   });
 
+  test('Effekt meldet sein Ende: bis zum Schluss gespielt oder von außen beendet', async () => {
+    let done = false;
+    void service.sfx('muh').then(() => {
+      done = true;
+    });
+    await Promise.resolve();
+    expect(done).toBe(false);
+    handles.get('muh')!.finish();
+    await Promise.resolve();
+    expect(done).toBe(true);
+
+    const halted = service.sfx('maeh');
+    handles.get('maeh')!.halt();
+    await expect(halted).resolves.toBeUndefined();
+  });
+
+  test('fehlender oder nicht abspielbarer Effekt meldet sein Ende sofort', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(service.sfx('gibt-es-nicht')).resolves.toBeUndefined();
+    warn.mockRestore();
+    backend.play.mockReturnValueOnce(null);
+    await expect(service.sfx('pop')).resolves.toBeUndefined();
+  });
+
   test('Rückkehr aus dem Hintergrund ruft resume()', async () => {
     await service.handleVisibility(true);
     expect(backend.resume).toHaveBeenCalledOnce();

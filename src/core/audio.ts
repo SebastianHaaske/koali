@@ -35,10 +35,19 @@ export class AudioService {
   /**
    * Spielt einen kurzen Effekt. Fehlt die Datei, bleibt es stumm und die Konsole warnt.
    * Warum: Eine fehlende Tondatei darf das Spiel nie anhalten.
+   *
+   * Das Promise löst auf, wenn der Effekt zu Ende ist, von außen beendet wurde, nicht abgespielt
+   * werden konnte oder die Datei fehlt. Die meisten Aufrufer brauchen es nicht; das Geräusch-Rätsel
+   * wartet damit, bis der Tierlaut einmal zu hören war.
    */
-  sfx(key: string): void {
-    if (!this.available(key)) return;
-    this.backend.play(key, this.volumes.sfx);
+  sfx(key: string): Promise<void> {
+    if (!this.available(key)) return Promise.resolve();
+    const handle = this.backend.play(key, this.volumes.sfx);
+    if (!handle) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      handle.once('complete', resolve);
+      handle.once('stop', resolve);
+    });
   }
 
   /**
