@@ -2,7 +2,6 @@ import type Phaser from 'phaser';
 import type { Character } from '../../core/character';
 import type { Layout } from '../../core/layout';
 import type { AnswerOutcome } from '../../core/round';
-import type { TaskInfo } from '../../test-hooks';
 import type { Box } from './task-layout';
 
 // Darstellung einer einzelnen Aufgabe. Die Aufgabenszene kennt nur diese Schnittstelle; wie eine
@@ -19,10 +18,34 @@ export const DEPTH_ITEM = 20;
 /** Ein Spielobjekt mit Lage, wie Hinweis, Leuchten und Sterne es brauchen. */
 export type Spot = Phaser.GameObjects.GameObject & { x: number; y: number };
 
+/**
+ * Was die Aufgabenszene den Tests über ihre laufende Aufgabe verrät (`__koali.task()`). Die Namen
+ * (`target`, `drag`, `wrong`, `objects`) sind Namen von Spielobjekten, passend zu `pointOf` und `boundsOf`.
+ * Der Typ liegt hier und nicht bei den Test-Hooks: Spielcode soll nicht von Testcode abhängen.
+ */
+export interface TaskInfo {
+  /** Art der Aufgabe, z. B. `finde` oder `sortieren`. */
+  kind: string;
+  /** Die richtige Antwort als Kennung aus der Aufgabe (Tier, Futter oder Gruppe). */
+  correct: string;
+  /** Alle Antwortmöglichkeiten als Kennungen. */
+  options?: string[];
+  /** Name des Objekts, das gezogen wird; fehlt bei Aufgaben zum Antippen. */
+  drag?: string;
+  /** Name des richtigen Ziels: antippen bzw. das gezogene Objekt dort ablegen. */
+  target: string;
+  /** Namen der falschen Ziele. */
+  wrong: string[];
+  /** Namen aller Objekte, die das Kind in dieser Aufgabe antippt oder zieht (für die Layout-Prüfung). */
+  objects: string[];
+  /** Nur beim Sortieren: wie viele Tiere schon in einem Korb liegen. */
+  sorted?: number;
+}
+
 /** Was eine Aufgaben-Darstellung von der Szene braucht. */
 export interface TaskHost {
   scene: Phaser.Scene;
-  /** Ob gerade eine Antwort zählen würde (keine Ansage, keine Rückmeldung, Runde nicht fertig). */
+  /** Ob gerade eine Antwort zählen würde (kein Schutzfenster, kein Lob, Runde nicht fertig). */
   canAnswer(): boolean;
   /**
    * Meldet eine Antwort. `on` ist das Objekt, auf das geantwortet wurde (es wackelt bei „falsch",

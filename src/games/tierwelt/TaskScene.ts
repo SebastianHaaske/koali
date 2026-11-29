@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { celebrate, CELEBRATION_MS } from '../../core/celebration';
+import { celebrate } from '../../core/celebration';
 import { Character, characterDefFromCache } from '../../core/character';
 import { readDpr } from '../../core/dpr';
 import { addHomeButton, installTapSpark } from '../../core/feedback';
@@ -13,18 +13,21 @@ import { answer, lock, nextTask, startRound, unlock, type AnswerOutcome, type Ro
 import { sayWith } from '../../core/say';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { parseSeed, seededRandom } from '../../core/seed';
-import type { TaskInfo } from '../../test-hooks';
 import { CATALOG, CONFIG, ENCOURAGE_LINES, MANIFEST, PRAISE_LINES, TASK_CHARACTERS } from './catalog';
 import { makeRound, type TierweltTask } from './levels';
 import { burstStars } from './pieces';
 import { taskFrame } from './task-layout';
-import type { Spot, TaskHost, TaskView } from './task-view';
+import type { Spot, TaskHost, TaskInfo, TaskView } from './task-view';
 import { createTaskView } from './view-factory';
 
-/** Mindestdauer jeder Sperre (Ansage, Ermutigung) in Millisekunden, auch wenn die Sprachdatei fehlt und sofort endet. */
-const MIN_LOCK_MS = 600;
-/** Längste Sperre in Millisekunden: Hängt eine Ansage, wird die Aufgabe trotzdem frei. */
-const MAX_LOCK_MS = 4000;
+/**
+ * Schutzfenster ab Beginn einer Aufgaben-Ansage in Millisekunden: So lange zählt keine Antwort,
+ * damit ein Tipp aus der vorigen Aufgabe nicht in die neue rutscht. Danach zählen Antworten, auch
+ * wenn die Ansage noch spricht (die Rückmeldung löst sie dann ab).
+ */
+const PROMPT_GUARD_MS = 800;
+/** Feste Sperre nach einem Fehlversuch in Millisekunden: das Wackeln plus etwas Luft, nicht die ganze Ermutigung. */
+const ENCOURAGE_LOCK_MS = 700;
 /** So lange freut sich das Spiel mindestens über eine richtige Antwort, bevor die nächste Aufgabe kommt. */
 const PRAISE_MS = 1200;
 /** Spätestens dann geht es weiter, auch wenn das Lob noch spräche. */
@@ -35,8 +38,8 @@ const CALM_ALPHA = 0.6;
 /**
  * Aufgabenrunde der Tierwelt: sechs Aufgaben der gewählten Stufe, am Ende ein Fest.
  *
- * Ablauf einer Aufgabe: Koali sagt sie an (so lange zählt kein Antippen), das Kind antwortet durch
- * Tippen oder Ziehen. Richtig: Sterne, Lob in wechselnden Worten, das Tier freut sich, nach kurzer
+ * Ablauf einer Aufgabe: Koali sagt sie an (in den ersten 800 ms zählt noch keine Antwort, danach
+ * schon, auch wenn er noch spricht), das Kind antwortet durch Tippen oder Ziehen. Richtig: Sterne, Lob in wechselnden Worten, das Tier freut sich, nach kurzer
  * Zeit kommt die nächste Aufgabe. Falsch: freundliches Wackeln und eine Ermutigung; nach dem zweiten
  * Fehlversuch leuchtet die richtige Antwort auf. Nach 6 Sekunden ohne Eingabe gibt Koali einen Hinweis.
  * Antippen von Koali wiederholt die Ansage. Nach der letzten Aufgabe feiert das Fest; „nochmal"
@@ -73,6 +76,10 @@ export class TaskScene extends Phaser.Scene {
   private roundNo = 0;
   /** Nummer der jüngsten Sperre; nur sie darf wieder freigeben. */
   private turn = 0;
+  /** Nummer der jüngsten Ansage der Aufgabe; eine gezählte Antwort zählt sie ebenfalls hoch. */
+  private promptNo = 0;
+  /** Ob gerade gelobt wird (dann gibt es nichts zu beantworten und nichts zu wiederholen). */
+  private praising = false;
   /** Aufgabe (Index), für die schon weitergeschaltet wurde: Merker gegen doppeltes Weiterschalten. */
   private advancedFor = -1;
   /** Seit wann keine Eingabe kam (Uhr der Spielschleife); null heißt: beim nächsten Bild neu setzen. */
@@ -108,6 +115,7 @@ export class TaskScene extends Phaser.Scene {
     this.calm = undefined;
     this.roundNo = 0;
     this.advancedFor = -1;
+    this.praising = false;
     // Die Wartezeit bis zum Hinweis beginnt mit diesem Besuch neu, nicht mit der Uhr eines alten.
     this.idleSince = null;
     this.touched = false;
@@ -182,47 +190,45 @@ export class TaskScene extends Phaser.Scene {
   }
 
   /**
-   * Sagt die laufende Aufgabe an und sperrt so lange die Antworten (Tipps während einer Ansage
-   * zählen nicht). Beim Geräusch-Rätsel folgt auf die Ansage der Tierlaut.
+   * Stellt eine neue Aufgabe vor: Ansage starten und die Antworten für das Schutzfenster sperren
+   * (`PROMPT_GUARD_MS`). Danach zählen Antworten, auch wenn die Ansage noch spricht.
    */
   private announce(): void {
     if (!this.round) return;
-    const task = this.tasks[this.round.index]!;
     this.round = lock(this.round);
-    this.lockWhile(sayWith(this, this.guide ?? undefined, task.prompt), () => {
+    this.lockFor(PROMPT_GUARD_MS);
+    this.speakPrompt();
+  }
+
+  /**
+   * Spricht die Ansage der laufenden Aufgabe (beim Vorstellen und wenn das Kind Koali antippt).
+   * Beim Geräusch-Rätsel folgt auf die Ansage der Tierlaut, aber nur, wenn inzwischen weder
+   * geantwortet noch neu angesagt wurde (`promptNo`): Sonst spielte der Laut in das Lob hinein.
+   */
+  private speakPrompt(): void {
+    if (!this.round) return;
+    const task = this.tasks[this.round.index]!;
+    const promptNo = ++this.promptNo;
+    const visit = this.visit;
+    void sayWith(this, this.guide ?? undefined, task.prompt).then(() => {
+      if (promptNo !== this.promptNo || visit !== this.visit || this.leaving) return;
       if (task.kind === 'hoer') getAudio(this)?.sfx(task.sound);
     });
   }
 
   /**
-   * Hält die Runde gesperrt, bis die Ansage `spoken` zu Ende ist, mindestens `MIN_LOCK_MS` und
-   * höchstens `MAX_LOCK_MS`. Danach wird freigegeben und `then` läuft.
-   *
-   * Warum die Mindestdauer: Fehlt die Sprachdatei, endet die Ansage sofort; ohne Mindestdauer wäre
-   * die Sperre wirkungslos. Warum die Nummer (`turn`): Nur die jüngste Sperre gibt frei. Eine ältere,
-   * deren Ansage von einer neuen abgelöst wurde, darf die neue nicht vorzeitig aufheben.
+   * Gibt die gesperrte Runde nach `ms` Millisekunden wieder frei. Die Dauer ist fest und hängt nicht
+   * am Ende einer Ansage: So wird eine richtige Antwort nie verworfen, nur weil Koali noch spricht.
+   * Warum die Nummer (`turn`): Nur die jüngste Sperre gibt frei; eine ältere darf weder eine neue
+   * Sperre noch das Lob vorzeitig aufheben.
    */
-  private lockWhile(spoken: Promise<void>, then?: () => void): void {
+  private lockFor(ms: number): void {
     const turn = ++this.turn;
     const visit = this.visit;
-    let said = false;
-    let waited = false;
-    let released = false;
-    const release = (): void => {
-      if (released || turn !== this.turn || visit !== this.visit || !this.round) return;
-      released = true;
+    this.time.delayedCall(ms, () => {
+      if (turn !== this.turn || visit !== this.visit || !this.round) return;
       this.round = unlock(this.round);
-      then?.();
-    };
-    void spoken.then(() => {
-      said = true;
-      if (waited) release();
     });
-    this.time.delayedCall(MIN_LOCK_MS, () => {
-      waited = true;
-      if (said) release();
-    });
-    this.time.delayedCall(MAX_LOCK_MS, release);
   }
 
   /** Was die Darstellungen der Aufgaben von der Szene nutzen (siehe task-view.ts). */
@@ -244,29 +250,34 @@ export class TaskScene extends Phaser.Scene {
     if (!this.round || this.leaving) return 'ignore';
     const result = answer(this.round, correct);
     this.round = result.state;
+    // `ignore`: Schutzfenster oder Lob. Nichts zählt, nichts wackelt, keine Ermutigung; das berührte
+    // Objekt antwortet selbst (ein angetipptes Tier hüpft, ein abgelegtes gleitet zurück).
+    if (result.outcome === 'ignore') return 'ignore';
+    // Eine gezählte Antwort löst die Ansage ab; ein noch ausstehender Tierlaut entfällt.
+    this.promptNo++;
     switch (result.outcome) {
-      case 'ignore':
-        break;
       case 'praise':
         this.praise(on, happy);
         break;
       case 'encourage':
         wobbleNo(this, on);
-        this.lockWhile(this.sayEncouragement());
+        this.sayEncouragement();
+        this.lockFor(ENCOURAGE_LOCK_MS);
         break;
       case 'reveal':
         wobbleNo(this, on);
         highlight(this, solution);
-        this.lockWhile(this.sayEncouragement());
+        this.sayEncouragement();
+        this.lockFor(ENCOURAGE_LOCK_MS);
         break;
     }
     return result.outcome;
   }
 
   /** Spricht eine Ermutigung, nie zweimal dieselbe hintereinander. */
-  private sayEncouragement(): Promise<void> {
+  private sayEncouragement(): void {
     this.lastEncourage = pickLine(ENCOURAGE_LINES, this.lastEncourage, Math.random);
-    return sayWith(this, this.guide ?? undefined, this.lastEncourage);
+    void sayWith(this, this.guide ?? undefined, this.lastEncourage);
   }
 
   /**
@@ -278,6 +289,7 @@ export class TaskScene extends Phaser.Scene {
     if (!this.round) return;
     // Eine noch laufende Sperre (es gibt hier keine, aber sicher ist sicher) darf nicht mehr freigeben.
     this.turn++;
+    this.praising = true;
     const visit = this.visit;
     const roundNo = this.roundNo;
     const index = this.round.index;
@@ -311,20 +323,22 @@ export class TaskScene extends Phaser.Scene {
     if (visit !== this.visit || roundNo !== this.roundNo || !this.round || this.leaving) return;
     if (this.round.index !== index || this.advancedFor === index) return;
     this.advancedFor = index;
+    this.praising = false;
     this.round = nextTask(this.round);
     if (this.round.done) this.finish();
     else this.presentTask();
   }
 
   /**
-   * Die Runde ist geschafft: Fest mit Konfetti, danach die zwei Bild-Knöpfe. Sobald sie erscheinen,
-   * fragt Koali „nochmal?". Die gelöste letzte Aufgabe bleibt unter dem Schleier des Fests stehen.
+   * Die Runde ist geschafft: Fest mit Konfetti, danach die zwei Bild-Knöpfe. Sind sie da und ist
+   * „Geschafft!" zu Ende gesprochen, fragt Koali „nochmal?" (das Fest reiht die Frage selbst an).
+   * Die gelöste letzte Aufgabe bleibt unter dem Schleier des Fests stehen.
    */
   private finish(): void {
     const visit = this.visit;
-    const roundNo = this.roundNo;
     celebrate(this, {
       guide: this.guide ?? undefined,
+      question: 'voice/fest.nochmal',
       onAgain: () => {
         if (visit === this.visit && !this.leaving) this.beginRound();
       },
@@ -333,17 +347,17 @@ export class TaskScene extends Phaser.Scene {
         fadeTo(this, 'tierwelt-frei');
       },
     });
-    this.time.delayedCall(CELEBRATION_MS, () => {
-      if (visit !== this.visit || roundNo !== this.roundNo || this.leaving) return;
-      void sayWith(this, this.guide ?? undefined, 'voice/fest.nochmal');
-    });
   }
 
-  /** Antippen von Koali: Er hüpft und wiederholt die Aufgabe, wenn gerade geantwortet werden darf. */
+  /**
+   * Antippen von Koali: Er hüpft und wiederholt die Ansage. Das ist keine neue Aufgabe, deshalb
+   * gibt es dabei keine Sperre: Wer mitten in der Wiederholung antwortet, wird gezählt.
+   * Während des Lobs und nach dem Ende der Runde hüpft er nur.
+   */
   private onGuideTap(): void {
     if (this.leaving) return;
     this.guide?.react();
-    if (this.host.canAnswer()) this.announce();
+    if (this.round && !this.round.done && !this.praising) this.speakPrompt();
   }
 
   /**

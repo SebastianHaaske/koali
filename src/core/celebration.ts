@@ -44,6 +44,11 @@ export type CelebrationOptions = {
   onBack: () => void;
   /** Die Figur, die die Ansage spricht; sie nickt währenddessen. Ohne Angabe wird nur gesprochen. */
   guide?: Character;
+  /**
+   * Sprachschlüssel einer Frage zu den Knöpfen (z. B. `voice/fest.nochmal`). Sie kommt erst, wenn
+   * die Ansage `voice/fest.geschafft` zu Ende ist und die Knöpfe da sind, damit sie nichts abschneidet.
+   */
+  question?: string;
 };
 
 /**
@@ -73,7 +78,28 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
   const u = Math.max(0.6 * layout.dpr, layout.unit);
   const { width, height } = scene.scale;
 
-  void sayWith(scene, opts.guide, 'voice/fest.geschafft');
+  /** Für die Frage zu den Knöpfen: ob die erste Ansage zu Ende ist, die Knöpfe da sind, das Fest vorbei ist. */
+  let spoken = false;
+  let shown = false;
+  let asked = false;
+  let closed = false;
+  /** Stellt die Frage genau einmal, sobald beides erfüllt ist; nicht mehr nach der Wahl oder beim Verlassen. */
+  const ask = (): void => {
+    if (asked || closed || !spoken || !shown || opts.question === undefined) return;
+    asked = true;
+    void sayWith(scene, opts.guide, opts.question);
+  };
+  // Blendet die Szene aus, endet die laufende Ansage sofort (ihr Versprechen löst auf); die Frage
+  // darf dann nicht mehr nachkommen.
+  const onLeave = (): void => {
+    closed = true;
+  };
+  scene.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, onLeave);
+
+  void sayWith(scene, opts.guide, 'voice/fest.geschafft').then(() => {
+    spoken = true;
+    ask();
+  });
 
   // Schleier: hellt das Spiel auf (dieselbe Cremefarbe wie der Seitenhintergrund) und fängt Berührungen ab.
   const veil = scene.add
@@ -114,6 +140,8 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
 
   /** Räumt das Fest weg (nach der Wahl oder beim Verlassen der Szene). */
   const cleanup = (): void => {
+    closed = true;
+    scene.cameras.main?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, onLeave);
     running.delete(scene);
     scene.scale.off(Phaser.Scale.Events.RESIZE, place);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cleanup);
@@ -125,6 +153,7 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
     // Das Kind hat die Knöpfe dann noch gar nicht gesehen.
     if (!ready || chosen) return;
     chosen = true;
+    closed = true;
     getAudio(scene)?.sfx('sfx/pop');
     scene.tweens.killTweensOf(pop);
     scene.tweens.add({
@@ -156,6 +185,8 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
       button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => choose(button, callback));
     }
     place();
+    shown = true;
+    ask();
     // Aufploppen mit leichtem Überschwingen, danach sanftes Pulsieren als Einladung zum Antippen.
     scene.tweens.add({
       targets: pop,

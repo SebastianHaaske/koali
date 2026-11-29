@@ -64,7 +64,7 @@ describe('Runde', () => {
     expect(() => startRound(Number.NaN)).toThrow(/Aufgaben/);
   });
 
-  test('lock sperrt (für die Ansage), jede Antwort wird dann ignoriert, unlock gibt wieder frei', () => {
+  test('lock sperrt (für das Schutzfenster einer neuen Aufgabe), jede Antwort wird dann ignoriert, unlock gibt wieder frei', () => {
     const fresh = Object.freeze(startRound(6));
     const s = lock(fresh);
     expect(s.locked).toBe(true);
@@ -74,7 +74,7 @@ describe('Runde', () => {
     expect(answer(unlock(s), true).outcome).toBe('praise');
   });
 
-  test('nextTask lässt die Sperre stehen (die Szene ruft unlock nach der Ansage)', () => {
+  test('nextTask lässt die Sperre stehen (die Szene ruft unlock nach dem Schutzfenster)', () => {
     const praised = answer(startRound(6), true).state;
     const s = nextTask(praised);
     expect(s.index).toBe(1);

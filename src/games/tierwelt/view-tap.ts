@@ -21,7 +21,10 @@ export function createTapView(host: TaskHost, task: TapTask, catalog: AnimalCata
   for (const piece of pieces) {
     piece.obj.setInteractive();
     piece.obj.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-      host.answer(piece.id === task.correct, piece.obj, solution.obj, piece.character);
+      const outcome = host.answer(piece.id === task.correct, piece.obj, solution.obj, piece.character);
+      // Zählt der Tipp gerade nicht (Schutzfenster zu Beginn der Ansage, Lob), antwortet das Tier
+      // trotzdem sichtbar: Es hüpft, ohne Wackeln und ohne Ermutigung.
+      if (outcome === 'ignore') piece.character?.react();
     });
   }
 

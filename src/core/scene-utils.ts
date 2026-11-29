@@ -7,13 +7,23 @@ export const FADE_MS = 400;
 /** Farbe der Überblendung (dieselbe Cremefarbe wie der Seitenhintergrund), als Rot, Grün, Blau. */
 export const FADE_COLOR = [252, 239, 227] as const;
 
+/** Szenen, die gerade über `fadeTo` ausblenden (bis zu ihrem Ende zählt kein weiterer Aufruf). */
+const leaving = new WeakSet<Phaser.Scene>();
+
 /**
  * Blendet die Szene aus und startet danach die Szene mit dem Schlüssel `key`.
  * Warum gemeinsam: Hub, Zurück-Knopf und Spiele wechseln alle auf dieselbe Art; so sieht jeder
  * Übergang gleich aus und bleibt an einer Stelle änderbar.
  * Eine laufende Ansage wird beendet, damit sie nicht in die nächste Szene hineinredet.
+ *
+ * Je Szene zählt nur der erste Aufruf, bis sie verlassen ist. Warum: Tippt das Kind kurz
+ * nacheinander auf zwei Wege hinaus (etwa „zurück" im Fest und den Haus-Knopf), liefe die
+ * Ausblendung nur einmal, aber beide Ziele würden gestartet und zwei Szenen liefen gleichzeitig.
  */
 export function fadeTo(scene: Phaser.Scene, key: string, data?: object): void {
+  if (leaving.has(scene)) return;
+  leaving.add(scene);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => leaving.delete(scene));
   getAudio(scene)?.hush();
   scene.cameras.main.fadeOut(FADE_MS, ...FADE_COLOR);
   scene.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {

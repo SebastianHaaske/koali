@@ -77,6 +77,10 @@ export function createSortView(host: TaskHost, task: SortTask, catalog: AnimalCa
         piece.obj.setDepth(DEPTH_PLACED);
         placed.set(id, key);
         lastLayout?.();
+        // Wird die Lösung schon gezeigt, wandert das Leuchten zum Korb des nächsten Tiers; bliebe es
+        // auf dem alten Korb, zeigte es für das nächste Tier womöglich auf den falschen.
+        const next = nextAnimal();
+        if (revealing && next) highlight(scene, basketOf(next.piece.id).obj);
         return true;
       },
     });

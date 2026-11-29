@@ -289,3 +289,19 @@ test('Drehen in der Tierwelt: Tiere und Knöpfe werden neu angeordnet und bleibe
     }
   }
 });
+
+test('Tierwelt: Stern und gleich danach der Haus-Knopf starten genau eine Szene', async ({ page }) => {
+  await enterTierwelt(page);
+  await waitForAnimals(page);
+  const star = (await page.evaluate(() => window.__koali!.pointOf('start-runde')))!;
+  const home = (await page.evaluate(() => window.__koali!.pointOf('home')))!;
+  const activeScenes = (): Promise<string[]> =>
+    page.evaluate(() => window.__koali!.game.scene.getScenes(true).map((s) => s.scene.key));
+  // Zwei Wege hinaus kurz nacheinander: Der erste gewinnt, der zweite startet nichts mehr.
+  await page.mouse.click(star.x, star.y);
+  await page.mouse.click(home.x, home.y);
+  await expect.poll(activeScenes, { timeout: 20_000 }).toEqual(['tierwelt-aufgaben']);
+  // Auch etwas später läuft nur diese eine Szene (kein verspäteter zweiter Start).
+  await page.waitForTimeout(1500);
+  expect(await activeScenes()).toEqual(['tierwelt-aufgaben']);
+});

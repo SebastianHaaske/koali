@@ -1,6 +1,8 @@
 // Rundenlogik (rein, ohne Phaser): eine Runde besteht aus N Aufgaben, je Aufgabe werden die Versuche gezählt.
-// Zur Sperre: nextTask lässt die Sperre stehen, die Szene ruft unlock nach der Ansage. Auch die erste
-// Aufgabe sperrt die Szene mit lock, solange sie angesagt wird (Tipps während einer Ansage zählen nicht).
+// Zur Sperre: nextTask lässt die Sperre stehen, die Szene ruft unlock nach dem Schutzfenster der neuen
+// Aufgabe (ein kurzes, festes Stück ab Beginn der Ansage, nicht deren ganze Dauer). Auch die erste
+// Aufgabe sperrt die Szene mit lock für dieses Fenster. Nach einem Fehlversuch ruft sie unlock nach
+// einer kurzen festen Zeit, beim Lob bleibt die Sperre bis zur nächsten Aufgabe.
 
 /** Was auf eine Antwort folgt: loben, ermutigen, Lösung zeigen oder nichts (gesperrt/fertig). */
 export type AnswerOutcome = 'praise' | 'encourage' | 'reveal' | 'ignore';
@@ -42,8 +44,8 @@ export function unlock(state: RoundState): RoundState {
 }
 
 /**
- * Sperrt die Runde, ohne dass eine Antwort vorliegt: für die Ansage einer Aufgabe.
- * Warum: Tipps während einer Ansage zählen nicht; die Szene ruft danach `unlock`.
+ * Sperrt die Runde, ohne dass eine Antwort vorliegt: für das Schutzfenster zu Beginn einer Aufgabe.
+ * Warum: Ein Tipp aus der vorigen Aufgabe soll nicht in die neue rutschen; die Szene ruft danach `unlock`.
  */
 export function lock(state: RoundState): RoundState {
   return { ...state, locked: true };

@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { RoundState } from '../../src/core/round';
-import type { TaskInfo } from '../../src/test-hooks';
-import { activeScene, enterAufgaben, enterTierwelt, startRundeUeberStern, tapIntoTierwelt } from './helpers';
+import type { TaskInfo } from '../../src/games/tierwelt/task-view';
+import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
+import { activeScene, enterAufgaben, enterTierwelt, startRundeUeberStern, tapIntoTierwelt, waitForTask } from './helpers';
 
 // Tests der Aufgabenszene der Tierwelt (`tierwelt-aufgaben`). Die Adresse trägt `seed=7`, damit die
 // Szene bei jedem Lauf dieselben Aufgaben stellt. Gelöst wird über `__koali.task()`: Der Hook nennt
@@ -188,6 +189,12 @@ for (const stufe of [1, 2, 3, 4, 5]) {
     expect(log.filter((l) => l.startsWith('say:voice/lob.'))).toHaveLength(6);
     expect(log.filter((l) => l.startsWith('say:voice/aufgabe.'))).toHaveLength(6);
     expect(log.filter((l) => l === 'say:voice/fest.geschafft')).toHaveLength(1);
+    // Die Frage „nochmal?" folgt auf „Geschafft!", ohne dass dazwischen eine Ansage abgebrochen wurde.
+    const done = log.indexOf('say:voice/fest.geschafft');
+    const ask = log.indexOf('say:voice/fest.nochmal');
+    expect(ask).toBeGreaterThan(done);
+    expect(log.slice(done, ask)).not.toContain('hush');
+    expect(log.filter((l) => l === 'say:voice/fest.nochmal')).toHaveLength(1);
 
     await tapFestButton(page, 'fest-zurueck', async () => (await activeScene(page)) === 'tierwelt-frei');
     expect(errors).toEqual([]);
@@ -280,10 +287,10 @@ test('Aufgaben: nach 6 Sekunden ohne Eingabe kommt der Hinweis', async ({ page }
   expect((await round(page))!.index).toBe(1);
 });
 
-test('Aufgaben: fünfmal Tippen während der Ansage zählt nicht, fünfmal danach zählt genau einmal', async ({ page }) => {
+test('Aufgaben: fünfmal Tippen im Schutzfenster zählt nicht (das Tier hüpft), fünfmal danach zählt genau einmal', async ({ page }) => {
   test.setTimeout(120_000);
-  // Die Uhr der Szene läuft fünfzigmal langsamer: Die Sperre während der Ansage (mindestens 600 ms)
-  // hält damit eine halbe Minute und wird sicher getroffen.
+  // Die Uhr der Szene läuft fünfzigmal langsamer: Das Schutzfenster zu Beginn der Ansage (800 ms)
+  // hält damit eine gute halbe Minute und wird sicher getroffen.
   await enterAufgaben(page, 1, 0.02);
   const t = (await task(page))!;
   expect((await round(page))!.locked).toBe(true);
@@ -295,8 +302,12 @@ test('Aufgaben: fünfmal Tippen während der Ansage zählt nicht, fünfmal danac
   expect(await round(page)).toMatchObject({ index: 0, wrongTries: 0, locked: true });
   expect(await page.evaluate(() => window.__koali!.tapSparks())).toBe(sparks + 5);
   expect((await audioLog(page)).filter((l) => l.startsWith('say:voice/lob.'))).toHaveLength(0);
+  // Kein Fehlversuch: keine Ermutigung. Das angetippte Tier antwortet selbst, es wechselt in eine
+  // Reaktions-Pose (der Posenwechsel gehört zu seinem Hüpfer).
+  expect((await audioLog(page)).filter((l) => l.startsWith('say:voice/ermutigung.'))).toHaveLength(0);
+  expect(['freut-sich', 'laut']).toContain(await page.evaluate((n) => window.__koali!.poseOf(n), t.target));
 
-  // Uhr wieder normal: Die Ansage endet, die Aufgabe wird frei.
+  // Uhr wieder normal: Das Schutzfenster endet, die Aufgabe wird frei.
   await page.evaluate(() => {
     window.__koali!.game.scene.getScene('tierwelt-aufgaben').time.timeScale = 1;
   });
@@ -435,5 +446,141 @@ test('Aufgaben: Drehen mitten in Stufe 3 ordnet neu an, ein laufendes Ziehen end
   // Die Runde bleibt nach dem Drehen bis zum Ende lösbar.
   await solveRound(page, () => expectTaskLayout(page));
   expect((await round(page))!.done).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+/**
+ * Führt wie `enterAufgaben` in die Aufgabenszene, lässt aber Aufgaben-Ansagen und Ermutigungen
+ * `ms` Millisekunden „sprechen" (die Sprachdateien fehlen noch und endeten sonst sofort). So lässt
+ * sich prüfen, was während einer laufenden Ansage gilt. Das Protokoll (`audioLog`) bleibt erhalten.
+ */
+async function enterWithLongLines(page: Page, stufe: number, ms: number): Promise<void> {
+  await page.goto(`/?test=1&seed=7&stufe=${stufe}`);
+  await expect.poll(() => activeScene(page)).toBe('start');
+  await page.evaluate(
+    ([s, delay]) => {
+      const game = window.__koali!.game;
+      const audio = game.registry.get('audio') as { say: (key: string) => Promise<void> };
+      const say = audio.say.bind(audio);
+      audio.say = (key) =>
+        /^voice\/(aufgabe|ermutigung)\./.test(key) ? say(key).then(() => new Promise<void>((resolve) => setTimeout(resolve, delay))) : say(key);
+      game.scene.stop('start');
+      game.scene.start('tierwelt-aufgaben', { stufe: s });
+    },
+    [stufe, ms] as const,
+  );
+  await waitForTask(page);
+}
+
+/** Ob Koali gerade spricht (sein Nicken läuft, solange eine Ansage nicht zu Ende ist). */
+const koaliTalking = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const koali = window.__koali!.game.scene.getScene('tierwelt-aufgaben').children.getByName('koali') as { talking?: boolean } | null;
+    return koali?.talking === true;
+  });
+
+/** Schlüssel aller Szenen, die gerade laufen. */
+const activeScenes = (page: Page): Promise<string[]> =>
+  page.evaluate(() => window.__koali!.game.scene.getScenes(true).map((s) => s.scene.key));
+
+test('Aufgaben: eine Antwort zählt, während die Ansage noch spricht, und nach einem Fehlversuch auch während der Ermutigung', async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWithLongLines(page, 1, 30_000);
+  // Das Schutzfenster (800 ms) ist vorbei, Koali spricht die Ansage aber noch.
+  await waitOpen(page);
+  const t = (await task(page))!;
+  expect(await koaliTalking(page)).toBe(true);
+
+  // Falsch: Ermutigung beginnt, die Sperre ist kurz und fest (nicht bis zum Ende der Ermutigung).
+  await tap(page, t.wrong[0]!);
+  await expect.poll(async () => (await round(page))!.wrongTries).toBe(1);
+  await waitOpen(page);
+  expect((await audioLog(page)).some((l) => l.startsWith('say:voice/ermutigung.'))).toBe(true);
+  expect(await koaliTalking(page)).toBe(true);
+
+  // Richtig, während die Ermutigung noch spricht: zählt.
+  await tap(page, t.target);
+  await expect.poll(async () => (await round(page))!.index, { timeout: 20_000 }).toBe(1);
+
+  // Nächste Aufgabe: richtig, während die Ansage noch spricht: zählt.
+  await waitOpen(page);
+  expect(await koaliTalking(page)).toBe(true);
+  await tap(page, (await task(page))!.target);
+  await expect.poll(async () => (await round(page))!.index, { timeout: 20_000 }).toBe(2);
+  expect((await audioLog(page)).filter((l) => l.startsWith('say:voice/lob.'))).toHaveLength(2);
+});
+
+test('Aufgaben: richtig abgelegt zählt, während die Ansage noch spricht', async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWithLongLines(page, 3, 30_000);
+  for (let i = 0; i < 6 && !(await task(page))!.drag; i++) await solveStep(page);
+  await waitOpen(page);
+  const t = (await task(page))!;
+  expect(t.drag, 'keine Zieh-Aufgabe in dieser Runde').toBeTruthy();
+  const index = (await round(page))!.index;
+  expect(await koaliTalking(page)).toBe(true);
+  await drag(page, t.drag!, t.target);
+  await expect.poll(async () => (await round(page))!.index, { timeout: 20_000 }).toBe(index + 1);
+  expect((await round(page))!.wrongTries).toBe(0);
+});
+
+test('Aufgaben: Antippen von Koali wiederholt die Ansage ohne Sperre', async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterAufgaben(page, 1);
+  await waitOpen(page);
+  const prompts = async (): Promise<number> => (await audioLog(page)).filter((l) => l.startsWith('say:voice/aufgabe.')).length;
+  expect(await prompts()).toBe(1);
+  await tap(page, 'koali');
+  await expect.poll(prompts).toBe(2);
+  // Keine neue Aufgabe, also keine Sperre: Die Antwort gleich danach zählt.
+  expect(await round(page)).toMatchObject({ index: 0, locked: false });
+  await tap(page, (await task(page))!.target);
+  await expect.poll(async () => (await round(page))!.index, { timeout: 20_000 }).toBe(1);
+});
+
+test('Aufgaben: beim Sortieren wandert das Leuchten nach einem richtigen Schritt zum Korb des nächsten Tiers', async ({ page }) => {
+  test.setTimeout(240_000);
+  await enterAufgaben(page, 5);
+  // Bis zur ersten Sortier-Aufgabe vorspielen (eingestreute Schatten-Rätsel werden gelöst).
+  for (let i = 0; i < 6 && (await task(page))!.kind !== 'sortieren'; i++) await solveStep(page);
+  await waitOpen(page);
+  const t = (await task(page))!;
+  expect(t.kind).toBe('sortieren');
+
+  // Zweimal in den falschen Korb: Der richtige Korb dieses Tiers leuchtet.
+  await drag(page, t.drag!, t.wrong[0]!);
+  await expect.poll(async () => (await round(page))!.wrongTries).toBe(1);
+  await waitOpen(page);
+  await drag(page, t.drag!, t.wrong[0]!);
+  await expect.poll(() => highlighted(page)).toBe(t.target);
+
+  // Richtig einsortiert: Jetzt leuchtet der Korb des nächsten Tiers, nicht mehr blind der alte.
+  await waitOpen(page);
+  await drag(page, t.drag!, t.target);
+  await expect.poll(async () => (await task(page))!.sorted, { timeout: 20_000 }).toBe(1);
+  const next = (await task(page))!;
+  expect(next.drag).not.toBe(t.drag);
+  expect(await highlighted(page)).toBe(next.target);
+});
+
+test('Aufgaben: „zurück" im Fest und gleich danach der Haus-Knopf starten genau eine Szene', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = collectErrors(page);
+  await enterAufgaben(page, 1);
+  await solveRound(page);
+  const home = await pointOf(page, 'home');
+  // „zurück" antippen, bis die Szene ausblendet, und sofort den Haus-Knopf hinterher.
+  await tapFestButton(page, 'fest-zurueck', () =>
+    page.evaluate(() => {
+      const scene = window.__koali!.game.scene.getScene('tierwelt-aufgaben');
+      return !scene.sys.isActive() || scene.cameras.main.fadeEffect.isRunning;
+    }),
+  );
+  await page.mouse.click(home.x, home.y);
+  await page.mouse.click(home.x, home.y);
+  await expect.poll(() => activeScenes(page), { timeout: 20_000 }).toEqual(['tierwelt-frei']);
+  // Auch etwas später läuft nur diese eine Szene (kein verspäteter zweiter Start).
+  await page.waitForTimeout(1500);
+  expect(await activeScenes(page)).toEqual(['tierwelt-frei']);
   expect(errors).toEqual([]);
 });
