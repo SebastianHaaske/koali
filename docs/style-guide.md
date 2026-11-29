@@ -21,7 +21,7 @@ Die Hex-Werte sind Messwerte aus der Koali-Figur und dem Spiel, keine Prompt-Zut
 
 ## Regeln für Figuren
 
-- Ganzer Körper, frontal oder im Dreiviertelprofil, Gesicht zum Betrachter.
+- Ganzer Körper, Gesicht zum Betrachter. Die Blickrichtung ist festgelegt und steht im Prompt, damit nicht jedes Bild eine andere wählt: Koali steht frontal (wie im abgenommenen Koala-Test), alle Tiere und Tierkinder stehen im Dreiviertelprofil, Körper zur linken Bildseite gedreht, Kopf zum Betrachter, alle Beine und Füße sichtbar. Ein frontal gezeichnetes Vierbeiner-Tier hätte als Schatten einen kaum unterscheidbaren Umriss.
 - Keine Konturen, runde Formen, freundlicher Ausdruck, große warme Augen mit Lichtpunkt.
 - Einfarbig weißer Hintergrund, Figur mittig, kein Text, keine weiteren Gegenstände.
 - Tiere müssen sich im Umriss klar unterscheiden, denn aus den Figuren entstehen später die Schatten für das Schatten-Rätsel. Deshalb steht in jedem Tier-Prompt das Erkennungsmerkmal: Kuh mit Flecken und Hörnern, Kalb mit Hornansätzen, Schaf und Lamm mit Wolle und dunklem Gesicht, Huhn mit rotem Kamm, Küken klein und rund mit Mini-Schnabel, Ente mit breitem orangem Schnabel, Entlein gelb mit breitem Schnabel und Schwimmfüßen.
@@ -52,10 +52,24 @@ Plain solid white background, object centered with some empty margin, no text, n
 
 ### Grundpose (ohne Referenz)
 
-Aufbau: `Children's picture book illustration of <Motiv> for a preschool learning game, full body, standing, facing the viewer or in a gentle three-quarter view, <Merkmale>.` gefolgt von Look-Baustein und Schluss für Figuren. Beispiel Koali, so steht es in der Asset-Liste:
+Aufbau: `Children's picture book illustration of <Motiv> for a preschool learning game, full body, <Blickrichtung>, <Merkmale>.` gefolgt von Look-Baustein und Schluss für Figuren. Die Blickrichtung ist ein fester Baustein:
+
+Koali:
 
 ```
-Children's picture book illustration of a cute friendly koala girl mascot for a preschool learning game, full body, standing, facing the viewer or in a gentle three-quarter view, gentle smile, big warm brown eyes with highlights, soft fluffy grey fur with lighter cream belly and inner ears, large round fluffy ears, small dark oval nose, a small mint-green scarf. Soft warm Pixar-like 3D storybook look, rounded shapes, gentle soft lighting from the upper left, warm pastel palette (peach, mint, cream, soft lavender), lovingly detailed fur texture, no harsh outlines. Plain solid white background, character centered, no text, no other objects.
+standing, facing the viewer
+```
+
+Alle Tiere und Tierkinder:
+
+```
+standing in a three-quarter view, body turned toward the viewer's left, head turned toward the viewer, all legs and feet fully visible
+```
+
+Beispiel Koali, so steht es in der Asset-Liste:
+
+```
+Children's picture book illustration of a cute friendly koala girl mascot for a preschool learning game, full body, standing, facing the viewer, gentle smile, big warm brown eyes with highlights, soft fluffy grey fur with lighter cream belly and inner ears, large round fluffy ears, small dark oval nose, a small mint-green scarf. Soft warm Pixar-like 3D storybook look, rounded shapes, gentle soft lighting from the upper left, warm pastel palette (peach, mint, cream, soft lavender), lovingly detailed fur texture, no harsh outlines. Plain solid white background, character centered, no text, no other objects.
 ```
 
 ### Weitere Posen (mit Referenz)
@@ -63,31 +77,61 @@ Children's picture book illustration of a cute friendly koala girl mascot for a 
 Jede weitere Pose einer Figur wird mit der Grundpose als Referenzbild erzeugt (in Canva das Bild mit hochladen und als Referenz verwenden). Der Prompt wiederholt, was gleich bleiben muss, und nennt nur die neue Pose. Beispiel Koali winkt:
 
 ```
-The exact same koala character from the reference image (same face, eyes, fur colors, ears, mint-green scarf, same soft 3D storybook style), now standing and waving hello with one raised arm, happy open smile. Soft warm Pixar-like 3D storybook look, rounded shapes, gentle soft lighting from the upper left, warm pastel palette (peach, mint, cream, soft lavender), lovingly detailed fur texture, no harsh outlines. Plain solid white background, character centered, no text, no other objects.
+The exact same koala character from the reference image (same face, eyes, fur colors, ears, mint-green scarf, same soft 3D storybook style), now standing and waving hello with one raised arm, happy open smile, full body from ears to feet visible, same size and same position in the frame as the reference image. Soft warm Pixar-like 3D storybook look, rounded shapes, gentle soft lighting from the upper left, warm pastel palette (peach, mint, cream, soft lavender), lovingly detailed fur texture, no harsh outlines. Plain solid white background, character centered, no text, no other objects.
 ```
 
-Das Bild „Augen zu“ ist dieselbe Grundpose mit geschlossenen Augen. Es wird nicht ganz verwendet: `scripts/make-overlay.ts` schneidet daraus nur die Augenpartie aus, die beim Blinzeln über die Grundpose gelegt wird.
+Jede weitere Pose trägt den Rahmen-Baustein am Satzende, damit die Figur ganz im Bild bleibt und gleich groß und gleich platziert ist wie die Referenz:
+
+```
+full body from ears to feet visible, same size and same position in the frame as the reference image
+```
+
+Das Bild „Augen zu“ ist dieselbe Grundpose mit geschlossenen Augen. Es trägt zusätzlich diesen Baustein (in Klammern hinter der Posenbeschreibung), damit sich wirklich nur die Augen ändern:
+
+```
+same camera, same framing, same size and position in the image, head not moved, mouth unchanged, only the eyes closed
+```
+
+Das ganze „Augen zu“-Bild wird nicht ausgeliefert: Es bleibt unter `art/`. `scripts/make-overlay.ts` (kommt mit Task 10) schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei; sie wird beim Blinzeln über die Grundpose gelegt.
+
+Bei Vögeln (Huhn, Ente, Küken, Entlein) heißt es in Posen „beak open“ statt „mouth wide open“ und kein „big smile“, weil ein Schnabel nicht lächelt.
 
 ### Hintergründe
 
-Hintergründe sind quer (`LANDSCAPE_16_9`), ohne Figuren, mit ruhigen Rändern zum Zuschneiden und der Hauptsache in der Mitte. **Wolken, Sonne und Vordergrund-Gras fehlen absichtlich**: Sie kommen als eigene Ebenen (Gruppe „Landschaft“ in der Asset-Liste) und bewegen sich später. Szenen-Baustein:
+Hintergründe sind quer (`LANDSCAPE_3_2`, dem Zielformat 2360×1640 mit etwa 1,44 zu 1 am nächsten), ohne Figuren, mit ruhigen Rändern zum Zuschneiden und der Hauptsache in der Mitte. **Wolken, Sonne und Vordergrund-Gras fehlen absichtlich**: Sie kommen als eigene Ebenen (Gruppe „Landschaft“ in der Asset-Liste) und bewegen sich später. Szenen-Baustein:
 
 ```
-Wide landscape, no characters, no animals, no text. No clouds, no sun and no foreground grass tufts (they are added later as separate layers). Keep the important parts in the safe center and leave the left and right edges calm so the image can be cropped.
+Wide landscape, no characters, no animals, no text. No clouds, no sun and no foreground grass tufts (they are added later as separate layers). Keep the important parts in the safe center and leave all four edges calm so the image can be cropped to a slightly wider or narrower frame.
 ```
 
 Danach folgt der Look-Baustein mit `soft painterly` statt `fur`. Der Hintergrund hat keinen weißen Grund; er füllt das ganze Bild.
 
 ### Landschaftsebenen
 
-Wolken, Gras, Blumen, Schmetterling, Vogel und Sonne sind Einzelbilder auf Weiß mit dem Schluss für Gegenstände. Ein Bild in zweiter Stellung (Schmetterling zu, Vogel Flügel unten) entsteht mit der ersten Stellung als Referenz.
+Gras, Blumen, Schmetterling, Vogel und Sonne sind Einzelbilder auf Weiß mit dem Schluss für Gegenstände. Ein Bild in zweiter Stellung (Schmetterling zu, Vogel Flügel unten) entsteht mit der ersten Stellung als Referenz; beide Schmetterlinge sind von oben gesehen.
+
+**Wolken** stehen auf hellblauem Grund, weil sich eine weiße Wolke auf weißem Grund nicht freistellen lässt (der BG Remover könnte Wolke und Grund nicht trennen). Schluss für Wolken:
+
+```
+Plain solid light blue background, object centered with some empty margin, no text, no other objects.
+```
+
+### Weiße Tiere
+
+Kuh, Schaf, Lamm und Ente sind weiß oder sehr hell und stehen auf weißem Grund. Wird beim Freistellen der Rand unsauber, wird das Bild auf einfarbig hellgrauem Grund neu erzeugt (im Prompt `white` im Schluss durch `light grey` ersetzen).
 
 ## Von Canva zum Spiel
+
+Der folgende Weg gilt für Figuren, Gegenstände, Bedienung, Tor und Landschaftsebenen. Zwei Gruppen weichen ab, siehe unten.
 
 1. Prompt aus der Asset-Liste einfügen, Seitenverhältnis wie in der Liste wählen, bei Posen das Referenzbild mitgeben. Die Bilder kommen in unterschiedlicher Auflösung (Grundpose 1760×2336, Referenz-Posen 1088×1456).
 2. Hintergrund mit dem BG Remover entfernen (Bilder über 10 Megapixel verkleinert Canva dabei).
 3. Transparenten PNG-Export gibt es nur über ein Design in Bildgröße: Bild einsetzen, als PNG mit transparentem Hintergrund exportieren.
 4. Master unter `art/` ablegen (eingecheckt, nicht ausgeliefert), dann `npm run normalize-images -- <quellordner> content/images` (Höhe 1024 Pixel, Rand 16 Pixel, Ausgabe WebP).
 5. Nach der Abnahme in `docs/asset-liste.md` den Status der Zeile auf `abgenommen` setzen.
+
+**Abweichung Hintergründe:** Sie werden nicht freigestellt und nicht auf Höhe 1024 normiert. In Task 11 werden sie mit `sharp` so zugeschnitten, dass sie 2360×1640 Pixel abdecken, und als WebP abgelegt.
+
+**Abweichung „Augen zu“:** Das ganze Bild bleibt unter `art/` und geht nicht ins Spiel. `scripts/make-overlay.ts` (kommt mit Task 10) schreibt nur den Augen-Ausschnitt in die Zieldatei der Liste.
 
 Die Dateinamen folgen dem Schlüssel (`kuh_freut-sich` wird `content/images/kuh_freut-sich.webp`). Die App-Icons entstehen nicht in Canva, sondern mit `npm run make-icons` aus der fertigen Koali-Grundpose.

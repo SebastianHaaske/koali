@@ -4,6 +4,11 @@ import { describe, expect, test } from 'vitest';
 import { validateCharacter, validateManifest } from '../../src/core/content';
 import type { AnimalCatalog } from '../../src/games/tierwelt/animals';
 import {
+  ANIMAL_VIEW,
+  CLOUD_BG,
+  EYES_FRAME,
+  KOALI_VIEW,
+  POSE_FRAME,
   FIGURE_BG,
   GROUPS,
   OBJECT_BG,
@@ -98,8 +103,45 @@ describe('Asset-Liste: Zeilen', () => {
       expect(r.prompt, r.key).not.toContain('|');
       // Hintergründe tragen den Szenen-Baustein, alle anderen Bilder verlangen weißen Grund zum Freistellen.
       const isScene = r.key === 'hub_hintergrund' || r.key === 'tierwelt_hintergrund';
-      expect(r.prompt, r.key).toContain(isScene ? 'No clouds' : 'solid white background');
+      const isCloud = r.key.startsWith('land_wolke');
+      expect(r.prompt, r.key).toContain(isScene ? 'No clouds' : isCloud ? 'solid light blue background' : 'solid white background');
     }
+  });
+
+  test('Blickrichtung ist eindeutig: Koali frontal, Tiere und Tierkinder Dreiviertel nach links, nie „or“', () => {
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    expect(byKey.get('koali_stehen')?.prompt).toContain(`full body, ${KOALI_VIEW},`);
+    const tiere = rows.filter((r) => (r.group === 'Tiere' || r.group === 'Tierkinder') && !r.reference);
+    expect(tiere).toHaveLength(16);
+    for (const r of tiere) expect(r.prompt, r.key).toContain(`full body, ${ANIMAL_VIEW},`);
+    for (const r of rows.filter((x) => x.group === 'Koali' || x.group === 'Tiere' || x.group === 'Tierkinder')) {
+      expect(r.prompt, r.key).not.toMatch(/facing the viewer or|or in a gentle/);
+    }
+  });
+
+  test('jede Pose mit Referenz sichert Rahmen, „Augen zu“ zusätzlich nur die Augen', () => {
+    for (const r of rows.filter((x) => (x.group === 'Koali' || x.group === 'Tiere') && x.reference)) {
+      expect(r.prompt, r.key).toContain(POSE_FRAME);
+      if (r.key.endsWith('_augen-zu')) expect(r.prompt, r.key).toContain(EYES_FRAME);
+    }
+  });
+
+  test('Hintergründe haben LANDSCAPE_3_2, Wolken hellblauen Grund', () => {
+    for (const key of ['hub_hintergrund', 'tierwelt_hintergrund']) {
+      expect(rows.find((r) => r.key === key)?.ratio).toBe('LANDSCAPE_3_2');
+    }
+    expect(rows.find((r) => r.key === 'land_wolke-1')?.prompt).toContain(CLOUD_BG);
+  });
+
+  test('Vögel haben einen Schnabel statt Maul, Schmetterling in gleicher Ansicht', () => {
+    for (const key of ['huhn_laut', 'ente_laut']) {
+      const p = rows.find((r) => r.key === key)?.prompt ?? '';
+      expect(p, key).toContain('beak open');
+      expect(p, key).not.toContain('mouth wide open');
+    }
+    expect(rows.find((r) => r.key === 'huhn_freut-sich')?.prompt).not.toContain('big smile');
+    expect(rows.find((r) => r.key === 'land_schmetterling-offen')?.prompt).toContain('seen from above');
+    expect(rows.find((r) => r.key === 'land_schmetterling-zu')?.prompt).toContain('seen from above');
   });
 
   test('Hintergründe sind ohne Wolken, Sonne und Vordergrund-Gras', () => {
@@ -140,6 +182,16 @@ describe('Asset-Liste: Dokument', () => {
     expect(readStatuses(second).get('kuh_laut')).toBe('offen');
   });
 
+  test('Status: Groß-/Kleinschreibung egal, Tippfehler werfen mit Schlüssel und Zeile', () => {
+    const first = renderAssetList(rows, new Map());
+    const upper = first.replace(/(\| `kuh_stehen`.*\| )offen \|/, '$1Abgenommen |');
+    expect(readStatuses(upper).get('kuh_stehen')).toBe('abgenommen');
+    const typo = first.replace(/(\| `kuh_stehen`.*\| )offen \|/, '$1abgenomen |');
+    expect(() => readStatuses(typo)).toThrow(/kuh_stehen/);
+    expect(() => readStatuses(typo)).toThrow(/Zeile \d+/);
+    expect(() => readStatuses(typo)).toThrow(/abgenomen/);
+  });
+
   test('jede Zeile hat sechs Spalten und eine Zeile je Schlüssel', () => {
     const text = renderAssetList(rows, new Map());
     const dataLines = text.split('\n').filter((l) => /^\| `/.test(l));
@@ -149,7 +201,7 @@ describe('Asset-Liste: Dokument', () => {
 
   test('der Style Guide enthält die Prompt-Bausteine wörtlich', () => {
     const guide = readFileSync(join(root, 'docs', 'style-guide.md'), 'utf8');
-    for (const block of [styleBlock('fur'), FIGURE_BG, OBJECT_BG, SCENE_BLOCK]) {
+    for (const block of [styleBlock('fur'), FIGURE_BG, OBJECT_BG, SCENE_BLOCK, CLOUD_BG, KOALI_VIEW, ANIMAL_VIEW, POSE_FRAME, EYES_FRAME]) {
       expect(guide).toContain(block);
     }
   });

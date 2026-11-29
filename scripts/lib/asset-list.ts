@@ -23,17 +23,26 @@ export const FIGURE_BG = 'Plain solid white background, character centered, no t
 export const OBJECT_BG = 'Plain solid white background, object centered with some empty margin, no text, no other objects.';
 /** Zusatz für Hintergründe: ohne Ebenenelemente, die Task 11b getrennt erzeugt. */
 export const SCENE_BLOCK =
-  'Wide landscape, no characters, no animals, no text. No clouds, no sun and no foreground grass tufts (they are added later as separate layers). Keep the important parts in the safe center and leave the left and right edges calm so the image can be cropped.';
-/** Standardsatz für Figuren-Grundposen vor dem Motiv: Haltung. */
-const BASE_VIEW = 'standing, facing the viewer or in a gentle three-quarter view';
+  'Wide landscape, no characters, no animals, no text. No clouds, no sun and no foreground grass tufts (they are added later as separate layers). Keep the important parts in the safe center and leave all four edges calm so the image can be cropped to a slightly wider or narrower frame.';
+/** Schluss für Wolken: weiße Wolke braucht hellblauen Grund, sonst lässt sie sich nicht freistellen. */
+export const CLOUD_BG = 'Plain solid light blue background, object centered with some empty margin, no text, no other objects.';
+/** Blickrichtung Koali: frontal wie im abgenommenen Koala-Test. */
+export const KOALI_VIEW = 'standing, facing the viewer';
+/** Blickrichtung aller Tiere und Tierkinder: eindeutig, damit Umrisse (Schatten) vergleichbar sind. */
+export const ANIMAL_VIEW =
+  "standing in a three-quarter view, body turned toward the viewer's left, head turned toward the viewer, all legs and feet fully visible";
+/** Rahmen für jede weitere Pose: gleiche Größe und Lage wie die Referenz. */
+export const POSE_FRAME = 'full body from ears to feet visible, same size and same position in the frame as the reference image';
+/** Zusatz für „Augen zu“: nur die Augen dürfen sich ändern. */
+export const EYES_FRAME = 'same camera, same framing, same size and position in the image, head not moved, mouth unchanged, only the eyes closed';
 
-/** Grundpose: vollständiger Prompt aus Motiv und Merkmalen. */
-export function basePrompt(subject: string, details: string, texture: string): string {
-  return `Children's picture book illustration of ${subject} for a preschool learning game, full body, ${BASE_VIEW}, ${details}. ${styleBlock(texture)} ${FIGURE_BG}`;
+/** Grundpose: vollständiger Prompt aus Motiv, Blickrichtung und Merkmalen. */
+export function basePrompt(subject: string, view: string, details: string, texture: string): string {
+  return `Children's picture book illustration of ${subject} for a preschool learning game, full body, ${view}, ${details}. ${styleBlock(texture)} ${FIGURE_BG}`;
 }
 /** Weitere Pose: Referenzbild plus Pose; die Merkmale `same` müssen gleich bleiben. */
 export function posePrompt(name: string, same: string, pose: string, texture: string): string {
-  return `The exact same ${name} character from the reference image (same ${same}, same soft 3D storybook style), now ${pose}. ${styleBlock(texture)} ${FIGURE_BG}`;
+  return `The exact same ${name} character from the reference image (same ${same}, same soft 3D storybook style), now ${pose}, ${POSE_FRAME}. ${styleBlock(texture)} ${FIGURE_BG}`;
 }
 /** Gegenstand auf Weiß (Futter, Bedienung, Landschaftsebenen). */
 export function objectPrompt(motif: string): string {
@@ -56,6 +65,7 @@ interface Figure {
   details: string; // unverwechselbare Merkmale (Umriss!)
   same: string; // was zwischen den Posen gleich bleiben muss
   laut?: string; // englisches Verb für die Pose „laut“ (nur Erwachsene)
+  bird?: boolean; // Vögel haben einen Schnabel statt Maul und Lächeln
 }
 
 const KOALI: Figure = {
@@ -107,6 +117,7 @@ const ADULT: Record<string, Figure> = {
       'a round body with white and light-brown feathers, a bright red comb on the head, a red wattle, a small orange beak, yellow legs, big warm eyes with highlights',
     same: 'face, eyes, feathers, red comb, beak, legs',
     laut: 'clucking',
+    bird: true,
   },
   ente: {
     name: 'duck',
@@ -115,6 +126,7 @@ const ADULT: Record<string, Figure> = {
       'a round body with fluffy white feathers, a broad flat orange bill, orange webbed feet, big warm eyes with highlights',
     same: 'face, eyes, feathers, broad orange bill, webbed feet',
     laut: 'quacking',
+    bird: true,
   },
   hund: {
     name: 'dog',
@@ -147,7 +159,7 @@ const BABY: Record<string, Figure> = {
     name: 'piglet',
     subject: 'a cute baby piglet',
     details:
-      'small and round, pink, a big flat snout with two nostrils, big floppy ears, a tiny curly tail, big warm eyes with highlights',
+      'small and round, pink, a big flat snout with two nostrils, small floppy triangular ears, a tiny curly tail, big warm eyes with highlights',
     same: 'face, eyes, snout, ears, pink color',
   },
   lamm: {
@@ -212,7 +224,7 @@ function koaliPose(pose: string): string {
     case 'sprechen':
       return 'talking, mouth slightly open as if speaking, friendly expression, one paw gesturing gently';
     case 'augen-zu':
-      return 'in exactly the same standing pose, but with both eyes gently closed as in a calm blink, everything else identical';
+      return `in exactly the same standing pose, but with both eyes gently closed as in a calm blink, everything else identical (${EYES_FRAME})`;
   }
   throw new Error(`Unbekannte Koali-Pose "${pose}"; Satz in scripts/lib/asset-list.ts ergänzen`);
 }
@@ -220,11 +232,13 @@ function koaliPose(pose: string): string {
 function animalPose(fig: Figure, pose: string): string {
   switch (pose) {
     case 'freut-sich':
-      return 'looking happy and joyful, bright eyes, a big smile, slightly bouncing';
+      return fig.bird
+        ? 'looking happy and joyful, bright eyes, a cheerful face, slightly bouncing'
+        : 'looking happy and joyful, bright eyes, a big smile, slightly bouncing';
     case 'laut':
-      return `making its typical sound (${fig.laut ?? 'calling'}), mouth wide open, eyes bright`;
+      return `making its typical sound (${fig.laut ?? 'calling'}), ${fig.bird ? 'beak open' : 'mouth wide open'}, eyes bright`;
     case 'augen-zu':
-      return 'in exactly the same standing pose, but with both eyes gently closed as in a calm blink, everything else identical';
+      return `in exactly the same standing pose, but with both eyes gently closed as in a calm blink, everything else identical (${EYES_FRAME})`;
   }
   throw new Error(`Unbekannte Tier-Pose "${pose}"; Satz in scripts/lib/asset-list.ts ergänzen`);
 }
@@ -263,7 +277,7 @@ export const GROUPS = [
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
-export type Ratio = 'PORTRAIT_3_4' | 'LANDSCAPE_16_9' | 'SQUARE_1_1' | '-';
+export type Ratio = 'PORTRAIT_3_4' | 'LANDSCAPE_16_9' | 'LANDSCAPE_3_2' | 'SQUARE_1_1' | '-';
 
 export const STATUS_VALUES = ['offen', 'erzeugt', 'abgenommen'] as const;
 export type Status = (typeof STATUS_VALUES)[number];
@@ -303,8 +317,9 @@ function landscapeRows(): AssetRow[] {
     planned: true,
     derived: false,
   });
+  // Wolken auf hellblauem Grund: eine weiße Wolke auf Weiß ließe sich nicht freistellen.
   const cloud = (shape: string): string =>
-    objectPrompt(`one single soft fluffy white cloud, ${shape}, with a gentle pale-blue shade on its underside`);
+    `Children's picture book illustration of one single soft fluffy white cloud, ${shape}, with a gentle pale-blue shade on its underside, for a preschool learning game. ${styleBlock('soft')} ${CLOUD_BG}`;
   return [
     row('land_wolke-1', 'LANDSCAPE_16_9', cloud('wide and flat with three round puffs')),
     row('land_wolke-2', 'LANDSCAPE_16_9', cloud('small and round with two puffs')),
@@ -317,7 +332,7 @@ function landscapeRows(): AssetRow[] {
     row(
       'land_schmetterling-zu',
       'SQUARE_1_1',
-      objectPosePrompt('butterfly', 'seen from the side with the wings folded up and closed'),
+      objectPosePrompt('butterfly', 'seen from above with the wings folded together and closed'),
       'land_schmetterling-offen',
     ),
     row('land_vogel-fluegel-oben', 'SQUARE_1_1', objectPrompt('one small friendly round bird in flight, side view, wings raised up, soft blue-grey feathers and a tiny orange beak')),
@@ -356,6 +371,7 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
     charId: string,
     fig: Figure,
     texture: string,
+    view: string,
     poseText: (pose: string) => string,
     extraPoses: string[],
   ): void => {
@@ -365,7 +381,7 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
     const entries = Object.entries(def.poses);
     for (const [pose, key] of entries) {
       if (key === baseKey) {
-        push({ key, group, ratio: 'PORTRAIT_3_4', reference: '', prompt: basePrompt(fig.subject, fig.details, texture) });
+        push({ key, group, ratio: 'PORTRAIT_3_4', reference: '', prompt: basePrompt(fig.subject, view, fig.details, texture) });
       } else {
         push({ key, group, ratio: 'PORTRAIT_3_4', reference: baseKey, prompt: posePrompt(fig.name, fig.same, poseText(pose), texture) });
       }
@@ -385,7 +401,7 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
   const koali = charById.get('koali');
   if (!koali) throw new Error('Figur koali fehlt in content/characters');
   const koaliEye = koali.eyeOverlay?.image;
-  figureRows('Koali', 'koali', KOALI, 'fur', koaliPose, ['gaehnen', 'sprechen']);
+  figureRows('Koali', 'koali', KOALI, 'fur', KOALI_VIEW, koaliPose, ['gaehnen', 'sprechen']);
   if (koaliEye) {
     push({
       key: koaliEye,
@@ -401,12 +417,12 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
   for (const a of input.animals.animals) {
     const fig = ADULT[a.id];
     if (!fig) throw new Error(`Kein Prompt-Text für das Tier ${a.id}; in scripts/lib/asset-list.ts ergänzen`);
-    figureRows('Tiere', a.character, fig, textureOf(a.haut), (p) => animalPose(fig, p), ['augen-zu']);
+    figureRows('Tiere', a.character, fig, textureOf(a.haut), ANIMAL_VIEW, (p) => animalPose(fig, p), ['augen-zu']);
   }
   for (const a of input.animals.animals) {
     const fig = BABY[a.baby];
     if (!fig) throw new Error(`Kein Prompt-Text für das Tierkind ${a.baby}; in scripts/lib/asset-list.ts ergänzen`);
-    figureRows('Tierkinder', a.baby, fig, textureOf(a.haut), (p) => animalPose(fig, p), []);
+    figureRows('Tierkinder', a.baby, fig, textureOf(a.haut), ANIMAL_VIEW, (p) => animalPose(fig, p), []);
   }
 
   for (const f of input.animals.foods) {
@@ -418,7 +434,7 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
   push({
     key: 'hub_hintergrund',
     group: 'Hintergründe und Tor',
-    ratio: 'LANDSCAPE_16_9',
+    ratio: 'LANDSCAPE_3_2',
     reference: '',
     prompt: scenePrompt(
       'a gentle sunny meadow hub for children: soft rolling hills in peach, mint and lavender tones, a winding path, a few small round trees, a calm empty sky, and a free open area in the middle',
@@ -427,7 +443,7 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
   push({
     key: 'tierwelt_hintergrund',
     group: 'Hintergründe und Tor',
-    ratio: 'LANDSCAPE_16_9',
+    ratio: 'LANDSCAPE_3_2',
     reference: '',
     prompt: scenePrompt(
       'a friendly farm pasture: green grass, a small red wooden barn and a low wooden fence far in the background, soft rolling hills, a calm empty sky, and a wide open grassy area in the middle for animals',
@@ -473,31 +489,41 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
 
 // ---------------------------------------------------------------- Markdown
 
-/** Liest die Status-Werte aus einer früheren Asset-Liste (Schlüssel → Status). Unbekanntes wird ignoriert. */
+/**
+ * Liest die Status-Werte aus einer früheren Asset-Liste (Schlüssel → Status).
+ * Groß-/Kleinschreibung ist egal. Jeder andere Wert ist ein Tippfehler und wirft mit Schlüssel
+ * und Zeilennummer, damit ein handgepflegter Status nicht still auf „offen“ zurückfällt.
+ */
 export function readStatuses(markdown: string): Map<string, Status> {
   const result = new Map<string, Status>();
-  for (const line of markdown.split('\n')) {
-    const m = /^\| `([^`]+)`/.exec(line);
+  const lines = markdown.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^\| `([^`]+)`/.exec(lines[i]);
     if (!m) continue;
-    const cells = line.trim().replace(/\|$/, '').split('|');
-    const last = cells[cells.length - 1].trim();
-    if ((STATUS_VALUES as readonly string[]).includes(last)) result.set(m[1], last as Status);
+    const cells = lines[i].trim().replace(/\|$/, '').split('|');
+    const last = cells[cells.length - 1].trim().toLowerCase();
+    if (!(STATUS_VALUES as readonly string[]).includes(last)) {
+      throw new Error(
+        `docs/asset-liste.md Zeile ${i + 1}: Status "${cells[cells.length - 1].trim()}" zu ${m[1]} ist ungültig (erlaubt: ${STATUS_VALUES.join(', ')})`,
+      );
+    }
+    result.set(m[1], last as Status);
   }
   return result;
 }
 
 const GROUP_TEXT: Record<Group, string> = {
   Koali:
-    'Koali ist ein Koalamädchen. Die Grundpose `koali_stehen` entsteht zuerst ohne Referenz, alle anderen Posen mit dieser Grundpose als Referenzbild. `koali_gaehnen` und `koali_sprechen` stammen aus der Spec und stehen noch in keinem Manifest (Kennzeichnung „neu“). `koali_augen-zu` ist die Grundpose mit geschlossenen Augen; aus ihr schneidet `scripts/make-overlay.ts` den Augen-Ausschnitt.',
+    'Koali ist ein Koalamädchen. Die Grundpose `koali_stehen` entsteht zuerst ohne Referenz, alle anderen Posen mit dieser Grundpose als Referenzbild. `koali_gaehnen` und `koali_sprechen` stammen aus der Spec und stehen noch in keinem Manifest (Kennzeichnung „neu“). `koali_augen-zu` ist die Grundpose mit geschlossenen Augen. Das ganze Bild bleibt unter `art/`; `scripts/make-overlay.ts` (kommt mit Task 10) schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei.',
   Tiere:
-    'Acht Tiere mit je drei Posen und einem Bild „Augen zu“ (`<tier>_augen-zu`, noch in keinem Manifest, Kennzeichnung „neu“). Reihenfolge je Tier: erst `<tier>_stehen` ohne Referenz, danach die übrigen mit dem Stehbild als Referenz. Die Umrisse müssen sich klar unterscheiden, weil daraus später die Schatten für das Schatten-Rätsel entstehen.',
+    'Acht Tiere mit je drei Posen und einem Bild „Augen zu“ (`<tier>_augen-zu`, noch in keinem Manifest, Kennzeichnung „neu“). Reihenfolge je Tier: erst `<tier>_stehen` ohne Referenz, danach die übrigen mit dem Stehbild als Referenz. Die Umrisse müssen sich klar unterscheiden, weil daraus später die Schatten für das Schatten-Rätsel entstehen. Bei den „Augen zu“-Bildern bleibt das ganze Bild unter `art/`; `scripts/make-overlay.ts` (kommt mit Task 10) schreibt nur den Augen-Ausschnitt als Zieldatei. Bei weißen Tieren (Kuh, Schaf, Lamm, Ente) ist der weiße Grund heikel: Wird der Freistell-Rand unsauber, das Bild auf einfarbig hellgrauem Grund neu erzeugen.',
   Tierkinder: 'Acht Tierkinder, je nur die Grundpose, ohne Referenz. Kleiner und runder als das Elterntier, aber mit demselben Erkennungsmerkmal.',
   Futter: 'Acht Futterbilder, einzeln auf Weiß, ohne Referenz.',
   'Hintergründe und Tor':
-    'Hintergründe werden ohne Wolken, Sonne und Vordergrund-Gras erzeugt, weil diese als eigene Landschaftsebenen (nächste Gruppe) darübergelegt werden. Das Tor ist ein einzelnes Bild auf Weiß zum Freistellen.',
+    'Hintergründe werden ohne Wolken, Sonne und Vordergrund-Gras erzeugt, weil diese als eigene Landschaftsebenen (Gruppe „Landschaft“) darübergelegt werden. Hintergründe werden nicht freigestellt und nicht auf Höhe 1024 normiert: Sie werden in Task 11 mit `sharp` so zugeschnitten, dass sie 2360×1640 Pixel abdecken, und als WebP abgelegt. Das Tor dagegen ist ein einzelnes Bild auf Weiß, wird freigestellt und normiert wie eine Figur.',
   Bedienung: 'Vier kleine Symbole für die Bedienung, einzeln auf Weiß, ohne Referenz.',
   'Landschaft (Task 11b)':
-    'Ebenenbilder für die lebendige Landschaft (Wolken ziehen, Gras wiegt sich, Schmetterling und Vogel fliegen). Sie stehen noch in keinem Manifest; Task 11b legt sie an. Schmetterling zu und Vogel Flügel unten entstehen mit dem ersten Bild als Referenz.',
+    'Ebenenbilder für die lebendige Landschaft (Wolken ziehen, Gras wiegt sich, Schmetterling und Vogel fliegen). Sie stehen noch in keinem Manifest; Task 11b legt sie an. Wolken entstehen auf hellblauem Grund (eine weiße Wolke auf Weiß ließe sich nicht freistellen), alle anderen Ebenen auf Weiß. Schmetterling zu und Vogel Flügel unten entstehen mit dem ersten Bild als Referenz.',
   'App-Icons':
     'Die App-Icons entstehen nicht über Canva, sondern werden aus der fertigen Koali-Grundpose berechnet (`npm run make-icons`). Der Status hier zeigt, ob sie mit der echten Grafik neu erzeugt wurden.',
 };
@@ -523,10 +549,10 @@ export function renderAssetList(rows: AssetRow[], statuses: Map<string, Status>)
   out.push('');
   out.push('1. Pro Bild gilt der Prompt aus der letzten Spalte. Er ist vollständig und wird unverändert in Canva eingefügt.');
   out.push('2. Steht in der Spalte „Referenz“ ein Schlüssel, wird dessen Bild als Referenzbild mit hochgeladen (Bild zu Bild). Ohne Referenz entsteht das Bild neu.');
-  out.push('3. Nach dem Freistellen und der Normierung (`npm run normalize-images`) liegt das Bild als WebP unter „Zieldatei“.');
+  out.push('3. Nach dem Freistellen und der Normierung (`npm run normalize-images`) liegt das Bild als WebP unter „Zieldatei“. Ausnahmen stehen im Text der jeweiligen Gruppe: Hintergründe (nicht freigestellt, zugeschnitten) und „Augen zu“-Bilder (nur der Ausschnitt wird Zieldatei).');
   out.push('4. Status: `offen` (noch nicht gemacht), `erzeugt` (Bild ist da, noch nicht angesehen), `abgenommen` (Look ist freigegeben).');
   out.push('');
-  out.push('Seitenverhältnisse sind die Canva-Werte: `PORTRAIT_3_4` hochkant, `LANDSCAPE_16_9` quer, `SQUARE_1_1` quadratisch. Der Look steht im [Style Guide](style-guide.md).');
+  out.push('Seitenverhältnisse sind die Canva-Werte: `PORTRAIT_3_4` hochkant, `LANDSCAPE_3_2` und `LANDSCAPE_16_9` quer, `SQUARE_1_1` quadratisch. Der Look steht im [Style Guide](style-guide.md).');
   out.push('');
   out.push(`Gesamt: ${rows.length} Zeilen.`);
   for (const group of GROUPS) {
