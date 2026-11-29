@@ -7,7 +7,8 @@
 // Geprüft werden: content/manifest.json, content/characters/*.json und die Spiel-Manifeste
 // content/games/*/manifest.json (Regel R3: per Dateisystem, nicht über die Registry).
 // Außerdem: content/config/spiel.json, content/locales/de/texte.json (Schlüsselregel),
-// content/games/tierwelt/animals.json (Verweise) und die Sprachdateien zu den Texten.
+// content/games/tierwelt/animals.json (Verweise), die daraus abgeleiteten Aufgaben- und
+// Rückmeldungsschlüssel in texte.json und die Sprachdateien zu den Texten.
 // Fehlende Sprachdateien sind eine Warnung (eine Zeile auf stderr mit der Anzahl), mit
 // `--streng` ein Fehler.
 // Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N}, Exit 0; bei Fehlern die
@@ -19,8 +20,10 @@ import { fileURLToPath } from 'node:url';
 import { characterImageKeys, findKeyCollisions, missingFiles, validateCharacter, validateManifest } from '../src/core/content.ts';
 import type { AssetManifest } from '../src/core/content.ts';
 import { validateGameConfig } from '../src/core/content.ts';
+import type { GameConfig } from '../src/core/content.ts';
 import { isVoiceKey, voicePath } from '../src/core/voice-keys.ts';
 import { validateAnimals } from '../src/games/tierwelt/animals.ts';
+import { feedbackKeysFor, promptKeysFor } from '../src/games/tierwelt/levels.ts';
 
 const contentDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'content');
 const problems: string[] = [];
@@ -97,13 +100,14 @@ if (existsSync(charactersDir)) {
 
 // 4. Spielregeln (content/config/spiel.json): Pflicht, weil die Aufgabenrunde sie liest.
 const spielFile = join(contentDir, 'config', 'spiel.json');
+let gameConfig: GameConfig | null = null;
 if (!existsSync(spielFile)) {
   problems.push(`${spielFile}: Datei fehlt`);
 } else {
   const raw = readJson(spielFile);
   if (raw !== null) {
     try {
-      validateGameConfig(raw);
+      gameConfig = validateGameConfig(raw);
       count += 1;
     } catch (e) {
       problems.push(`${spielFile}: ${(e as Error).message}`);
@@ -143,6 +147,11 @@ if (existsSync(animalsFile)) {
         : [];
       const catalog = validateAnimals(raw, { characters: characterIds, images: [...knownImageKeys], voiceKeys });
       count += catalog.animals.length + catalog.foods.length;
+      // Abgeleitete Ansagen (je Tier, Tierkind, Futter) und die Lob-/Ermutigungsvarianten aus
+      // spiel.json müssen in texte.json stehen, sonst bleibt eine Aufgabe stumm.
+      const have = new Set(voiceKeys);
+      const needed = [...promptKeysFor(catalog), ...(gameConfig ? feedbackKeysFor(gameConfig) : [])];
+      for (const k of needed) if (!have.has(k)) problems.push(`${texteFile}: Sprachschlüssel ${k} fehlt (wird von den Aufgaben gebraucht)`);
     } catch (e) {
       problems.push(`${animalsFile}: ${(e as Error).message}`);
     }
