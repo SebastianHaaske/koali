@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "check-content": "node scripts/check-content.ts",
+    "asset-list": "node scripts/asset-list.ts",
+    "check-content":"node scripts/check-content.ts",
     "normalize-images": "node scripts/normalize-images.ts",
     "make-icons": "node scripts/make-icons.ts",
     "make-placeholders": "node scripts/make-placeholders.ts",
