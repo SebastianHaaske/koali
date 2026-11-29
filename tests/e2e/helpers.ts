@@ -12,9 +12,10 @@ export function activeScene(page: Page): Promise<string> {
  * Spieluhr läuft im Testbrowser langsamer als die echte Zeit. Deshalb wird in Abständen
  * weitergetippt, bis die Szene wechselt; zusätzliche Tipps während der Überblendung ignoriert der Hub.
  * Route-Sperren (fehlende Dateien) setzt der Test vor dem Aufruf.
+ * `extraQuery` hängt weitere Adressteile an (z. B. `&stufe=3`).
  */
-export async function enterTierwelt(page: Page): Promise<void> {
-  await page.goto('/?test=1');
+export async function enterTierwelt(page: Page, extraQuery = ''): Promise<void> {
+  await page.goto(`/?test=1${extraQuery}`);
   await expect.poll(() => activeScene(page)).toBe('start');
   await page.mouse.click(10, 10);
   await expect.poll(() => activeScene(page)).toBe('hub');

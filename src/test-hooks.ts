@@ -3,6 +3,7 @@ import type { AssetManifest } from './core/content';
 import { loadManifest } from './core/content-loader';
 import { tapSparkCount } from './core/feedback';
 import { findByNameDeep } from './core/find-object';
+import { pendingGameLoads } from './core/game-assets';
 
 /** Zähler für die Schlüssel der Test-Szenen aus loadInFreshScene. */
 let loadCounter = 0;
@@ -37,6 +38,12 @@ export interface KoaliHooks {
    * Damit prüfen die Tests, dass ein Objekt ganz im Bildschirm liegt, nicht nur seine Mitte.
    */
   boundsOf(name: string): ScreenRect | null;
+  /** Name der aktuellen Pose der Figur mit diesem Namen in der aktiven Szene; null, wenn es keine Figur ist. */
+  poseOf(name: string): string | null;
+  /** Daten, mit denen die Szene mit diesem Schlüssel zuletzt gestartet wurde (leeres Objekt ohne Daten), sonst null. */
+  sceneData(key: string): unknown;
+  /** Wie viele Ladeaufträge von loadGameContent gerade noch laufen (nach dem Verlassen der Szene muss es 0 sein). */
+  pendingLoads(): number;
   /** Wie viele Tipp-Funken seit dem Laden gezeigt wurden (jedes Antippen zeigt einen). */
   tapSparks(): number;
   /** Wie oft die Szene mit diesem Schlüssel seit dem Laden gestartet wurde. */
@@ -136,11 +143,22 @@ export function installTestHooks(game: Phaser.Game): void {
     return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
   };
 
+  const poseOf = (name: string): string | null => {
+    const active = game.scene.getScenes(true);
+    if (active.length === 0) return null;
+    const object = findByNameDeep(active[active.length - 1].children.list, name) as { pose?: unknown } | null;
+    return typeof object?.pose === 'string' ? object.pose : null;
+  };
+
   window.__koali = {
     activeScene,
     game,
     pointOf,
     boundsOf,
+    poseOf,
+    // settings.data hält, was scene.start(key, data) übergeben hat (Phaser setzt es beim Start).
+    sceneData: (key: string) => (game.scene.getScene(key)?.sys.settings.data ?? null),
+    pendingLoads: pendingGameLoads,
     tapSparks: tapSparkCount,
     sceneStarts: (key: string) => starts.get(key) ?? 0,
     freeze: () => {

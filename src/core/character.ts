@@ -242,6 +242,11 @@ export class Character extends Phaser.GameObjects.Container {
     return !this.reacting && !this.fading && this.currentPose === this.def.idlePose;
   }
 
+  /** Name der Pose, die gerade gezeigt wird (bei einer Überblendung schon die neue). Die E2E-Tests lesen sie. */
+  get pose(): string {
+    return this.currentPose;
+  }
+
   /** Ob die Figur diese Pose kennt. Szenen fragen damit, bevor sie z. B. winken lassen. */
   hasPose(pose: string): boolean {
     return pose in this.def.poses;
