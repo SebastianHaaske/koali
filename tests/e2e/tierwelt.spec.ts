@@ -47,13 +47,15 @@ const FORMATS = [
 /**
  * Hält den Puls des Sterns auf dem größten Faktor an, damit die Messung nicht vom Zeitpunkt
  * abhängt (der Stern ist dann so groß wie er je wird). Greift auf die private Szene zu: nur für Tests.
+ * Reihenfolge wichtig: Erst freeze() (das setzt alle Tweens, auch den Puls, auf ihren Anfang zurück),
+ * dann erst den größten Faktor setzen. Sonst stünde der Stern wieder auf der Grundgröße.
  */
 async function pinStarToLargest(page: Page): Promise<void> {
   await page.evaluate(() => {
+    window.__koali!.freeze();
     const scene = window.__koali!.game.scene.getScene('tierwelt-frei') as unknown as { pulse: { k: number }; applyStartSize(): void };
     scene.pulse.k = 1.08;
     scene.applyStartSize();
-    window.__koali!.freeze();
   });
 }
 

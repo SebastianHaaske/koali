@@ -27,7 +27,7 @@ export function hasRealImage(key: string, exists: (fileName: string) => boolean)
   return exists(`${key}.webp`);
 }
 
-export const EYE ='#4A4A55';
+export const EYE = '#4A4A55';
 export const NOSE = '#5A5560';
 export const CHEEK = '#F4B6A6';
 

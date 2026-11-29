@@ -176,6 +176,9 @@ export function installTestHooks(game: Phaser.Game): void {
     }
   }
 
+  /** Szenen, die `freeze()` schon auf den Anfang gesetzt hat (siehe dort). */
+  const frozenScenes = new WeakSet<Phaser.Scene>();
+
   /** Die oberste aktive Szene, sonst null. */
   const topScene = (): Phaser.Scene | null => {
     const active = game.scene.getScenes(true);
@@ -220,7 +223,14 @@ export function installTestHooks(game: Phaser.Game): void {
       // Alle angehaltenen Tweens auf ihren Anfang zurücksetzen: Sonst bliebe der Atem von Koali
       // je nach Zeitpunkt auf einer anderen Stufe stehen, und zwei Aufnahmen derselben Szene
       // unterschieden sich an den feinen Kanten der Figur. Mit Anfangswerten ist das Bild immer gleich.
-      for (const tween of scene.tweens.getTweens()) tween.seek(0);
+      // Nur beim ersten Aufruf je Szene: Ein Test, der nach dem Einfrieren Werte setzt (etwa die
+      // Pulsgröße des Sterns), würde sonst von einem zweiten freeze() wieder zurückgesetzt.
+      // Die Merkliste wird beim Beenden der Szene geleert, damit ein Neustart wieder einfriert.
+      if (!frozenScenes.has(scene)) {
+        frozenScenes.add(scene);
+        scene.events.once('shutdown',() => frozenScenes.delete(scene));
+        for (const tween of scene.tweens.getTweens()) tween.seek(0);
+      }
       scene.time.paused = true;
       // Partikel-Emitter (Typ 'ParticleEmitter') gibt es in M1 noch nicht; die Schleife hält künftige an.
       for (const child of scene.children.list) {
