@@ -6,34 +6,34 @@ Kurz durchgehen, Kästchen abhaken, Auffälliges daneben notieren. Zuerst auf de
 
 ## Installieren
 
-- [ ] Adresse in Safari öffnen, Startbild erscheint
-- [ ] Teilen, dann „Zum Home-Bildschirm“
-- [ ] App vom Home-Bildschirm starten (vollbildig, ohne Safari-Leiste)
+- [x ] Adresse in Safari öffnen, Startbild erscheint
+- [x ] Teilen, dann „Zum Home-Bildschirm“
+- [x ] App vom Home-Bildschirm starten (vollbildig, ohne Safari-Leiste)
 
 ## Ton
 
-- [ ] Koali antippen: ein kurzes Plopp ist zu hören. Sprache kommt erst in Meilenstein 2.
-- [ ] Nur iPhone: Stumm-Modus einschalten (Aktionstaste oder Kontrollzentrum). Ist das Plopp noch zu hören?
-- [ ] App verlassen (vom unteren Rand nach oben wischen), nach einer Minute wieder öffnen, Koali antippen: Ton noch da?
+- [ x] Koali antippen: ein kurzes Plopp ist zu hören. Sprache kommt erst in Meilenstein 2.
+- [x ] Nur iPhone: Stumm-Modus einschalten (Aktionstaste oder Kontrollzentrum). Ist das Plopp noch zu hören?
+- [ x] App verlassen (vom unteren Rand nach oben wischen), nach einer Minute wieder öffnen, Koali antippen: Ton noch da?
 
 ## Anzeige
 
-- [ ] Wiese mit Koali im Hochformat und im Querformat: alles sichtbar
-- [ ] Tierwelt im Hoch- und Querformat: alles sichtbar?
-- [ ] Beim Drehen ordnet sich alles neu, nichts liegt außerhalb oder unter der Kamera-Aussparung oben
-- [ ] Sind Koali, Tor und Tiere scharf (nicht verschwommen)?
-- [ ] Sieht man oben Uhr und Akku über dem Spiel? (notieren)
-- [ ] iPhone: Ist Koali groß genug zum Antippen?
+- [x ] Wiese mit Koali im Hochformat und im Querformat: alles sichtbar
+- [x ] Tierwelt im Hoch- und Querformat: alles sichtbar?
+- [ x] Beim Drehen ordnet sich alles neu, nichts liegt außerhalb oder unter der Kamera-Aussparung oben
+- [x ] Sind Koali, Tor und Tiere scharf (nicht verschwommen)?
+- [x ] Sieht man oben Uhr und Akku über dem Spiel? 
+- [x ] iPhone: Ist Koali groß genug zum Antippen?
 
 ## Bedienung
 
-- [ ] Tierwelt hinein und wieder zurück zur Wiese mit Koali
-- [ ] Mit mehreren Fingern wild tippen: nichts hängt, die Tierwelt öffnet sich nur beim zweiten Antippen des Tors
-- [ ] Wirkt es flüssig oder ruckelig? (notieren)
+- [x ] Tierwelt hinein und wieder zurück zur Wiese mit Koali
+- [x ] Mit mehreren Fingern wild tippen: nichts hängt, die Tierwelt öffnet sich nur beim zweiten Antippen des Tors
+- [x ] Wirkt es flüssig oder ruckelig? (flüssig)
 
 ## Offline
 
-- [ ] Flugmodus an und WLAN aus. App ganz schließen (im App-Umschalter nach oben wegwischen) und neu öffnen. Sie läuft
+- [ x] Flugmodus an und WLAN aus. App ganz schließen (im App-Umschalter nach oben wegwischen) und neu öffnen. Sie läuft
 
 ## Erst nach der nächsten Version prüfbar
 
@@ -41,3 +41,6 @@ Kurz durchgehen, Kästchen abhaken, Auffälliges daneben notieren. Zuerst auf de
 - [ ] Mitten im Spiel darf nie neu geladen werden
 
 Notizen:
+- spiel läuft flüssig
+- tiere sind scharf
+- Ja, ie Elemente Akku und Uhr sieht man
