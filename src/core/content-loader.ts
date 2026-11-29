@@ -41,12 +41,20 @@ export function loadManifest(scene: Phaser.Scene, m: AssetManifest): Promise<voi
     if (path.toLowerCase().endsWith('.svg')) loader.svg(key, path);
     else loader.image(key, path);
   }
-  // Töne bekommen ein Zeitlimit (nur für diese Datei, über die XHR-Einstellungen). Warum: Fehlende
-  // Sprachdateien lösen bei jedem Start Anfragen aus; hängt eine davon, soll sie nach kurzer Zeit
-  // als gescheitert gelten (FILE_LOAD_ERROR), statt die Ladeanzeige ewig aufzuhalten.
+  // Töne bekommen ein Zeitlimit (nur für diese Datei, über die XHR-Einstellungen) und keine
+  // Wiederholung. Warum: Fehlende Sprachdateien lösen bei jedem Start Anfragen aus; hängt eine davon,
+  // soll sie nach VOICE_LOAD_TIMEOUT_MS als gescheitert gelten (FILE_LOAD_ERROR), statt die
+  // Ladeanzeige aufzuhalten. Phaser würde sonst zweimal neu versuchen (loader.maxRetries = 2), das
+  // wären bis zu dreimal so lange. Eine Datei liest maxRetries beim Anlegen, deshalb wird der Wert
+  // nur um das Anlegen der Töne herum auf 0 gesetzt; Bilder behalten ihre Wiederholungen.
+  // Nicht abgedeckt: der HTML5-Audio-Ersatzweg (bekommt keine XHR-Einstellungen) und ein hängendes
+  // decodeAudioData.
   // Der Cast ist nötig, weil Phasers Typ alle Felder verlangt; MergeXHRSettings übernimmt nur die gesetzten.
   const audioXhr = { timeout: VOICE_LOAD_TIMEOUT_MS } as Phaser.Types.Loader.XHRSettingsObject;
+  const retries = loader.maxRetries;
+  loader.maxRetries = 0;
   for (const [key, path] of Object.entries(m.audio)) loader.audio(key, path, undefined, audioXhr);
+  loader.maxRetries = retries;
 
   return new Promise<void>((resolve) => {
     // Einzelne Dateien dürfen scheitern: merken, in der Konsole melden, weiterladen.

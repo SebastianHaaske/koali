@@ -108,6 +108,15 @@ export function textHash(text: string, s: StimmeConfig): string {
   return createHash('sha256').update(JSON.stringify([text, s.voiceId, s.modelId, s.settings])).digest('hex').slice(0, 16);
 }
 
+/**
+ * Schlüssel, deren Fassungen nicht zum aktuellen Text passen: Der Hash im Index fehlt oder weicht ab
+ * (Text oder Stimme geändert, oder generate wurde abgebrochen). `select` übernimmt diese nicht.
+ * voice/futter.* zählt nicht (wird nie erzeugt, Ruling I4b).
+ */
+export function staleKeys(texte: Record<string, string>, index: Record<string, string>, s: StimmeConfig): string[] {
+  return requiredVoiceKeys(Object.keys(texte)).filter((k) => index[k] !== textHash(texte[k]!, s));
+}
+
 export interface GenerationPlan {
   /** Neu oder geändert: werden erzeugt. */
   todo: { key: string; text: string; hash: string }[];

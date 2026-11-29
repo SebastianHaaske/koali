@@ -4,6 +4,7 @@ import {
   chooseTake,
   planGeneration,
   readApiKey,
+  staleKeys,
   takePath,
   textHash,
   validateStimme,
@@ -76,6 +77,22 @@ describe('planGeneration', () => {
     expect(ok.overLimit).toBe(false);
     const zuViel = planGeneration({ 'voice/lob.1': 'x'.repeat(8334) }, {}, stimme); // 25.002
     expect(zuViel.overLimit).toBe(true);
+  });
+});
+
+describe('staleKeys (select prüft den Hash-Index)', () => {
+  const texte = { 'voice/tier.kuh': 'Die Kuh!', 'voice/futter.gras': 'Das Gras!', 'voice/lob.1': 'Prima!' };
+  test('passende Hashes: nichts veraltet, voice/futter.* zählt nicht', () => {
+    const idx = { 'voice/tier.kuh': textHash('Die Kuh!', stimme), 'voice/lob.1': textHash('Prima!', stimme) };
+    expect(staleKeys(texte, idx, stimme)).toEqual([]);
+  });
+  test('geänderter Text oder fehlender Eintrag (abgebrochenes generate) ist veraltet', () => {
+    const idx = { 'voice/tier.kuh': textHash('Die alte Kuh!', stimme) };
+    expect(staleKeys(texte, idx, stimme)).toEqual(['voice/tier.kuh', 'voice/lob.1']);
+  });
+  test('geänderte Stimme macht alles veraltet', () => {
+    const idx = { 'voice/tier.kuh': textHash('Die Kuh!', stimme), 'voice/lob.1': textHash('Prima!', stimme) };
+    expect(staleKeys(texte, idx, { ...stimme, voiceId: 'andere' })).toHaveLength(2);
   });
 });
 

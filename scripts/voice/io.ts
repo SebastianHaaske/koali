@@ -35,6 +35,7 @@ export function loadStimme(): StimmeConfig {
  */
 export async function confirmModel(client: Client, modelId: string): Promise<void> {
   const models = await client.listModels();
+  if (!Array.isArray(models)) throw new Error('ElevenLabs lieferte keine Modellliste (unerwartete Antwort von GET /v1/models).');
   if (!models.some((m) => m.model_id === modelId)) {
     const ids = models.map((m) => m.model_id).join(', ');
     throw new Error(`Modell "${modelId}" kennt ElevenLabs nicht. Vorhandene Modelle: ${ids}. Bitte modelId in stimme.json anpassen.`);

@@ -3,8 +3,8 @@
 // Wozu: Aus den Texten werden Sprachdateien. Nur neue oder geänderte Texte werden erzeugt (Hash je
 // Text in art/voice-takes/index.json; Stimme, Modell und Einstellungen gehören zum Hash).
 // voice/futter.* wird übersprungen (Ruling I4b, die Texte werden noch von keinem Spiel gesprochen).
-// Aufruf:  npm run voice:generate               (echter Lauf)
-//          npm run voice:generate -- --trocken  (nur anzeigen, was es kosten würde; kein Schlüssel nötig)
+// Aufruf:  npm run voice:generate               (nur rechnen: zeigt die Kosten, ruft nichts ab, kein Schlüssel nötig)
+//          npm run voice:generate -- --los      (echter Lauf, kostet Credits; die zwei Striche vor --los sind nötig)
 // Ablage:  art/voice-takes/<schluessel>/take-1.mp3 bis take-3.mp3 (nicht im Git)
 // Voraussetzung: gewählte Stimme in stimme.json und ELEVENLABS_API_KEY.
 // Kosten: 1 Credit je Zeichen und Fassung, also Zeichen mal 3. Die Zahl wird vor dem Lauf
@@ -18,7 +18,10 @@ import { confirmModel, fail, indexFile, loadStimme, readJson, root, texteFile } 
 import { CREDIT_LIMIT, TAKES, planGeneration, readApiKey, requireChosenVoice, takePath } from './logic.ts';
 
 try {
-  const { values } = parseArgs({ options: { trocken: { type: 'boolean' } } });
+  // Sicherheitsnetz: Ohne ausdrückliches --los wird nur gerechnet. Der Grund: `npm run voice:generate
+  // --trocken` (ohne die zwei Striche) verschluckt npm den Schalter und der Lauf würde Credits kosten.
+  const { values } = parseArgs({ options: { trocken: { type: 'boolean' }, los: { type: 'boolean' } } });
+  const trocken = !values.los || Boolean(values.trocken);
   const stimme = loadStimme();
   const texte = readJson<Record<string, string>>(texteFile);
   const index = readJson<Record<string, string>>(indexFile, {});
@@ -29,8 +32,9 @@ try {
   console.log(`Zeichen (= Credits) für ${TAKES} Fassungen je Text: ${plan.chars}`);
   if (plan.overLimit) throw new Error(`Das sind mehr als ${CREDIT_LIMIT} Credits. Abbruch, es wurde nichts abgerufen.`);
 
-  if (values.trocken || plan.todo.length === 0) {
-    console.log(JSON.stringify({ status: 'ok', trocken: Boolean(values.trocken), todo: plan.todo.length, chars: plan.chars }));
+  if (trocken || plan.todo.length === 0) {
+    console.log(JSON.stringify({ status: 'ok', trocken, todo: plan.todo.length, chars: plan.chars }));
+    if (trocken && plan.todo.length > 0) console.log('Nur gerechnet, nichts abgerufen. Echter Lauf: npm run voice:generate -- --los');
   } else {
     requireChosenVoice(stimme);
     const client = createClient({ apiKey: readApiKey(process.env) });

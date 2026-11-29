@@ -61,7 +61,7 @@ export default defineConfig({
     },
     {
       name: 'chromium-offline',
-      testMatch: /offline\.spec\.ts/,
+      testMatch: /(offline|laden)\.spec\.ts/, // laden.spec.ts überspringt sich in den anderen Projekten selbst
       use: { ...devices['Desktop Chrome'], viewport: { width: 1180, height: 820 } },
     },
   ],

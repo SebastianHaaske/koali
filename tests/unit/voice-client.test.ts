@@ -68,6 +68,12 @@ describe('createClient (gemocktes fetch, kein Netz)', () => {
     expect(err.message).not.toContain(KEY);
   });
 
+  test('eine leere 200-Antwort gilt nicht als fertige MP3', async () => {
+    const fetchMock = vi.fn(async () => antwort(200, new Uint8Array([]), true));
+    const c = createClient({ apiKey: KEY, fetchImpl: fetchMock as unknown as typeof fetch });
+    await expect(c.textToSpeech('v1', 'Hallo', 'eleven_v4', { stability: 0.4, similarity_boost: 0.75, style: 0.3, speed: 0.95 })).rejects.toThrow(/leere Antwort/);
+  });
+
   test('ohne Schlüssel kann kein Client entstehen', () => {
     expect(() => createClient({ apiKey: '' })).toThrow(/ELEVENLABS_API_KEY/);
   });

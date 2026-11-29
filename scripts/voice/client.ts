@@ -93,7 +93,10 @@ export function createClient(opts: { apiKey: string; fetchImpl?: typeof fetch })
         method: 'POST',
         body: JSON.stringify({ text, model_id: modelId, voice_settings: settings }),
       });
-      return new Uint8Array(await res.arrayBuffer());
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      // Eine leere 200-Antwort ist keine Sprachdatei und darf nicht als fertig gelten.
+      if (bytes.byteLength === 0) throw new Error('ElevenLabs lieferte eine leere Antwort (0 Bytes) statt einer MP3.');
+      return bytes;
     },
   };
 }

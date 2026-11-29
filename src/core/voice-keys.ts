@@ -55,7 +55,7 @@ export function missingSoundKeys(animals: { sound: string }[], manifestAudioKeys
 
 /**
  * Wie lange eine Sprachdatei höchstens laden darf (Millisekunden). Danach gilt sie als gescheitert
- * und bleibt stumm. Warum: Fehlt eine Datei oder hängt das Netz, soll die Ladeanzeige und das Spiel
+ * und bleibt stumm (ohne Wiederholung, siehe loadManifest). Warum: Fehlt eine Datei oder hängt das Netz, soll die Ladeanzeige und das Spiel
  * nie auf einen Ton warten.
  */
 export const VOICE_LOAD_TIMEOUT_MS = 8000;
