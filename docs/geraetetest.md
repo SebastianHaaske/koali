@@ -37,8 +37,8 @@ Kurz durchgehen, Kästchen abhaken, Auffälliges daneben notieren. Zuerst auf de
 
 ## Erst nach der nächsten Version prüfbar
 
-- [ ] App zweimal ganz schließen und öffnen: Der erste Start lädt die neue Version, der zweite zeigt sie
-- [ ] Mitten im Spiel darf nie neu geladen werden
+- [x ] App zweimal ganz schließen und öffnen: Der erste Start lädt die neue Version, der zweite zeigt sie
+- [x ] Mitten im Spiel darf nie neu geladen werden
 
 Notizen:
 - spiel läuft flüssig
@@ -49,17 +49,17 @@ Notizen:
 
 Vorab: Sprache fehlt noch, es ist nur das Plopp zu hören. Die Stufe 2 (Geräusch-Rätsel) ist bis zur Lieferung der Tierlaute ein Ratespiel. Stufen wählt man über die Adresse, zum Beispiel `https://sebastianhaaske.github.io/koali/?stufe=3` für Stufe 3 (`?stufe=1` bis `?stufe=5`). Ohne Angabe gilt Stufe 1. Die Stufenwahl über `?stufe=N` geht nur in Safari (Adresszeile). Die App vom Home-Bildschirm startet immer mit Stufe 1. Die Aufgaben beginnen im freien Spielen über den Stern unten rechts.
 
-- [ ] Freies Spiel: alle acht Tiere (Kuh, Schwein, Schaf, Pferd, Huhn, Ente, Hund, Katze) sind zu sehen und reagieren aufs Antippen
-- [ ] Stufe 1 (`?stufe=1`): „Finde“ ein Tier antippen, richtig und falsch ausprobieren
-- [ ] Stufe 2 (`?stufe=2`): Geräusch-Rätsel, Tiere antippen (ohne Tierlaute nur raten)
-- [ ] Stufe 3 (`?stufe=3`): Tier zum Futter oder zur Mama ziehen
-- [ ] Stufe 4 (`?stufe=4`): Schatten dem richtigen Tier zuordnen
-- [ ] Stufe 5 (`?stufe=5`): Tiere sortieren
-- [ ] Ziehen mit dem Finger: Tier folgt dem Finger, bei falschem Ziel oder Loslassen daneben gleitet es zurück
-- [ ] Hinweis nach Warten: etwa sechs Sekunden nichts tun, das Richtige leuchtet oder wackelt
-- [ ] Falsche Antwort: freundliches Wackeln, nach dem zweiten Fehlversuch leuchtet die richtige Antwort
-- [ ] Fest am Ende der Runde: Sterne, danach „nochmal“ oder zurück zur Wiese
-- [ ] Drehen mitten in der Aufgabe: alles ordnet sich neu, nichts bleibt hängen
-- [ ] Statusleiste: Das Spielbild läuft hinter Uhr und Akku weiter (Home-Bildschirm-App neu vom Home-Bildschirm starten, falls die alte Version noch zwischengespeichert ist)
+- [x ] Freies Spiel: alle acht Tiere (Kuh, Schwein, Schaf, Pferd, Huhn, Ente, Hund, Katze) sind zu sehen und reagieren aufs Antippen
+- [x ] Stufe 1 (`?stufe=1`): „Finde“ ein Tier antippen, richtig und falsch ausprobieren
+- [x] Stufe 2 (`?stufe=2`): Geräusch-Rätsel, Tiere antippen (ohne Tierlaute nur raten)
+- [x ] Stufe 3 (`?stufe=3`): Tier zum Futter oder zur Mama ziehen
+- [x ] Stufe 4 (`?stufe=4`): Schatten dem richtigen Tier zuordnen
+- [x ] Stufe 5 (`?stufe=5`): Tiere sortieren
+- [ x] Ziehen mit dem Finger: Tier folgt dem Finger, bei falschem Ziel oder Loslassen daneben gleitet es zurück
+- [x ] Hinweis nach Warten: etwa sechs Sekunden nichts tun, das Richtige leuchtet oder wackelt
+- [ x] Falsche Antwort: freundliches Wackeln, nach dem zweiten Fehlversuch leuchtet die richtige Antwort
+- [x ] Fest am Ende der Runde: Sterne, danach „nochmal“ oder zurück zur Wiese
+- [x ] Drehen mitten in der Aufgabe: alles ordnet sich neu, nichts bleibt hängen
+- [ x] Statusleiste: Das Spielbild läuft hinter Uhr und Akku weiter (Home-Bildschirm-App neu vom Home-Bildschirm starten, falls die alte Version noch zwischengespeichert ist)
 
 Notizen:
