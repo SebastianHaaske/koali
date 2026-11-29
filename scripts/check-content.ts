@@ -11,7 +11,8 @@
 // Aufgabenschlüssel in texte.json, die Landschaftsdateien content/scenes/*/ambience.json, die Zahl der Lob- und Ermutigungstexte gegen spiel.json und
 // die Sprachdateien zu den Texten.
 // Fehlende Sprachdateien sind eine Warnung (eine Zeile auf stderr mit der Anzahl), mit
-// `--streng` ein Fehler.
+// `--streng` ein Fehler (ausgenommen voice/futter.*, Ruling I4b); ebenso jeder Tierlaut tier/<id>
+// aus animals.json, der in keinem Audio-Manifest steht.
 // Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N}, Exit 0; bei Fehlern die
 // vollständige Liste und Exit 1. Läuft mit Node direkt (Typ-Entfernung), kein Build nötig.
 
@@ -23,7 +24,7 @@ import { characterImageKeys, findKeyCollisions, missingFiles, validateCharacter,
 import type { AssetManifest } from '../src/core/content.ts';
 import { validateGameConfig } from '../src/core/content.ts';
 import type { GameConfig } from '../src/core/content.ts';
-import { isVoiceKey, voicePath } from '../src/core/voice-keys.ts';
+import { isVoiceKey, missingSoundKeys, requiredVoiceKeys, voicePath } from '../src/core/voice-keys.ts';
 import { checkAnimalCount, validateAnimals } from '../src/games/tierwelt/animals.ts';
 import { feedbackProblems, promptKeysFor } from '../src/games/tierwelt/levels.ts';
 
@@ -157,6 +158,14 @@ if (existsSync(animalsFile)) {
       for (const k of promptKeysFor(catalog)) {
         if (!have.has(k)) problems.push(`${texteFile}: Sprachschlüssel ${k} fehlt (wird von den Aufgaben gebraucht)`);
       }
+      // Nur mit --streng: Jeder Tierlaut (tier/<id>) muss in einem Audio-Manifest stehen, sonst bleibt
+      // die Geräusch-Aufgabe stumm. Ohne den Schalter fehlen die Tierlaute noch und das ist erlaubt.
+      if (process.argv.includes('--streng')) {
+        const audioKeys = new Set(allManifests.flatMap((m) => Object.keys(m.manifest.audio)));
+        for (const s of missingSoundKeys(catalog.animals, audioKeys)) {
+          problems.push(`${animalsFile}: Tierlaut "${s}" steht in keinem Audio-Manifest`);
+        }
+      }
       // Lob und Ermutigung stehen in texte.json; ihre Zahl muss zu spiel.json passen (beide Richtungen).
       if (gameConfig) for (const p of feedbackProblems(voiceKeys, gameConfig)) problems.push(`${texteFile}: ${p}`);
     } catch (e) {
@@ -188,7 +197,10 @@ if (existsSync(scenesDir)) {
 
 // 7. Sprachdateien: In Teil A fehlen sie noch, das ist nur eine Warnung (eine Zeile mit der
 // Anzahl). Mit --streng (ab dem Sprachschub) ist jede fehlende Datei ein Fehler.
-const missingVoice = voiceKeys.map((k) => voicePath(k)).filter((p) => !existsSync(join(contentDir, p)));
+// voice/futter.* ist ausgenommen (Ruling I4b): Diese Dateien werden nicht erzeugt, bis ein Spiel sie spricht.
+const missingVoice = requiredVoiceKeys(voiceKeys)
+  .map((k) => voicePath(k))
+  .filter((p) => !existsSync(join(contentDir, p)));
 if (missingVoice.length > 0) {
   if (process.argv.includes('--streng')) {
     for (const p of missingVoice) problems.push(`Sprachdatei fehlt: ${p}`);

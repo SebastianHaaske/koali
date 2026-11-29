@@ -33,6 +33,34 @@ export function voicePath(key: string): string {
 export const GLOBAL_VOICE_PREFIXES = ['voice/start.', 'voice/hub.', 'voice/lob.', 'voice/ermutigung.', 'voice/hinweis.', 'voice/fest.'];
 
 /**
+ * Bereiche, zu denen bewusst keine Sprachdatei erzeugt wird (Ruling I4b: Futternamen würden beim
+ * Antippen eines Futterbilds die Antwort vorsagen). Die Texte bleiben im Katalog, bis ein Spiel
+ * sie spricht. Gilt für `check-content --streng` und für `npm run voice:generate`.
+ */
+export const VOICE_NOT_GENERATED_PREFIXES = ['voice/futter.'];
+
+/** Die Schlüssel, zu denen eine Sprachdatei existieren muss (alle außer den bewusst ausgenommenen). */
+export function requiredVoiceKeys(keys: string[]): string[] {
+  return keys.filter((k) => !VOICE_NOT_GENERATED_PREFIXES.some((p) => k.startsWith(p)));
+}
+
+/**
+ * Tierlaute (`tier/<id>`), die in keinem Audio-Manifest stehen. Gibt die fehlenden Tonschlüssel zurück.
+ * Warum: Ein Tier verweist in animals.json auf seinen Laut; fehlt er im Manifest, bleibt die
+ * Geräusch-Aufgabe stumm. Wird nur von `check-content --streng` geprüft.
+ */
+export function missingSoundKeys(animals: { sound: string }[], manifestAudioKeys: Set<string>): string[] {
+  return animals.map((a) => a.sound).filter((s) => !manifestAudioKeys.has(s));
+}
+
+/**
+ * Wie lange eine Sprachdatei höchstens laden darf (Millisekunden). Danach gilt sie als gescheitert
+ * und bleibt stumm. Warum: Fehlt eine Datei oder hängt das Netz, soll die Ladeanzeige und das Spiel
+ * nie auf einen Ton warten.
+ */
+export const VOICE_LOAD_TIMEOUT_MS = 8000;
+
+/**
  * Audio-Manifest für eine Liste von Sprachschlüsseln (Schlüssel auf Pfad relativ zu `content/`).
  * Warum: Welche Ansagen es gibt, steht im Textkatalog; die Dateien kommen erst später dazu und
  * werden dann ohne Codeänderung geladen. Fehlende Dateien bleiben still (siehe loadManifest).

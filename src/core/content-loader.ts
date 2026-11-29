@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { AssetManifest } from './content';
+import { VOICE_LOAD_TIMEOUT_MS } from './voice-keys';
 
 /** Pastelltöne für Ersatzkreise fehlender Bilder (weich, nie Rot). */
 const FALLBACK_COLORS = [0x9ed9c0, 0xf4b6a6, 0xf3e6d3, 0xc9d9f2, 0xfff3c4];
@@ -40,7 +41,12 @@ export function loadManifest(scene: Phaser.Scene, m: AssetManifest): Promise<voi
     if (path.toLowerCase().endsWith('.svg')) loader.svg(key, path);
     else loader.image(key, path);
   }
-  for (const [key, path] of Object.entries(m.audio)) loader.audio(key, path);
+  // Töne bekommen ein Zeitlimit (nur für diese Datei, über die XHR-Einstellungen). Warum: Fehlende
+  // Sprachdateien lösen bei jedem Start Anfragen aus; hängt eine davon, soll sie nach kurzer Zeit
+  // als gescheitert gelten (FILE_LOAD_ERROR), statt die Ladeanzeige ewig aufzuhalten.
+  // Der Cast ist nötig, weil Phasers Typ alle Felder verlangt; MergeXHRSettings übernimmt nur die gesetzten.
+  const audioXhr = { timeout: VOICE_LOAD_TIMEOUT_MS } as Phaser.Types.Loader.XHRSettingsObject;
+  for (const [key, path] of Object.entries(m.audio)) loader.audio(key, path, undefined, audioXhr);
 
   return new Promise<void>((resolve) => {
     // Einzelne Dateien dürfen scheitern: merken, in der Konsole melden, weiterladen.
