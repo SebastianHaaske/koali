@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="768" height="1024" viewBox="0 0 768 1024">
   <!-- Platzhalter: Koali, Pose nachdenken. Weiche Formen, keine Konturen. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="384" cy="990" rx="210" ry="24" fill="#000000" opacity="0.08"/>
   <ellipse cx="290" cy="945" rx="80" ry="48" fill="#9A9AA0"/>
   <ellipse cx="478" cy="945" rx="80" ry="48" fill="#9A9AA0"/>

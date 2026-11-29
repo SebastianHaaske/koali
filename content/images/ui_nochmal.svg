@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!-- Platzhalter: Kreispfeil für nochmal, weich. -->
+  <!-- generiert: make-placeholders -->
   <circle cx="128" cy="128" r="118" fill="#9ED9C0"/>
   <path d="M128 56 A72 72 0 1 1 62 100" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
   <path d="M40 70 L82 62 L74 112 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>

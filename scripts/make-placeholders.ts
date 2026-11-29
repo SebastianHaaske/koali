@@ -6,204 +6,24 @@
 // Konturen, ein Körper mit Kopf, Ohren und Schatten) und werden später durch die echten
 // Grafiken unter demselben Dateinamen ersetzt.
 //
-// Aufruf: `npm run make-placeholders` schreibt nur Dateien, die noch NICHT existieren. So kann
-// das Skript nie fertige Grafik überschreiben (auch nicht die handgemachten Platzhalter
-// kuh_stehen, schaf_stehen, huhn_stehen). Mit `--force` werden alle Platzhalter neu geschrieben.
+// Schutz vor Überschreiben: Jedes erzeugte SVG trägt den Kommentar `generiert: make-placeholders`.
+// Ohne `--force` schreibt das Skript nur Dateien, die noch NICHT existieren. Mit `--force`
+// überschreibt es zusätzlich Dateien, die dieses Kennzeichen tragen (also eigene frühere
+// Ausgaben). Dateien ohne Kennzeichen, etwa die handgemachten kuh_stehen, schaf_stehen und
+// huhn_stehen oder später echte Grafik, werden nie angefasst, auch nicht mit `--force`.
+// Soll ein Platzhalter doch ersetzt werden, die Datei vorher löschen.
 // Das Ergebnis ist deterministisch: zwei Läufe liefern byte-gleiche Dateien.
-// Ausgabe: eine JSON-Zeile {"status":"ok","written":N,"skipped":M}, Exit 0.
+// Ausgabe: eine JSON-Zeile {"status":"ok","written":N,"skipped":M}, Exit 0. `skipped` zählt
+// alle nicht geschriebenen Dateien (vorhanden ohne `--force`, oder ohne Kennzeichen).
 
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ADULTS, BABIES, POSES, animalSvg } from './lib/placeholder-animals.ts';
+import { CHEEK, EYE, NOSE, circ, ell, mayOverwrite, svg } from './lib/placeholder-svg.ts';
 
 const imagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'content', 'images');
 const force = process.argv.includes('--force');
-
-// ---------------------------------------------------------------- Bausteine
-
-/** Eine Ellipse als SVG-Zeile; `extra` für Zusatzattribute (z. B. transform). */
-function ell(cx: number, cy: number, rx: number, ry: number, fill: string, extra = ''): string {
-  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"${extra ? ' ' + extra : ''}/>`;
-}
-
-/** Ein Kreis als SVG-Zeile. */
-function circ(cx: number, cy: number, r: number, fill: string, extra = ''): string {
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"${extra ? ' ' + extra : ''}/>`;
-}
-
-/** Ein gerundetes Rechteck (für Beine). */
-function leg(x: number, y: number, w: number, h: number, fill: string): string {
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="${fill}"/>`;
-}
-
-/** Verpackt Zeilen in ein SVG-Dokument mit Kommentar; der Kommentar darf keine zwei Bindestriche am Stück enthalten. */
-function svg(w: number, h: number, comment: string, lines: string[]): string {
-  const body = lines.map((l) => `  ${l}`).join('\n');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n  <!-- ${comment} -->\n${body}\n</svg>\n`;
-}
-
-// ---------------------------------------------------------------- Tiere
-
-type EarType = 'round' | 'floppy' | 'pointy' | 'long' | 'none';
-type Extra = 'beak-duck' | 'beak-hen' | 'snout-pig' | 'muzzle' | 'mane' | null;
-
-interface Species {
-  body: string; // Körperfarbe
-  belly: string; // hellerer Bauch
-  ear: string; // Ohrfarbe
-  earType: EarType;
-  extra: Extra;
-  legs: string;
-  bird: boolean; // zwei dünne Beine statt vier kräftiger
-}
-
-/** Farb- und Formtabelle der acht Tiere und ihrer Kinder. Hier ändern, dann `--force` laufen lassen. */
-const SPECIES: Record<string, Species> = {
-  kuh: { body: '#FFFFFF', belly: '#F7F1EA', ear: '#F3E6D3', earType: 'floppy', extra: 'muzzle', legs: '#F7F1EA', bird: false },
-  schwein: { body: '#F8C9C9', belly: '#FADADA', ear: '#F2B3B3', earType: 'pointy', extra: 'snout-pig', legs: '#F2B3B3', bird: false },
-  schaf: { body: '#FFFDF7', belly: '#F3E6D3', ear: '#E8DCCB', earType: 'floppy', extra: 'muzzle', legs: '#E8DCCB', bird: false },
-  pferd: { body: '#C9A27A', belly: '#D9B98F', ear: '#B58C63', earType: 'long', extra: 'mane', legs: '#B58C63', bird: false },
-  huhn: { body: '#FFF8EC', belly: '#F3E6D3', ear: '#F3E6D3', earType: 'none', extra: 'beak-hen', legs: '#F2B880', bird: true },
-  ente: { body: '#FFFFFF', belly: '#FFF4C2', ear: '#FFF4C2', earType: 'none', extra: 'beak-duck', legs: '#F2B880', bird: true },
-  hund: { body: '#D8B58A', belly: '#EBD3B0', ear: '#B58C63', earType: 'floppy', extra: 'muzzle', legs: '#C9A27A', bird: false },
-  katze: { body: '#F0B27A', belly: '#F8D5B5', ear: '#E39A5E', earType: 'pointy', extra: 'muzzle', legs: '#E39A5E', bird: false },
-  kalb: { body: '#F5EBDD', belly: '#FFFFFF', ear: '#E8D5BC', earType: 'floppy', extra: 'muzzle', legs: '#E8D5BC', bird: false },
-  ferkel: { body: '#FAD3D3', belly: '#FCE4E4', ear: '#F2B3B3', earType: 'pointy', extra: 'snout-pig', legs: '#F2B3B3', bird: false },
-  lamm: { body: '#FFFDF7', belly: '#F3E6D3', ear: '#E8DCCB', earType: 'floppy', extra: 'muzzle', legs: '#E8DCCB', bird: false },
-  fohlen: { body: '#D9B58C', belly: '#E8CBA8', ear: '#C49A70', earType: 'long', extra: 'mane', legs: '#C49A70', bird: false },
-  kueken: { body: '#FFE58A', belly: '#FFF1B8', ear: '#FFE58A', earType: 'none', extra: 'beak-hen', legs: '#F2B880', bird: true },
-  entlein: { body: '#FFEFA0', belly: '#FFF8CC', ear: '#FFEFA0', earType: 'none', extra: 'beak-duck', legs: '#F2B880', bird: true },
-  welpe: { body: '#E3C6A0', belly: '#F2E0C4', ear: '#C49A70', earType: 'floppy', extra: 'muzzle', legs: '#D2B087', bird: false },
-  kaetzchen: { body: '#F5C093', belly: '#FADFC6', ear: '#E8A877', earType: 'pointy', extra: 'muzzle', legs: '#E8A877', bird: false },
-};
-
-const ADULTS = ['kuh', 'schwein', 'schaf', 'pferd', 'huhn', 'ente', 'hund', 'katze'];
-const BABIES = ['kalb', 'ferkel', 'lamm', 'fohlen', 'kueken', 'entlein', 'welpe', 'kaetzchen'];
-const POSES = ['stehen', 'freut-sich', 'laut'] as const;
-type Pose = (typeof POSES)[number];
-
-const EYE = '#4A4A55';
-const NOSE = '#5A5560';
-const CHEEK = '#F4B6A6';
-
-/**
- * Zeichnet ein Tier von vorn auf 640×800. Kinder sind runder: kleinerer Körper, größerer Kopf.
- * `pose` ändert nur Augen, Mund und Haltung: freut-sich hüpft (Augen als Bögen, breites Lächeln),
- * laut öffnet den Mund und hebt den Kopf leicht, dazu kleine Schallbögen neben dem Kopf.
- */
-function animalSvg(id: string, pose: Pose, baby: boolean): string {
-  const s = SPECIES[id]!;
-  // Maße: Körper (b*) und Kopf (h*); Kinder haben kleineren Körper und größeren Kopf.
-  const b = baby ? { cy: 610, rx: 150, ry: 125 } : { cy: 520, rx: 220, ry: 200 };
-  const h = baby ? { cy: 360, rx: 175, ry: 155 } : { cy: 270, rx: 150, ry: 135 };
-  const eyeR = baby ? 20 : 15;
-  const legTop = b.cy + b.ry - 70;
-  const legH = 770 - legTop;
-  const hop = pose === 'freut-sich' ? -18 : 0; // Hüpfer nach oben, der Schatten bleibt stehen
-  const L: string[] = [];
-
-  L.push(ell(320, 770, baby ? 140 : 190 - (pose === 'freut-sich' ? 20 : 0), 20, '#000000', 'opacity="0.08"'));
-  L.push(`<g transform="translate(0 ${hop})">`);
-
-  // Beine
-  if (s.bird) {
-    const y = legTop + 40;
-    L.push(leg(250, y, 26, 770 - y, s.legs), leg(364, y, 26, 770 - y, s.legs));
-    L.push(ell(256, 766, 40, 14, s.legs), ell(384, 766, 40, 14, s.legs));
-  } else {
-    const w = baby ? 80 : 90;
-    L.push(leg(320 - w - 40, legTop, w, legH, s.legs), leg(320 + 40, legTop, w, legH, s.legs));
-  }
-
-  // Körper, Bauch
-  L.push(ell(320, b.cy, b.rx, b.ry, s.body));
-  L.push(ell(320, b.cy + 40, b.rx * 0.62, b.ry * 0.62, s.belly));
-
-  // Pferdemähne hinter dem Kopf
-  if (s.extra === 'mane') L.push(ell(320, h.cy - 20, h.rx * 0.55, h.ry * 1.1, s.ear));
-
-  // Kopf, Ohren (Ohren vor dem Kopf gezeichnet, damit sie dahinter ansetzen)
-  const ex = h.rx * 0.86;
-  const ey = h.cy - h.ry * 0.7;
-  const ears: string[] = [];
-  if (s.earType === 'round') {
-    ears.push(circ(320 - ex, ey, 55, s.ear), circ(320 + ex, ey, 55, s.ear));
-  } else if (s.earType === 'floppy') {
-    ears.push(ell(320 - h.rx, h.cy - 10, 46, 92, s.ear, `transform="rotate(18 ${320 - h.rx} ${h.cy - 10})"`));
-    ears.push(ell(320 + h.rx, h.cy - 10, 46, 92, s.ear, `transform="rotate(-18 ${320 + h.rx} ${h.cy - 10})"`));
-  } else if (s.earType === 'pointy') {
-    const ty = h.cy - h.ry * 0.95;
-    ears.push(`<path d="M${320 - ex - 40} ${ey + 40} L${320 - ex + 5} ${ty - 70} L${320 - 30} ${ty + 20} Z" fill="${s.ear}" stroke="${s.ear}" stroke-width="24" stroke-linejoin="round"/>`);
-    ears.push(`<path d="M${320 + ex + 40} ${ey + 40} L${320 + ex - 5} ${ty - 70} L${320 + 30} ${ty + 20} Z" fill="${s.ear}" stroke="${s.ear}" stroke-width="24" stroke-linejoin="round"/>`);
-  } else if (s.earType === 'long') {
-    ears.push(ell(320 - ex * 0.7, ey - 40, 40, 90, s.ear, `transform="rotate(-10 ${320 - ex * 0.7} ${ey - 40})"`));
-    ears.push(ell(320 + ex * 0.7, ey - 40, 40, 90, s.ear, `transform="rotate(10 ${320 + ex * 0.7} ${ey - 40})"`));
-  }
-
-  // Der Kopf als Gruppe: bei „laut“ leicht nach hinten gekippt
-  L.push(`<g${pose === 'laut' ? ` transform="rotate(-5 320 ${h.cy + h.ry})"` : ''}>`);
-  L.push(...ears);
-  if (s.extra === 'beak-hen') L.push(circ(280, h.cy - h.ry + 10, 30, '#F4B6A6'), circ(320, h.cy - h.ry - 8, 34, '#F4B6A6'), circ(362, h.cy - h.ry + 10, 30, '#F4B6A6'));
-  L.push(ell(320, h.cy, h.rx, h.ry, s.body));
-
-  // Wangen und Augen
-  const eyeDx = h.rx * 0.38;
-  const eyeY = h.cy - h.ry * 0.12;
-  L.push(ell(320 - h.rx * 0.62, eyeY + 45, 26, 19, CHEEK, `opacity="${pose === 'freut-sich' ? 0.95 : 0.8}"`));
-  L.push(ell(320 + h.rx * 0.62, eyeY + 45, 26, 19, CHEEK, `opacity="${pose === 'freut-sich' ? 0.95 : 0.8}"`));
-  for (const dx of [-eyeDx, eyeDx]) {
-    if (pose === 'freut-sich') {
-      const x = 320 + dx;
-      L.push(`<path d="M${x - eyeR} ${eyeY + 4} Q${x} ${eyeY - eyeR * 1.5} ${x + eyeR} ${eyeY + 4}" fill="none" stroke="${EYE}" stroke-width="7" stroke-linecap="round"/>`);
-    } else {
-      L.push(circ(320 + dx, eyeY, eyeR, EYE), circ(320 + dx + 5, eyeY - 6, 5, '#FFFFFF'));
-    }
-  }
-
-  // Schnauze, Schnabel, Nase, Mund
-  const my = eyeY + h.ry * 0.38; // Mundhöhe
-  if (s.extra === 'muzzle') L.push(ell(320, my - 10, h.rx * 0.38, h.ry * 0.3, s.belly));
-  if (s.extra === 'snout-pig') {
-    L.push(ell(320, my - 8, h.rx * 0.4, h.ry * 0.3, '#F2B3B3'), ell(298, my - 8, 8, 12, '#C98A8A'), ell(342, my - 8, 8, 12, '#C98A8A'));
-  }
-  const open = pose === 'laut';
-  if (s.extra === 'beak-hen' || s.extra === 'beak-duck') {
-    const w = s.extra === 'beak-duck' ? 62 : 36;
-    const y0 = my - 40;
-    if (open) {
-      L.push(`<path d="M${320 - w} ${y0} Q320 ${y0 - 22} ${320 + w} ${y0} Q${320 + w * 0.6} ${y0 + 20} 320 ${y0 + 20} Q${320 - w * 0.6} ${y0 + 20} ${320 - w} ${y0} Z" fill="#F2B880"/>`);
-      L.push(ell(320, y0 + 26, w * 0.7, 20, '#6B4A4A'), `<path d="M${320 - w * 0.7} ${y0 + 30} Q320 ${y0 + 70} ${320 + w * 0.7} ${y0 + 30} Z" fill="#F2B880"/>`);
-    } else {
-      L.push(`<path d="M${320 - w} ${y0} Q320 ${y0 - 24} ${320 + w} ${y0} Q${320 + w * 0.6} ${y0 + 46} 320 ${y0 + 46} Q${320 - w * 0.6} ${y0 + 46} ${320 - w} ${y0} Z" fill="#F2B880"/>`);
-    }
-  } else {
-    L.push(ell(320, my - 22, 28, 20, NOSE));
-    if (open) {
-      L.push(ell(320, my + 24, 34, 40, '#6B4A4A'), ell(320, my + 40, 22, 16, '#E58F9A'));
-    } else if (pose === 'freut-sich') {
-      L.push(`<path d="M${320 - 46} ${my + 4} Q320 ${my + 62} ${320 + 46} ${my + 4}" fill="none" stroke="${NOSE}" stroke-width="7" stroke-linecap="round"/>`);
-    } else {
-      L.push(`<path d="M${320 - 30} ${my + 4} Q320 ${my + 32} ${320 + 30} ${my + 4}" fill="none" stroke="${NOSE}" stroke-width="7" stroke-linecap="round"/>`);
-    }
-  }
-  L.push('</g>');
-  L.push('</g>');
-
-  // Schallbögen bei „laut“: drei Bögen links und rechts vom Kopf, außerhalb der Hüpfgruppe
-  if (pose === 'laut') {
-    for (const sgn of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        const x = 320 + sgn * (h.rx + 50 + i * 28);
-        const y = h.cy - 20;
-        L.push(`<path d="M${x} ${y - 24 - i * 6} Q${x + sgn * 16} ${y} ${x} ${y + 24 + i * 6}" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="${(0.7 - i * 0.15).toFixed(2)}"/>`);
-      }
-    }
-  }
-
-  const wer = baby ? 'Tierkind' : 'Tier';
-  const was = { stehen: 'steht', 'freut-sich': 'freut sich und hüpft', laut: 'macht ein Geräusch' }[pose];
-  return svg(640, 800, `Platzhalter: ${wer} ${id}, ${was}. Weich, ohne Konturen.`, L);
-}
 
 // ---------------------------------------------------------------- Koali
 
@@ -290,11 +110,16 @@ const FOOD: Record<string, string[]> = {
       [110, 200], [150, 185], [195, 200], [130, 225], [175, 225], [215, 230], [95, 235], [155, 255],
     ].map(([x, y]) => ell(x!, y!, 17, 11, '#F7E08C', `transform="rotate(${((x! * 7 + y!) % 90) - 45} ${x} ${y})"`)),
   ],
-  brot: [
-    ell(160, 290, 120, 15, '#000000', 'opacity="0.08"'),
-    ell(160, 215, 125, 75, '#D9A86C'),
-    ell(160, 190, 105, 52, '#E8C08A'),
-    `<path d="M105 175 Q120 150 135 175 M150 165 Q165 140 180 165 M195 175 Q210 150 225 175" fill="none" stroke="#C48E52" stroke-width="8" stroke-linecap="round"/>`,
+  // Salat: ein weicher grüner Kopf aus überlappenden Blättern, dazu helle Blattadern
+  salat: [
+    ell(160, 292, 110, 14, '#000000', 'opacity="0.08"'),
+    circ(90, 215, 62, '#8CCB7A'),
+    circ(230, 215, 62, '#8CCB7A'),
+    circ(160, 250, 60, '#8CCB7A'),
+    circ(110, 150, 66, '#A8DC8E'),
+    circ(210, 150, 66, '#A8DC8E'),
+    circ(160, 190, 78, '#BDE8A4'),
+    `<path d="M160 270 L160 150 M160 215 L120 175 M160 215 L200 175 M160 245 L125 225 M160 245 L195 225" fill="none" stroke="#8CCB7A" stroke-width="7" stroke-linecap="round"/>`,
   ],
   knochen: [
     ell(160, 290, 120, 14, '#000000', 'opacity="0.08"'),
@@ -377,7 +202,8 @@ let written = 0;
 let skipped = 0;
 for (const [key, text] of allPlaceholders()) {
   const file = join(imagesDir, `${key}.svg`);
-  if (existsSync(file) && !force) {
+  const existing = existsSync(file) ? readFileSync(file, 'utf8') : null;
+  if (!mayOverwrite(existing, force)) {
     skipped += 1;
     continue;
   }

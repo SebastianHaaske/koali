@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
   <!-- Platzhalter: Futter apfel, ohne Text. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="160" cy="296" rx="90" ry="14" fill="#000000" opacity="0.08"/>
   <circle cx="120" cy="190" r="85" fill="#F28C8C"/>
   <circle cx="200" cy="190" r="85" fill="#F28C8C"/>

@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
   <!-- Platzhalter: Futter heu, ohne Text. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="160" cy="290" rx="120" ry="16" fill="#000000" opacity="0.08"/>
   <ellipse cx="160" cy="210" rx="120" ry="78" fill="#F2D98A"/>
   <path d="M90 230 Q69 140 48 100" fill="none" stroke="#E8C86A" stroke-width="12" stroke-linecap="round"/>

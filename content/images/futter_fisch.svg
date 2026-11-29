@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
   <!-- Platzhalter: Futter fisch, ohne Text. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="160" cy="290" rx="110" ry="12" fill="#000000" opacity="0.08"/>
   <ellipse cx="150" cy="180" rx="105" ry="62" fill="#8CB8E8"/>
   <path d="M240 180 L305 120 L305 240 Z" fill="#6FA0D8" stroke="#6FA0D8" stroke-width="14" stroke-linejoin="round"/>

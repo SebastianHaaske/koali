@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
-  <!-- Platzhalter: Futter brot, ohne Text. -->
-  <ellipse cx="160" cy="290" rx="120" ry="15" fill="#000000" opacity="0.08"/>
-  <ellipse cx="160" cy="215" rx="125" ry="75" fill="#D9A86C"/>
-  <ellipse cx="160" cy="190" rx="105" ry="52" fill="#E8C08A"/>
-  <path d="M105 175 Q120 150 135 175 M150 165 Q165 140 180 165 M195 175 Q210 150 225 175" fill="none" stroke="#C48E52" stroke-width="8" stroke-linecap="round"/>
-</svg>

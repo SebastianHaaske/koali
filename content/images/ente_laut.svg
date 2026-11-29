@@ -1,30 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
   <!-- Platzhalter: Tier ente, macht ein Geräusch. Weich, ohne Konturen. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="320" cy="770" rx="190" ry="20" fill="#000000" opacity="0.08"/>
   <g transform="translate(0 0)">
-  <rect x="250" y="690" width="26" height="80" rx="13" fill="#F2B880"/>
-  <rect x="364" y="690" width="26" height="80" rx="13" fill="#F2B880"/>
-  <ellipse cx="256" cy="766" rx="40" ry="14" fill="#F2B880"/>
-  <ellipse cx="384" cy="766" rx="40" ry="14" fill="#F2B880"/>
+  <rect x="250" y="690" width="26" height="80" rx="13" fill="#F5A24C"/>
+  <rect x="364" y="690" width="26" height="80" rx="13" fill="#F5A24C"/>
+  <path d="M213 768 L263 742 L313 768 Z" fill="#F5A24C" stroke="#F5A24C" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M327 768 L377 742 L427 768 Z" fill="#F5A24C" stroke="#F5A24C" stroke-width="14" stroke-linejoin="round"/>
   <ellipse cx="320" cy="520" rx="220" ry="200" fill="#FFFFFF"/>
   <ellipse cx="320" cy="560" rx="136.4" ry="124" fill="#FFF4C2"/>
-  <g transform="rotate(-5 320 405)">
-  <ellipse cx="320" cy="270" rx="150" ry="135" fill="#FFFFFF"/>
-  <ellipse cx="227" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
-  <ellipse cx="413" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
-  <circle cx="263" cy="253.8" r="15" fill="#4A4A55"/>
-  <circle cx="268" cy="247.8" r="5" fill="#FFFFFF"/>
-  <circle cx="377" cy="253.8" r="15" fill="#4A4A55"/>
-  <circle cx="382" cy="247.8" r="5" fill="#FFFFFF"/>
-  <path d="M258 265.1 Q320 243.10000000000002 382 265.1 Q357.2 285.1 320 285.1 Q282.8 285.1 258 265.1 Z" fill="#F2B880"/>
-  <ellipse cx="320" cy="291.1" rx="43.4" ry="20" fill="#6B4A4A"/>
-  <path d="M276.6 295.1 Q320 335.1 363.4 295.1 Z" fill="#F2B880"/>
+  <ellipse cx="122" cy="520" rx="55" ry="121" fill="#B58C63" transform="rotate(10 122 520)"/>
+  <ellipse cx="518" cy="520" rx="55" ry="121" fill="#B58C63" transform="rotate(-10 518 520)"/>
+  <g transform="rotate(-5 320 385)">
+  <ellipse cx="320" cy="270" rx="125" ry="115" fill="#C9A27A"/>
+  <ellipse cx="242.5" cy="301.2" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <ellipse cx="397.5" cy="301.2" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <circle cx="272.5" cy="256.2" r="15" fill="#4A4A55"/>
+  <circle cx="277.5" cy="250.2" r="5" fill="#FFFFFF"/>
+  <circle cx="367.5" cy="256.2" r="15" fill="#4A4A55"/>
+  <circle cx="372.5" cy="250.2" r="5" fill="#FFFFFF"/>
+  <ellipse cx="320" cy="281.9" rx="43.4" ry="20" fill="#6B4A4A"/>
+  <path d="M276.6 283.9 Q320 327.9 363.4 283.9 Z" fill="#F5A24C"/>
+  <path d="M258 259.9 Q320 235.9 382 259.9 Q357.2 299.9 320 299.9 Q282.8 299.9 258 259.9 Z" fill="#F5A24C"/>
   </g>
   </g>
-  <path d="M120 226 Q104 250 120 274" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.70"/>
-  <path d="M92 220 Q76 250 92 280" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
-  <path d="M64 214 Q48 250 64 286" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.40"/>
-  <path d="M520 226 Q536 250 520 274" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.70"/>
-  <path d="M548 220 Q564 250 548 280" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
-  <path d="M576 214 Q592 250 576 286" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.40"/>
+  <path d="M145 226 Q129 250 145 274" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.70"/>
+  <path d="M117 220 Q101 250 117 280" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M89 214 Q73 250 89 286" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.40"/>
+  <path d="M495 226 Q511 250 495 274" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.70"/>
+  <path d="M523 220 Q539 250 523 280" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M551 214 Q567 250 551 286" fill="none" stroke="#9A9AA0" stroke-width="7" stroke-linecap="round" opacity="0.40"/>
 </svg>

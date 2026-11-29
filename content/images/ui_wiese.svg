@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!-- Platzhalter: kleine Wiese mit Blume. -->
+  <!-- generiert: make-placeholders -->
   <clipPath id="rund"><circle cx="128" cy="128" r="118"/></clipPath>
   <circle cx="128" cy="128" r="118" fill="#CDEBFA"/>
   <g clip-path="url(#rund)">
@@ -8,9 +9,9 @@
   </g>
   <path d="M128 190 L128 120" stroke="#6FAE5E" stroke-width="10" stroke-linecap="round"/>
   <ellipse cx="152" cy="108" rx="16" ry="16" fill="#F4B6A6"/>
-  <ellipse cx="135.41640786499875" cy="130.8253563910837" rx="16" ry="16" fill="#F4B6A6"/>
-  <ellipse cx="108.58359213500127" cy="122.10684605501936" rx="16" ry="16" fill="#F4B6A6"/>
-  <ellipse cx="108.58359213500125" cy="93.89315394498064" rx="16" ry="16" fill="#F4B6A6"/>
-  <ellipse cx="135.41640786499875" cy="85.17464360891631" rx="16" ry="16" fill="#F4B6A6"/>
+  <ellipse cx="135.4" cy="130.8" rx="16" ry="16" fill="#F4B6A6"/>
+  <ellipse cx="108.6" cy="122.1" rx="16" ry="16" fill="#F4B6A6"/>
+  <ellipse cx="108.6" cy="93.9" rx="16" ry="16" fill="#F4B6A6"/>
+  <ellipse cx="135.4" cy="85.2" rx="16" ry="16" fill="#F4B6A6"/>
   <circle cx="128" cy="108" r="14" fill="#F7D774"/>
 </svg>

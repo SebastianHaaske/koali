@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
   <!-- Platzhalter: Tier pferd, macht ein Geräusch. Weich, ohne Konturen. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="320" cy="770" rx="190" ry="20" fill="#000000" opacity="0.08"/>
   <g transform="translate(0 0)">
   <rect x="190" y="650" width="90" height="120" rx="45" fill="#B58C63"/>

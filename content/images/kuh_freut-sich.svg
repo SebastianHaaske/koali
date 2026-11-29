@@ -1,21 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
   <!-- Platzhalter: Tier kuh, freut sich und hüpft. Weich, ohne Konturen. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="320" cy="770" rx="170" ry="20" fill="#000000" opacity="0.08"/>
   <g transform="translate(0 -18)">
   <rect x="190" y="650" width="90" height="120" rx="45" fill="#F7F1EA"/>
   <rect x="360" y="650" width="90" height="120" rx="45" fill="#F7F1EA"/>
   <ellipse cx="320" cy="520" rx="220" ry="200" fill="#FFFFFF"/>
-  <ellipse cx="320" cy="560" rx="136.4" ry="124" fill="#F7F1EA"/>
+  <ellipse cx="230" cy="500" rx="70" ry="90" fill="#B9B2AC"/>
+  <ellipse cx="420" cy="570" rx="60" ry="70" fill="#B9B2AC"/>
+  <ellipse cx="236" cy="135" rx="22" ry="34" fill="#F3E6D3"/>
+  <ellipse cx="404" cy="135" rx="22" ry="34" fill="#F3E6D3"/>
   <g>
-  <ellipse cx="170" cy="260" rx="46" ry="92" fill="#F3E6D3" transform="rotate(18 170 260)"/>
-  <ellipse cx="470" cy="260" rx="46" ry="92" fill="#F3E6D3" transform="rotate(-18 470 260)"/>
+  <ellipse cx="170" cy="230" rx="70" ry="40" fill="#F3E6D3" transform="rotate(-20 170 230)"/>
+  <ellipse cx="470" cy="230" rx="70" ry="40" fill="#F3E6D3" transform="rotate(20 470 230)"/>
   <ellipse cx="320" cy="270" rx="150" ry="135" fill="#FFFFFF"/>
+  <ellipse cx="230" cy="190" rx="55" ry="45" fill="#B9B2AC"/>
   <ellipse cx="227" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.95"/>
   <ellipse cx="413" cy="298.8" rx="26" ry="19" fill="#F4B6A6" opacity="0.95"/>
   <path d="M248 257.8 Q263 231.3 278 257.8" fill="none" stroke="#4A4A55" stroke-width="7" stroke-linecap="round"/>
   <path d="M362 257.8 Q377 231.3 392 257.8" fill="none" stroke="#4A4A55" stroke-width="7" stroke-linecap="round"/>
-  <ellipse cx="320" cy="295.1" rx="57" ry="40.5" fill="#F7F1EA"/>
-  <ellipse cx="320" cy="283.1" rx="28" ry="20" fill="#5A5560"/>
+  <ellipse cx="320" cy="311.1" rx="93" ry="56.7" fill="#F4B6A6"/>
+  <ellipse cx="286" cy="293.1" rx="11" ry="15" fill="#D98F80"/>
+  <ellipse cx="354" cy="293.1" rx="11" ry="15" fill="#D98F80"/>
   <path d="M274 309.1 Q320 367.1 366 309.1" fill="none" stroke="#5A5560" stroke-width="7" stroke-linecap="round"/>
   </g>
   </g>

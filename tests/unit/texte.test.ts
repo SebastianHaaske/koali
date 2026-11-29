@@ -8,7 +8,7 @@ const texte = JSON.parse(readFileSync(join(root, 'content', 'locales', 'de', 'te
 const keys = Object.keys(texte);
 const TIERE = ['kuh', 'schwein', 'schaf', 'pferd', 'huhn', 'ente', 'hund', 'katze'];
 const BABYS = ['kalb', 'ferkel', 'lamm', 'fohlen', 'kueken', 'entlein', 'welpe', 'kaetzchen'];
-const FUTTER = ['gras', 'apfel', 'heu', 'moehre', 'koerner', 'brot', 'knochen', 'fisch'];
+const FUTTER = ['gras', 'apfel', 'heu', 'moehre', 'koerner', 'salat', 'knochen', 'fisch'];
 
 describe('texte.json', () => {
   test('jeder Schlüssel erfüllt die Sprachschlüssel-Regel, jeder Text ist ein nichtleerer Text', () => {

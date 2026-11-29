@@ -1,25 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
   <!-- Platzhalter: Tierkind kueken, steht. Weich, ohne Konturen. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="320" cy="770" rx="140" ry="20" fill="#000000" opacity="0.08"/>
   <g transform="translate(0 0)">
-  <rect x="250" y="705" width="26" height="65" rx="13" fill="#F2B880"/>
-  <rect x="364" y="705" width="26" height="65" rx="13" fill="#F2B880"/>
-  <ellipse cx="256" cy="766" rx="40" ry="14" fill="#F2B880"/>
-  <ellipse cx="384" cy="766" rx="40" ry="14" fill="#F2B880"/>
-  <ellipse cx="320" cy="610" rx="150" ry="125" fill="#FFE58A"/>
-  <ellipse cx="320" cy="650" rx="93" ry="77.5" fill="#FFF1B8"/>
+  <rect x="250" y="715" width="26" height="55" rx="13" fill="#F5A24C"/>
+  <rect x="364" y="715" width="26" height="55" rx="13" fill="#F5A24C"/>
+  <ellipse cx="256" cy="766" rx="40" ry="14" fill="#F5A24C"/>
+  <ellipse cx="384" cy="766" rx="40" ry="14" fill="#F5A24C"/>
+  <ellipse cx="320" cy="650" rx="105" ry="95" fill="#FFE58A"/>
+  <ellipse cx="320" cy="690" rx="65.1" ry="58.9" fill="#FFF1B8"/>
+  <ellipse cx="225.5" cy="650" rx="26.25" ry="57.75" fill="#F2CF63" transform="rotate(10 225.5 650)"/>
+  <ellipse cx="414.5" cy="650" rx="26.25" ry="57.75" fill="#F2CF63" transform="rotate(-10 414.5 650)"/>
   <g>
-  <circle cx="280" cy="215" r="30" fill="#F4B6A6"/>
-  <circle cx="320" cy="197" r="34" fill="#F4B6A6"/>
-  <circle cx="362" cy="215" r="30" fill="#F4B6A6"/>
-  <ellipse cx="320" cy="360" rx="175" ry="155" fill="#FFE58A"/>
-  <ellipse cx="211.5" cy="386.4" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
-  <ellipse cx="428.5" cy="386.4" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
-  <circle cx="253.5" cy="341.4" r="20" fill="#4A4A55"/>
-  <circle cx="258.5" cy="335.4" r="5" fill="#FFFFFF"/>
-  <circle cx="386.5" cy="341.4" r="20" fill="#4A4A55"/>
-  <circle cx="391.5" cy="335.4" r="5" fill="#FFFFFF"/>
-  <path d="M284 360.29999999999995 Q320 336.29999999999995 356 360.29999999999995 Q341.6 406.29999999999995 320 406.29999999999995 Q298.4 406.29999999999995 284 360.29999999999995 Z" fill="#F2B880"/>
+  <ellipse cx="320" cy="430" rx="135" ry="130" fill="#FFE58A"/>
+  <ellipse cx="236.3" cy="459.4" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <ellipse cx="403.7" cy="459.4" rx="26" ry="19" fill="#F4B6A6" opacity="0.8"/>
+  <circle cx="268.7" cy="414.4" r="20" fill="#4A4A55"/>
+  <circle cx="273.7" cy="408.4" r="5" fill="#FFFFFF"/>
+  <circle cx="371.3" cy="414.4" r="20" fill="#4A4A55"/>
+  <circle cx="376.3" cy="408.4" r="5" fill="#FFFFFF"/>
+  <path d="M302 429.8 Q320 419.8 338 429.8 Q330.8 463.8 320 463.8 Q309.2 463.8 302 429.8 Z" fill="#F5A24C"/>
   </g>
   </g>
 </svg>

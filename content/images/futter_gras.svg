@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
   <!-- Platzhalter: Futter gras, ohne Text. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="160" cy="290" rx="120" ry="18" fill="#000000" opacity="0.08"/>
   <path d="M52 290 Q70 150 52 90 Q84 160 88 290 Z" fill="#A8DC8E"/>
   <path d="M97 290 Q115 110 106 120 Q129 160 133 290 Z" fill="#8CCB7A"/>

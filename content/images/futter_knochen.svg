@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
   <!-- Platzhalter: Futter knochen, ohne Text. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="160" cy="290" rx="120" ry="14" fill="#000000" opacity="0.08"/>
   <rect x="85" y="140" width="150" height="46" rx="23" fill="#FAF3E6" transform="rotate(-20 160 160)"/>
   <circle cx="78" cy="188" r="32" fill="#FAF3E6"/>

@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
   <!-- Platzhalter: Tierkind welpe, steht. Weich, ohne Konturen. -->
+  <!-- generiert: make-placeholders -->
   <ellipse cx="320" cy="770" rx="140" ry="20" fill="#000000" opacity="0.08"/>
   <g transform="translate(0 0)">
   <rect x="200" y="665" width="80" height="105" rx="40" fill="#D2B087"/>
@@ -16,9 +17,9 @@
   <circle cx="258.5" cy="335.4" r="5" fill="#FFFFFF"/>
   <circle cx="386.5" cy="341.4" r="20" fill="#4A4A55"/>
   <circle cx="391.5" cy="335.4" r="5" fill="#FFFFFF"/>
-  <ellipse cx="320" cy="390.29999999999995" rx="66.5" ry="46.5" fill="#F2E0C4"/>
-  <ellipse cx="320" cy="378.29999999999995" rx="28" ry="20" fill="#5A5560"/>
-  <path d="M290 404.29999999999995 Q320 432.29999999999995 350 404.29999999999995" fill="none" stroke="#5A5560" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="320" cy="390.3" rx="66.5" ry="46.5" fill="#F2E0C4"/>
+  <ellipse cx="320" cy="378.3" rx="28" ry="20" fill="#5A5560"/>
+  <path d="M290 404.3 Q320 432.3 350 404.3" fill="none" stroke="#5A5560" stroke-width="7" stroke-linecap="round"/>
   </g>
   </g>
 </svg>
