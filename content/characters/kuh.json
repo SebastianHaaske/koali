@@ -1,6 +1,20 @@
 {
   "id": "kuh",
-  "poses": { "stehen": "kuh_stehen", "freut-sich": "kuh_freut-sich", "laut": "kuh_laut" },
+  "poses": {
+    "stehen": "kuh_stehen",
+    "freut-sich": "kuh_freut-sich",
+    "laut": "kuh_laut"
+  },
   "idlePose": "stehen",
-  "tapPoses": ["freut-sich", "laut"]
+  "eyeOverlay": {
+    "image": "kuh_augen-zu",
+    "x": 410,
+    "y": 128,
+    "width": 325,
+    "height": 180
+  },
+  "tapPoses": [
+    "freut-sich",
+    "laut"
+  ]
 }

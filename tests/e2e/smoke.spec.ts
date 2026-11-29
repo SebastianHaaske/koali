@@ -52,11 +52,11 @@ test('spielbezogene Sprachdatei tier.kuh lädt die Tierwelt, fehlende Dateien st
 test('fehlende Tierbild-Datei: Tierwelt läuft trotzdem', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.route('**/kuh_stehen.svg', (r) => r.abort());
+  await page.route('**/kuh_stehen.webp', (r) => r.abort());
   await enterTierwelt(page);
   expect(await page.evaluate(() => window.__koali!.activeScene())).toBe('tierwelt-frei');
   await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('tier:kuh') !== null)).toBe(true);
-  // Ersatztextur ist 256 breit (echte Quelle 640). Beweist, dass die Sperre wirklich griff
+  // Ersatztextur ist 256 breit (Beispielquelle 640). Beweist, dass die Sperre wirklich griff
   // und kein Service Worker die Datei aus dem Cache lieferte.
   expect(await page.evaluate(() => window.__koali!.game.textures.get('kuh_stehen').getSourceImage().width)).toBe(256);
   expect(errors).toEqual([]);
@@ -126,7 +126,7 @@ test('loadManifest funktioniert aus create() einer Szene ohne preload, auch mit 
   await expect.poll(() => page.evaluate(() => window.__koali!.activeScene())).toBe('start');
   const breiten = await page.evaluate(async () => {
     await window.__koali!.loadInFreshScene({
-      images: { 'test-echt': 'images/kuh_stehen.svg', 'test-fehlt': 'images/gibt-es-nicht.svg' },
+      images: { 'test-echt': 'images/schaf_stehen.svg', 'test-fehlt': 'images/gibt-es-nicht.svg' },
       audio: {},
     });
     const t = window.__koali!.game.textures;
