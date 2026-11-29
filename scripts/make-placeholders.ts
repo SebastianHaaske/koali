@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADULTS, BABIES, POSES, animalSvg } from './lib/placeholder-animals.ts';
-import { EYE, circ, ell, mayOverwrite, svg } from './lib/placeholder-svg.ts';
+import { EYE, circ, ell, hasRealImage, mayOverwrite, svg } from './lib/placeholder-svg.ts';
 
 const imagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'content', 'images');
 const force = process.argv.includes('--force');
@@ -158,7 +158,7 @@ let written = 0;
 let skipped = 0;
 for (const [key, text] of allPlaceholders()) {
   // Echte Grafik vorhanden: Platzhalter nicht neu anlegen (Begründung im Dateikopf).
-  if (existsSync(join(imagesDir, `${key}.webp`))) {
+  if (hasRealImage(key, (fileName) => existsSync(join(imagesDir, fileName)))) {
     skipped += 1;
     continue;
   }

@@ -217,6 +217,10 @@ export function installTestHooks(game: Phaser.Game): void {
       if (active.length === 0) return;
       const scene = active[active.length - 1];
       scene.tweens.pauseAll();
+      // Alle angehaltenen Tweens auf ihren Anfang zurücksetzen: Sonst bliebe der Atem von Koali
+      // je nach Zeitpunkt auf einer anderen Stufe stehen, und zwei Aufnahmen derselben Szene
+      // unterschieden sich an den feinen Kanten der Figur. Mit Anfangswerten ist das Bild immer gleich.
+      for (const tween of scene.tweens.getTweens()) tween.seek(0);
       scene.time.paused = true;
       // Partikel-Emitter (Typ 'ParticleEmitter') gibt es in M1 noch nicht; die Schleife hält künftige an.
       for (const child of scene.children.list) {

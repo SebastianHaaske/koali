@@ -18,7 +18,16 @@ export function mayOverwrite(existing: string | null, force: boolean): boolean {
   return force && existing.includes(GENERATOR_MARKER);
 }
 
-export const EYE = '#4A4A55';
+/**
+ * Gibt es zum Schlüssel schon echte Grafik (eine .webp-Datei unter demselben Namen)?
+ * Dann legt das Skript keinen Platzhalter mehr an. `exists` prüft einen Dateinamen (relativ zu
+ * content/images), damit die Regel ohne Dateizugriff testbar bleibt.
+ */
+export function hasRealImage(key: string, exists: (fileName: string) => boolean): boolean {
+  return exists(`${key}.webp`);
+}
+
+export const EYE ='#4A4A55';
 export const NOSE = '#5A5560';
 export const CHEEK = '#F4B6A6';
 

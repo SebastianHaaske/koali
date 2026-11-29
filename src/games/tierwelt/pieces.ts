@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Character, characterDefFromCache } from '../../core/character';
-import { FIGURE_HEIGHT, FIGURE_WIDTH } from './task-layout';
+import { FIGURE_HEIGHT, FIGURE_WIDTH, FOOD_FILL, fitInBox } from './task-layout';
 
 // Spielsteine der Aufgaben: Tiere (lebendige Figuren), Futter (Bilder) und Schatten (eingefärbte
 // Tierbilder). Alle lassen sich auf dieselbe Art stellen, egal woraus sie bestehen.
@@ -20,22 +20,39 @@ export interface Piece {
   obj: Character | Phaser.GameObjects.Image;
   /** Die Figur, wenn der Stein eine ist (sie kann sich freuen und hüpfen), sonst null. */
   character: Character | null;
-  /** Stellt den Stein mit seiner Mitte an (x, y); Maßstab 1 heißt 256 Spielpixel breit. */
+  /** Stellt den Stein mit seiner Mitte an (x, y); Maßstab 1 heißt: Kasten 256 breit, Tiere 320 hoch. */
   place(x: number, y: number, scale: number): void;
 }
 
-/** Ein Bild als Spielstein; `height` ist seine Höhe bei Maßstab 1 (Breite immer 256). */
-function imagePiece(scene: Phaser.Scene, id: string, texture: string, name: string, depth: number, height: number): Piece {
+/**
+ * Ein Bild als Spielstein. Das Bild wird mit erhaltenem Seitenverhältnis in den Kasten
+ * `box` (Maße bei Maßstab 1) eingepasst und füllt davon höchstens `fill`. Der Kasten der Figuren
+ * hat unendliche Breite: Dort zählt nur die Höhe, wie bei der lebendigen Figur.
+ */
+function imagePiece(
+  scene: Phaser.Scene,
+  id: string,
+  texture: string,
+  name: string,
+  depth: number,
+  box: { width: number; height: number },
+  fill = 1,
+): Piece {
   const image = scene.add.image(0, 0, texture).setName(name).setDepth(depth);
   return {
     id,
     obj: image,
     character: null,
     place: (x, y, scale) => {
-      image.setPosition(x, y).setDisplaySize(FIGURE_WIDTH * scale, height * scale);
+      const size = fitInBox({ width: image.width, height: image.height }, box, fill);
+      image.setPosition(x, y).setDisplaySize(size.width * scale, size.height * scale);
     },
   };
 }
+
+/** Kasten eines Tiers (nur die Höhe zählt) und eines Futterbilds (quadratisch). */
+const FIGURE_BOX = { width: Infinity, height: FIGURE_HEIGHT };
+const FOOD_BOX = { width: FIGURE_WIDTH, height: FIGURE_WIDTH };
 
 /**
  * Ein Tier (oder Tierkind) als lebendige Figur. Fehlt die Figurenbeschreibung, steht dort das
@@ -43,7 +60,7 @@ function imagePiece(scene: Phaser.Scene, id: string, texture: string, name: stri
  */
 export function figurePiece(scene: Phaser.Scene, id: string, characterId: string, name: string, depth: number): Piece {
   const def = characterDefFromCache(scene, characterId);
-  if (!def) return imagePiece(scene, id, `${characterId}_stehen`, name, depth, FIGURE_HEIGHT);
+  if (!def) return imagePiece(scene, id, `${characterId}_stehen`, name, depth, FIGURE_BOX);
   const character = new Character(scene, def, 0, 0).setName(name).setDepth(depth);
   return {
     id,
@@ -55,9 +72,13 @@ export function figurePiece(scene: Phaser.Scene, id: string, characterId: string
   };
 }
 
-/** Ein Futterbild (quadratisch) als Spielstein. */
+/**
+ * Ein Futterbild als Spielstein. Die Bilder haben unterschiedliche Seitenverhältnisse (Knochen breit,
+ * Möhre hoch): Sie werden unverzerrt in einen quadratischen Kasten eingepasst und füllen davon nur
+ * `FOOD_FILL`, damit Futter deutlich kleiner bleibt als das Tier.
+ */
 export function foodPiece(scene: Phaser.Scene, id: string, texture: string, name: string, depth: number): Piece {
-  return imagePiece(scene, id, texture, name, depth, FIGURE_WIDTH);
+  return imagePiece(scene, id, texture, name, depth, FOOD_BOX, FOOD_FILL);
 }
 
 /**
@@ -67,7 +88,7 @@ export function foodPiece(scene: Phaser.Scene, id: string, texture: string, name
 export function shadowPiece(scene: Phaser.Scene, id: string, characterId: string, name: string, depth: number): Piece {
   const def = characterDefFromCache(scene, characterId);
   const texture = def ? def.poses[def.idlePose]! : `${characterId}_stehen`;
-  const piece = imagePiece(scene, id, texture, name, depth, FIGURE_HEIGHT);
+  const piece = imagePiece(scene, id, texture, name, depth, FIGURE_BOX);
   (piece.obj as Phaser.GameObjects.Image).setTint(SHADOW_COLOR).setTintMode(Phaser.TintModes.FILL).setAlpha(SHADOW_ALPHA);
   return piece;
 }

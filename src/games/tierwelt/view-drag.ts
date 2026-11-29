@@ -2,7 +2,7 @@ import { makeDraggable, type DropTarget } from '../../core/drag';
 import type { AnimalCatalog } from './animals';
 import type { TierweltTask } from './levels';
 import { figurePiece, foodPiece, shadowPiece, type Piece } from './pieces';
-import { dropRadius, FIGURE_HEIGHT, FIGURE_WIDTH, figureScale, gridCells, splitField } from './task-layout';
+import { dropRadius, FIGURE_HEIGHT, FIGURE_WIDTH, figureScale, fitInBox, FOOD_FILL, gridCells, splitField } from './task-layout';
 import { DEPTH_ITEM, DEPTH_TARGET, type TaskHost, type TaskView } from './task-view';
 
 /** Die Aufgaben mit einer Figur und mehreren Zielen: Stufe 3 (Mama, Futter) und Stufe 4 (Schatten). */
@@ -29,7 +29,7 @@ export function createDragView(host: TaskHost, task: DragTask, catalog: AnimalCa
   // Die Figur, die gezogen wird, und ihre Ziele, je nach Aufgabenart.
   let item: Piece;
   let targets: Piece[];
-  /** Höhe der Zielbilder bei Maßstab 1 (Futter ist quadratisch). */
+  /** Höhe des Kastens der Zielbilder bei Maßstab 1 (Futter: quadratischer Kasten, das Bild füllt nur einen Teil). */
   let targetHeight = FIGURE_HEIGHT;
   if (task.kind === 'schatten') {
     item = figurePiece(scene, task.animal, characterOf(task.animal), `item:${task.animal}`, DEPTH_ITEM);
@@ -92,7 +92,16 @@ export function createDragView(host: TaskHost, task: DragTask, catalog: AnimalCa
       dropTargets = [];
       targets.forEach((target, i) => {
         const cell = cells[i]!;
-        target.place(cell.x, cell.y, figureScale(cell, layout.unit, layout.minTouch, targetHeight));
+        // Futter füllt nur einen Teil seines Kastens, und ein breites Bild (Knochen) ist niedrig.
+        // Die kürzere Seite des gezeichneten Bildes muss aber ein Touch-Ziel (minTouch) bleiben:
+        // Daraus folgt der verlangte Kasten (er wird um das Verhältnis Kasten zu kurzer Seite größer).
+        let minBox = layout.minTouch;
+        if (targetHeight !== FIGURE_HEIGHT) {
+          const image = target.obj as Phaser.GameObjects.Image;
+          const drawn = fitInBox({ width: image.width, height: image.height }, { width: FIGURE_WIDTH, height: targetHeight }, FOOD_FILL);
+          minBox = (layout.minTouch * FIGURE_WIDTH) / Math.max(1, Math.min(drawn.width, drawn.height));
+        }
+        target.place(cell.x, cell.y, figureScale(cell, layout.unit, minBox, targetHeight));
         dropTargets.push({ id: target.id, x: cell.x, y: cell.y, radius: dropRadius(cell, layout.minTouch) });
       });
       targetCell = { width: cells[0]!.width, height: cells[0]!.height };

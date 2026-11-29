@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { GENERATOR_MARKER, mayOverwrite, svg } from '../../scripts/lib/placeholder-svg';
+import { GENERATOR_MARKER, hasRealImage, mayOverwrite, svg } from '../../scripts/lib/placeholder-svg';
 import { ADULTS, BABIES, POSES, animalSvg } from '../../scripts/lib/placeholder-animals';
 
 const HANDMADE = '<svg><!-- Platzhalter: Kuh, stehend, von vorn. --></svg>';
@@ -20,6 +20,23 @@ describe('mayOverwrite', () => {
     expect(mayOverwrite(GENERATED, true)).toBe(true);
     expect(mayOverwrite(HANDMADE, true)).toBe(false);
     expect(mayOverwrite('<svg>echte Grafik</svg>', true)).toBe(false);
+  });
+});
+
+describe('hasRealImage (kein Platzhalter, wenn echte Grafik da ist)', () => {
+  const files = new Set(['kuh_stehen.webp', 'futter_heu.svg']);
+  const exists = (name: string): boolean => files.has(name);
+
+  test('ein WebP unter dem Schlüssel genügt', () => {
+    expect(hasRealImage('kuh_stehen', exists)).toBe(true);
+  });
+
+  test('ein vorhandenes SVG zählt nicht als echte Grafik', () => {
+    expect(hasRealImage('futter_heu', exists)).toBe(false);
+  });
+
+  test('ohne Datei bleibt der Platzhalter erlaubt', () => {
+    expect(hasRealImage('schaf_stehen', exists)).toBe(false);
   });
 });
 

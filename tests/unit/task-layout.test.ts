@@ -5,6 +5,8 @@ import {
   FIGURE_HEIGHT,
   FIGURE_WIDTH,
   figureScale,
+  fitInBox,
+  FOOD_FILL,
   gridCells,
   splitField,
   taskFrame,
@@ -149,5 +151,44 @@ describe('gridCells', () => {
 
   test('keine Zellen bei Anzahl 0', () => {
     expect(gridCells(box, 0, 1)).toEqual([]);
+  });
+});
+
+describe('fitInBox (Bild unverzerrt in einen Kasten einpassen)', () => {
+  const square = { width: FIGURE_WIDTH, height: FIGURE_WIDTH };
+  // Die echten Futterformate: Knochen breit, Möhre hoch, Apfel nahezu quadratisch.
+  const cases = [
+    { name: 'breit (Knochen)', source: { width: 1699, height: 1024 } },
+    { name: 'hoch (Möhre)', source: { width: 609, height: 1024 } },
+    { name: 'quadratisch', source: { width: 500, height: 500 } },
+  ];
+
+  for (const { name, source } of cases) {
+    test(`${name}: Seitenverhältnis bleibt, nichts ragt über den Kasten`, () => {
+      for (const fill of [1, FOOD_FILL]) {
+        const out = fitInBox(source, square, fill);
+        expect(out.width / out.height).toBeCloseTo(source.width / source.height, 6);
+        expect(out.width).toBeLessThanOrEqual(square.width * fill + 1e-9);
+        expect(out.height).toBeLessThanOrEqual(square.height * fill + 1e-9);
+      }
+    });
+  }
+
+  test('breites Bild stößt mit der Breite an, hohes mit der Höhe', () => {
+    expect(fitInBox({ width: 1699, height: 1024 }, square).width).toBeCloseTo(256, 6);
+    expect(fitInBox({ width: 609, height: 1024 }, square).height).toBeCloseTo(256, 6);
+  });
+
+  test('Füllanteil verkleinert gleichmäßig: Futter ist etwa halb so hoch wie ein Tier', () => {
+    const out = fitInBox({ width: 609, height: 1024 }, square, FOOD_FILL);
+    expect(out.height).toBeCloseTo(256 * FOOD_FILL, 6);
+    expect(out.height).toBeLessThan(FIGURE_HEIGHT * 0.6);
+    expect(out.height).toBeGreaterThan(FIGURE_HEIGHT * 0.4);
+  });
+
+  test('unendlich breiter Kasten: nur die Höhe zählt (wie bei Figuren)', () => {
+    const out = fitInBox({ width: 800, height: 1024 }, { width: Infinity, height: FIGURE_HEIGHT });
+    expect(out.height).toBeCloseTo(FIGURE_HEIGHT, 6);
+    expect(out.width).toBeCloseTo(250, 6);
   });
 });

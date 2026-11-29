@@ -44,6 +44,26 @@ const FILL_WIDTH = 0.9;
 const FILL_HEIGHT = 0.92;
 /** Größter Maßstab einer Figur bei `unit` 1, damit zwei Tiere auf dem iPad nicht riesig werden. */
 const MAX_FIGURE_SCALE = 1.3;
+/**
+ * Anteil des quadratischen Futterkastens (256 x 256), den ein Futterbild längstens ausfüllt.
+ * Futter soll deutlich kleiner sein als das Tier: 0,6 mal 256 sind etwa halb so hoch wie ein Tier (320).
+ */
+export const FOOD_FILL = 0.6;
+
+/**
+ * Passt ein Bild mit erhaltenem Seitenverhältnis in einen Kasten ein und gibt die Anzeigegröße zurück.
+ * `fill` (0 bis 1) lässt Luft im Kasten. Ein unendlich breiter Kasten (`Infinity`) bedeutet:
+ * nur die Höhe zählt, wie bei den Figuren. Warum nötig: `setDisplaySize` mit festem Quadrat
+ * würde breite oder hohe Bilder verzerren (die echten Futterbilder sind nicht quadratisch).
+ */
+export function fitInBox(
+  source: { width: number; height: number },
+  box: { width: number; height: number },
+  fill = 1,
+): { width: number; height: number } {
+  const k = Math.min(box.width / Math.max(1, source.width), box.height / Math.max(1, source.height)) * fill;
+  return { width: source.width * k, height: source.height * k };
+}
 
 /**
  * Teilt den sicheren Bereich in Koalis Platz und das Aufgabenfeld.
@@ -136,7 +156,8 @@ export function gridCells(box: Box, count: number, aspect: number, columns?: num
 /**
  * Maßstab einer Tierfigur für ihre Zelle: so groß, wie sie mit etwas Luft hineinpasst, höchstens
  * das 1,3-fache von `unit` und mindestens so groß, dass sie ein Touch-Ziel ist (`minTouch` breit).
- * `height` ist die Höhe des Bildes bei Maßstab 1; Futterbilder sind quadratisch (256 statt 320).
+ * `height` ist die Höhe des Kastens bei Maßstab 1; für Futter ist der Kasten quadratisch (256 statt 320),
+ * das Bild füllt davon nur `FOOD_FILL` (siehe pieces.ts).
  */
 export function figureScale(
   cell: { width: number; height: number },

@@ -176,9 +176,7 @@ test('Hub-Bild je Format (Referenzaufnahme)', async ({ page }, testInfo) => {
   // Tweens, Zeit und Partikel anhalten: Atem und Schweben stehen dann still, die Aufnahme ist
   // reproduzierbar. Die Szene bleibt dabei sichtbar (anders als bei scene.pause).
   await page.evaluate(() => window.__koali!.freeze());
-  // Toleranz 2 Prozent: Die echte Koali-Grafik hat feine Kanten (Fell, Wimpern). Der Atem steht beim
-  // Anhalten nie auf exakt derselben Stufe, das verschiebt diese Kanten um Bruchteile eines Pixels
-  // (gemessen: bis zu 1 Prozent der Bildpunkte). Ein verrutschtes Layout liegt weit darüber
-  // (die alten Referenzbilder wichen um 21 Prozent ab) und fällt weiter auf.
-  await expect(page).toHaveScreenshot('hub.png', { maxDiffPixelRatio: 0.02 });
+  // Kleine Toleranz für Rundungsunterschiede beim Zeichnen; ein verrutschtes Layout fällt trotzdem auf.
+  // freeze() setzt die Tweens auf ihren Anfang, der Atem von Koali steht also jedes Mal gleich.
+  await expect(page).toHaveScreenshot('hub.png', { maxDiffPixelRatio: 0.002 });
 });
