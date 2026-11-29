@@ -8,20 +8,32 @@
  */
 export type SoundHandle = {
   stop(): void;
+  /** Ändert die Lautstärke des laufenden Tons sofort (0..1). Optional: Ein Backend ohne Regler bleibt gültig. */
+  setVolume?(v: number): void;
   once(event: 'complete' | 'stop', cb: () => void): void;
 };
 
 /** Schmale Schnittstelle zur Tonausgabe, damit der Dienst nichts von Phaser wissen muss. */
 export type SoundBackend = {
-  play(key: string, volume: number): SoundHandle | null;
+  /** `loop`: Der Ton wiederholt sich ohne Pause, bis er gestoppt wird (für Hintergrundmusik). */
+  play(key: string, volume: number, loop?: boolean): SoundHandle | null;
   has(key: string): boolean;
   resume(): Promise<void>;
 };
 
 export type Channel = 'music' | 'sfx' | 'voice';
 
+/**
+ * Startlautstärke je Kanal. Die Musik liegt bei 0,35, weil sie nur Untergrund sein soll:
+ * Effekte und Stimme sind auf −16 LUFS angeglichen, die Musik auf −24 LUFS (siehe docs/lautheit.md),
+ * und die Stimme muss darüber klar verständlich bleiben.
+ */
+export const DEFAULT_VOLUMES: Record<Channel, number> = { music: 0.35, sfx: 1, voice: 1 };
+
 export class AudioService {
-  private readonly volumes: Record<Channel, number> = { music: 1, sfx: 1, voice: 1 };
+  private readonly volumes: Record<Channel, number> = { ...DEFAULT_VOLUMES };
+  /** Alle gerade laufenden Effekte, damit sich ein Tierlaut vorzeitig stoppen lässt. */
+  private readonly runningSfx = new Set<SoundHandle>();
   private currentVoice: { handle: SoundHandle; finish: () => void } | null = null;
   private currentMusic: SoundHandle | null = null;
 
@@ -30,6 +42,8 @@ export class AudioService {
   /** Setzt die Lautstärke eines Kanals; Werte werden auf 0..1 begrenzt. */
   setVolume(channel: Channel, v: number): void {
     this.volumes[channel] = Math.min(1, Math.max(0, v));
+    // Läuft die Musik schon, soll der neue Wert sofort zu hören sein (nicht erst beim nächsten Start).
+    if (channel === 'music') this.currentMusic?.setVolume?.(this.volumes.music);
   }
 
   /**
@@ -44,10 +58,31 @@ export class AudioService {
     if (!this.available(key)) return Promise.resolve();
     const handle = this.backend.play(key, this.volumes.sfx);
     if (!handle) return Promise.resolve();
+    this.runningSfx.add(handle);
     return new Promise<void>((resolve) => {
-      handle.once('complete', resolve);
-      handle.once('stop', resolve);
+      const done = (): void => {
+        this.runningSfx.delete(handle);
+        resolve();
+      };
+      handle.once('complete', done);
+      handle.once('stop', done);
     });
+  }
+
+  /**
+   * Stoppt alle laufenden Effekte (ihre Promises lösen auf). Warum: Tippt das Kind schnell
+   * hintereinander auf Tiere, sollen sich die Tierlaute nicht überlagern.
+   * Bewusst getrennt von `hush` (nur Stimme): Der Klick-Ton beim Verlassen einer Szene soll ausklingen.
+   */
+  stopSfx(): void {
+    const running = [...this.runningSfx];
+    this.runningSfx.clear();
+    for (const handle of running) handle.stop();
+  }
+
+  /** Gibt es diesen Ton? Ohne Warnung, anders als sfx und say; für Aufrufer, die eine Rückfall-Pause brauchen. */
+  has(key: string): boolean {
+    return this.backend.has(key);
   }
 
   /**
@@ -87,12 +122,12 @@ export class AudioService {
     this.stopVoice();
   }
 
-  /** Startet Hintergrundmusik und ersetzt dabei die vorherige. */
+  /** Startet Hintergrundmusik in einer Schleife und ersetzt dabei die vorherige. */
   music(key: string): void {
     this.currentMusic?.stop();
     this.currentMusic = null;
     if (!this.available(key)) return;
-    this.currentMusic = this.backend.play(key, this.volumes.music);
+    this.currentMusic = this.backend.play(key, this.volumes.music, true);
   }
 
   /**

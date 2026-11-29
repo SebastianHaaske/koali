@@ -1,0 +1,89 @@
+// Kommandozeile: gleicht die Lautheit aller mp3-Dateien unter content/audio an (ffmpeg loudnorm).
+//
+// Aufruf: npm run normalize-audio [-- --dry-run] [-- <ordner>]
+// Ohne Ordner wird content/audio bearbeitet. Mit --dry-run wird nichts gemessen und nichts geändert:
+// Das Skript zeigt nur je Datei Art und Zielwert (Trockenlauf).
+//
+// Zielwerte: Effekte, Tierlaute und Stimme −16 LUFS, Musik −24 LUFS (Art nach dem Ordner, siehe
+// scripts/lib/loudness.ts). Zweistufig: erst messen, dann mit den Messwerten rechnen. Liegt eine Datei
+// schon innerhalb von 1 LU am Ziel, bleibt sie unberührt (mehrfaches Umkodieren würde die Klangqualität mindern).
+// Geschrieben wird erst in eine Zwischendatei, die dann die Datei ersetzt; ein Abbruch lässt das Original heil.
+// Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N,"changed":M} (im Trockenlauf zusätzlich
+// "dryRun":true und die Liste "files"), Exit 0; bei Fehlern der vollständige Fehler als JSON, Exit 1.
+// Läuft mit Node direkt (Typ-Entfernung). Voraussetzung: ffmpeg im PATH.
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isWithinTolerance, kindOf, measureArgs, normalizeArgs, parseMeasurement, targetFor } from '../lib/loudness.ts';
+
+const defaultRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', 'audio');
+
+/** Sammelt alle .mp3-Dateien unterhalb eines Ordners (rekursiv), sortiert für eine stabile Reihenfolge. */
+function listMp3(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listMp3(full));
+    else if (entry.name.toLowerCase().endsWith('.mp3')) out.push(full);
+  }
+  return out.sort();
+}
+
+/** Startet ffmpeg und liefert stderr; bei Fehlerstatus wird eine Ausnahme mit dem Ende der Ausgabe geworfen. */
+function ffmpeg(args: string[]): string {
+  const r = spawnSync('ffmpeg', args, { encoding: 'utf8' });
+  if (r.error) throw new Error(`ffmpeg nicht startbar (im PATH?): ${r.error.message}`);
+  if (r.status !== 0) throw new Error(`ffmpeg Exit ${r.status}: ${r.stderr.slice(-500)}`);
+  return r.stderr;
+}
+
+function main(): void {
+  const args = process.argv.slice(2);
+  const dryRun = args.includes('--dry-run');
+  const root = args.find((a) => !a.startsWith('--')) ?? defaultRoot;
+  if (!existsSync(root)) throw new Error(`Ordner fehlt: ${root}`);
+
+  // Pfad relativ zum Audio-Ordner bestimmt die Art; die Prüfung läuft vor jeder Arbeit,
+  // damit eine Datei im falschen Ordner den ganzen Lauf stoppt, bevor etwas verändert ist.
+  const files = listMp3(root).map((full) => {
+    const rel = relative(root, full).replace(/\\/g, '/');
+    const kind = kindOf(rel);
+    return { full, rel, kind, target: targetFor(kind) };
+  });
+
+  if (dryRun) {
+    const list = files.map((f) => `${f.rel} -> ${f.kind} ${f.target} LUFS`);
+    console.log(JSON.stringify({ status: 'ok', dryRun: true, count: files.length, files: list }));
+    return;
+  }
+
+  let changed = 0;
+  for (const f of files) {
+    try {
+      const m = parseMeasurement(ffmpeg(measureArgs(f.full, f.target)));
+      if (isWithinTolerance(Number(m.input_i), f.target)) continue;
+      const tmp = `${f.full}.tmp.mp3`;
+      try {
+        ffmpeg(normalizeArgs(f.full, tmp, f.target, m));
+        renameSync(tmp, f.full);
+      } finally {
+        if (existsSync(tmp)) unlinkSync(tmp);
+      }
+      changed += 1;
+    } catch (e) {
+      // Dateiname in die Meldung, damit bei vielen Dateien klar ist, welche kaputt ist.
+      throw new Error(`${f.rel}: ${(e as Error).message}`, { cause: e });
+    }
+  }
+  console.log(JSON.stringify({ status: 'ok', count: files.length, changed }));
+}
+
+try {
+  main();
+} catch (e) {
+  const err = e as Error;
+  console.error(JSON.stringify({ status: 'error', type: err.name, message: err.message, stack: err.stack }));
+  process.exit(1);
+}

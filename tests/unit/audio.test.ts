@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { AudioService, type SoundBackend, type SoundHandle } from '../../src/core/audio';
 
 // Fake-Handle: merkt sich stop() und lässt den Test "complete" auslösen.
-type FakeHandle = SoundHandle & { stop: Mock<() => void>; finish: () => void; halt: () => void };
+type FakeHandle = SoundHandle & { stop: Mock<() => void>; setVolume: Mock<(v: number) => void>; finish: () => void; halt: () => void };
 function makeHandle(): FakeHandle {
   const callbacks: Partial<Record<'complete' | 'stop', () => void>> = {};
   return {
     stop: vi.fn<() => void>(),
+    setVolume: vi.fn<(v: number) => void>(),
     once: (event: 'complete' | 'stop', cb: () => void) => {
       callbacks[event] = cb;
     },
@@ -135,6 +136,60 @@ describe('AudioService', () => {
     service.setVolume('voice', 0.6);
     void service.say('v');
     expect(backend.play).toHaveBeenCalledWith('v', 0.6);
+  });
+
+  test('Musik läuft in einer Schleife und startet mit Lautstärke 0,35', () => {
+    service.music('musik/tierwelt');
+    expect(backend.play).toHaveBeenCalledWith('musik/tierwelt', 0.35, true);
+  });
+
+  test('neue Musik ersetzt die laufende', () => {
+    service.music('a');
+    service.music('b');
+    expect(handles.get('a')!.stop).toHaveBeenCalledOnce();
+  });
+
+  test('geänderte Musiklautstärke gilt sofort für die laufende Musik', () => {
+    service.music('musik/tierwelt');
+    const h = handles.get('musik/tierwelt')!;
+    service.setVolume('music', 0.1);
+    expect(h.setVolume).toHaveBeenCalledWith(0.1);
+    // Andere Kanäle fassen die Musik nicht an.
+    service.setVolume('sfx', 0.2);
+    expect(h.setVolume).toHaveBeenCalledOnce();
+  });
+
+  test('Musiklautstärke ohne laufende Musik oder ohne Regler im Backend wirft nicht', () => {
+    expect(() => service.setVolume('music', 0.5)).not.toThrow();
+    backend.play.mockReturnValueOnce({ stop: vi.fn(), once: vi.fn() });
+    service.music('x');
+    expect(() => service.setVolume('music', 0.2)).not.toThrow();
+  });
+
+  test('stopSfx stoppt laufende Effekte und löst ihre Promises auf', async () => {
+    const p = service.sfx('tier/kuh');
+    service.stopSfx();
+    expect(handles.get('tier/kuh')!.stop).toHaveBeenCalledOnce();
+    // Das echte Backend meldet nach stop() das Ereignis 'stop'.
+    handles.get('tier/kuh')!.halt();
+    await expect(p).resolves.toBeUndefined();
+  });
+
+  test('stopSfx fasst bereits beendete Effekte und die Stimme nicht an', () => {
+    void service.sfx('a');
+    handles.get('a')!.finish();
+    void service.say('v');
+    service.stopSfx();
+    expect(handles.get('a')!.stop).not.toHaveBeenCalled();
+    expect(handles.get('v')!.stop).not.toHaveBeenCalled();
+  });
+
+  test('has meldet, ob es den Ton gibt, ohne Warnung', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(service.has('tier/kuh')).toBe(true);
+    expect(service.has('gibt-es-nicht')).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   test('Lautstärke wird auf 0..1 begrenzt', () => {

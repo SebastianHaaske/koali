@@ -17,13 +17,14 @@
 // vollständige Liste und Exit 1. Läuft mit Node direkt (Typ-Entfernung), kein Build nötig.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ambienceImageKeys, validateAmbience } from '../src/core/ambience-logic.ts';
 import { characterImageKeys, findKeyCollisions, missingFiles, validateCharacter, validateManifest } from '../src/core/content.ts';
 import type { AssetManifest } from '../src/core/content.ts';
 import { validateGameConfig } from '../src/core/content.ts';
 import type { GameConfig } from '../src/core/content.ts';
+import { creditProblems } from './lib/credits.ts';
 import { isVoiceKey, missingSoundKeys, requiredVoiceKeys, voicePath } from '../src/core/voice-keys.ts';
 import { checkAnimalCount, validateAnimals } from '../src/games/tierwelt/animals.ts';
 import { feedbackProblems, promptKeysFor } from '../src/games/tierwelt/levels.ts';
@@ -193,6 +194,20 @@ if (existsSync(scenesDir)) {
       problems.push(`${file}: ${(e as Error).message}`);
     }
   }
+}
+
+// 6c. Nachweise: Jede Tondatei unter content/audio braucht einen Eintrag in content/credits.json
+// (Quelle, Lizenz, bei erzeugten Tönen der Prompt). Ein Muster wie "audio/voice/*.mp3" deckt mehrere Dateien ab.
+const audioDir = join(contentDir, 'audio');
+if (existsSync(audioDir)) {
+  const listFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)]));
+  const audioFiles = listFiles(audioDir)
+    .map((f) => relative(contentDir, f).replace(/\\/g, '/'));
+  const creditsFile = join(contentDir, 'credits.json');
+  const credits = existsSync(creditsFile) ? readJson(creditsFile) : null;
+  if (!existsSync(creditsFile)) problems.push(`${creditsFile}: Datei fehlt`);
+  else if (credits !== null) for (const p of creditProblems(credits, audioFiles)) problems.push(p);
 }
 
 // 7. Sprachdateien: In Teil A fehlen sie noch, das ist nur eine Warnung (eine Zeile mit der

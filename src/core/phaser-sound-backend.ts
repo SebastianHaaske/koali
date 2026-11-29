@@ -12,9 +12,9 @@ export function createPhaserSoundBackend(game: Phaser.Game): SoundBackend {
     /** Gibt es die Datei im Audio-Cache? Fehlende Dateien sind erlaubt (Inhalt kommt später). */
     has: (key: string): boolean => game.cache.audio.exists(key),
 
-    /** Spielt einen Ton einmalig; der Ton räumt sich nach dem Ende selbst auf. */
-    play(key: string, volume: number): SoundHandle | null {
-      const sound = game.sound.add(key, { volume });
+    /** Spielt einen Ton einmalig (mit `loop` in Endlosschleife); der Ton räumt sich nach dem Ende selbst auf. */
+    play(key: string, volume: number, loop = false): SoundHandle | null {
+      const sound = game.sound.add(key, { volume, loop });
       sound.once('complete', () => sound.destroy());
       // play() liefert false, wenn der Ton nicht starten konnte (z. B. Audio gesperrt): dann kein Handle.
       if (!sound.play()) {
@@ -22,6 +22,11 @@ export function createPhaserSoundBackend(game: Phaser.Game): SoundBackend {
         return null;
       }
       return {
+        // Ändert die Lautstärke des laufenden Tons. Der Regler gehört nur zu Web-Audio und HTML5-Audio;
+        // ein Ton ohne Regler (kein Audio) behält seinen Wert.
+        setVolume: (v: number) => {
+          (sound as Partial<Phaser.Sound.WebAudioSound>).setVolume?.(v);
+        },
         stop: () => {
           sound.stop();
           sound.destroy();

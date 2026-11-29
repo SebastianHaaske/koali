@@ -16,6 +16,7 @@
     "make-background": "node scripts/make-background.ts",
     "make-icons": "node scripts/make-icons.ts",
     "make-placeholders": "node scripts/make-placeholders.ts",
+    "normalize-audio": "node scripts/audio/normalize.ts",
     "voice:list": "node scripts/voice/list-voices.ts",
     "voice:sample": "node scripts/voice/sample.ts",
     "voice:generate": "node scripts/voice/generate.ts",
