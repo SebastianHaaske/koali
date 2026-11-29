@@ -11,26 +11,27 @@ const readJson = (rel: string): unknown => JSON.parse(readFileSync(join(content,
 function sample() {
   return {
     animals: [
-      { id: 'kuh', name: 'voice/tier.kuh', sound: 'tier/kuh', character: 'kuh', baby: 'kalb', food: 'gras', beine: 4, haut: 'fell' },
-      { id: 'huhn', name: 'voice/tier.huhn', sound: 'tier/huhn', character: 'huhn', baby: 'kueken', food: 'koerner', beine: 2, haut: 'federn' },
+      { id: 'kuh', name: 'voice/tier.kuh', sound: 'tier/kuh', character: 'kuh', baby: 'kalb', food: 'gras', beine: 4, haut: 'fell', ablenker: ['koerner', 'heu'] },
+      { id: 'huhn', name: 'voice/tier.huhn', sound: 'tier/huhn', character: 'huhn', baby: 'kueken', food: 'koerner', beine: 2, haut: 'federn', ablenker: ['gras', 'heu'] },
     ],
     foods: [
       { id: 'gras', image: 'futter_gras', name: 'voice/futter.gras' },
       { id: 'koerner', image: 'futter_koerner', name: 'voice/futter.koerner' },
+      { id: 'heu', image: 'futter_heu', name: 'voice/futter.heu' },
     ],
   };
 }
 const known = {
   characters: ['kuh', 'huhn', 'kalb', 'kueken'],
-  images: ['futter_gras', 'futter_koerner'],
-  voiceKeys: ['voice/tier.kuh', 'voice/tier.huhn', 'voice/futter.gras', 'voice/futter.koerner'],
+  images: ['futter_gras', 'futter_koerner', 'futter_heu'],
+  voiceKeys: ['voice/tier.kuh', 'voice/tier.huhn', 'voice/futter.gras', 'voice/futter.koerner', 'voice/futter.heu'],
 };
 
 describe('validateAnimals', () => {
   test('gültiger Katalog wird angenommen', () => {
     const c = validateAnimals(sample(), known);
     expect(c.animals).toHaveLength(2);
-    expect(c.foods).toHaveLength(2);
+    expect(c.foods).toHaveLength(3);
   });
 
   test('doppeltes Futter wird abgelehnt', () => {
@@ -79,6 +80,19 @@ describe('validateAnimals', () => {
     const t = sample();
     t.animals[0]!.sound = 'Kuh.mp3';
     expect(() => validateAnimals(t, known)).toThrow(/sound/);
+  });
+
+  test('ablenker: zu wenige, unbekannte, eigenes Futter und doppelte werden abgelehnt', () => {
+    const set = (v: unknown): unknown => {
+      const c = sample();
+      (c.animals[0] as { ablenker: unknown }).ablenker = v;
+      return c;
+    };
+    expect(() => validateAnimals(set(['koerner']), known)).toThrow(/mindestens zwei/);
+    expect(() => validateAnimals(set(undefined), known)).toThrow(/ablenker/);
+    expect(() => validateAnimals(set(['koerner', 'pizza']), known)).toThrow(/pizza/);
+    expect(() => validateAnimals(set(['koerner', 'gras']), known)).toThrow(/eigene Futter/);
+    expect(() => validateAnimals(set(['koerner', 'koerner']), known)).toThrow(/doppelt/);
   });
 
   test('doppelte Tier-id und Nicht-Objekt werden abgelehnt', () => {

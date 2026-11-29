@@ -68,10 +68,13 @@ export function makeTask(level: Level, position: number, total: number, catalog:
       const target = pick();
       // Gerade Positionen: Tierkind zur Mama ziehen; ungerade: Tier zum Futter.
       if (position % 2 === 0) {
-        return { kind: 'zuordnen', prompt: `voice/aufgabe.mama.${target.baby}`, mode: 'mama', item: target.baby, options: optionsWith(target.id, ids, 3, rand), correct: target.id };
+        // Küken und Entlein sehen sich ähnlich: ist die Mutter ein Federtier, kommt keine zweite als Ablenker.
+        const pool = target.haut === 'federn' ? animals.filter((a) => a.haut !== 'federn' || a === target).map((a) => a.id) : ids;
+        return { kind: 'zuordnen', prompt: `voice/aufgabe.mama.${target.baby}`, mode: 'mama', item: target.baby, options: optionsWith(target.id, pool, 3, rand), correct: target.id };
       }
-      const foodIds = catalog.foods.map((f) => f.id);
-      return { kind: 'zuordnen', prompt: `voice/aufgabe.futter.${target.id}`, mode: 'futter', item: target.id, options: optionsWith(target.food, foodIds, 3, rand), correct: target.food };
+      // Futter: nur die vom Katalog festgelegten, eindeutig falschen Ablenker. Zufälliges Futter
+      // ergäbe z. B. bei der Kuh Gras und Heu, und ein Kind würde für eine richtige Antwort korrigiert.
+      return { kind: 'zuordnen', prompt: `voice/aufgabe.futter.${target.id}`, mode: 'futter', item: target.id, options: shuffle([target.food, ...target.ablenker], rand), correct: target.food };
     }
     case 4: {
       let target = pick();
@@ -104,6 +107,9 @@ export function makeTask(level: Level, position: number, total: number, catalog:
       for (const a of picked) groups[a.id] = groupOf(a);
       return { kind: 'sortieren', prompt: `voice/aufgabe.sortieren.${criterion}`, criterion, animals: picked.map((a) => a.id), groups };
     }
+    default:
+      // makeTask ist exportiert: eine Stufe außerhalb 1 bis 5 soll laut scheitern, nicht undefined liefern.
+      throw new Error(`Stufe ${String(level)} gibt es nicht: erlaubt sind die ganzen Zahlen 1 bis 5`);
   }
 }
 

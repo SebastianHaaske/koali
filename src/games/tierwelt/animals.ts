@@ -14,6 +14,7 @@ export interface AnimalDef {
   food: string; // Futter-id aus foods
   beine: 2 | 4;
   haut: 'federn' | 'fell' | null; // null = für Sortieren nach Haut nicht verwendet
+  ablenker: string[]; // Futter-ids, die für ein Vorschulkind eindeutig falsch sind (Aufgabe „Was frisst …?“)
 }
 export interface FoodDef {
   id: string;
@@ -87,7 +88,16 @@ export function validateAnimals(raw: unknown, known: KnownContent): AnimalCatalo
     usedFood.set(a.food, id);
     if (a.beine !== 2 && a.beine !== 4) throw new Error(`${where}: beine muss 2 oder 4 sein, nicht ${String(a.beine)}`);
     if (a.haut !== 'federn' && a.haut !== 'fell' && a.haut !== null) throw new Error(`${where}: haut muss "federn", "fell" oder null sein`);
-    animals.push({ id, name, sound: a.sound, character: a.character, baby: a.baby, food: a.food, beine: a.beine, haut: a.haut });
+    // Ablenker: nur eindeutig falsche Futter, sonst wäre eine sachlich richtige Antwort „falsch“.
+    if (!Array.isArray(a.ablenker) || a.ablenker.length < 2) throw new Error(`${where}: ablenker muss eine Liste mit mindestens zwei Futter-ids sein`);
+    const ablenker: string[] = [];
+    for (const f of a.ablenker) {
+      if (typeof f !== 'string' || !foodIds.has(f)) throw new Error(`${where}: ablenker "${String(f)}" steht nicht in foods`);
+      if (f === a.food) throw new Error(`${where}: ablenker darf nicht das eigene Futter ${f} enthalten`);
+      if (ablenker.includes(f)) throw new Error(`${where}: ablenker ${f} kommt doppelt vor`);
+      ablenker.push(f);
+    }
+    animals.push({ id, name, sound: a.sound, character: a.character, baby: a.baby, food: a.food, beine: a.beine, haut: a.haut, ablenker });
   }
   return { animals, foods };
 }

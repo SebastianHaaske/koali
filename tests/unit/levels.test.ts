@@ -110,6 +110,29 @@ describe('Inhalt der Aufgaben', () => {
       expect(futter.options.every((o) => catalog.foods.some((f) => f.id === o))).toBe(true);
     }
   });
+  test('Zuordnen futter: nur eigenes Futter und die festgelegten Ablenker, nie ein mehrdeutiges Futter', () => {
+    for (let s = 0; s < 300; s++) {
+      const t = makeTask(3, 1, TOTAL, catalog, seededRandom(s));
+      if (t.kind !== 'zuordnen') throw new Error('falsche Art');
+      const animal = catalog.animals.find((a) => a.id === t.item)!;
+      expect([...t.options].sort()).toEqual([animal.food, ...animal.ablenker].sort());
+    }
+  });
+  test('Zuordnen mama: Küken nie mit Ente, Entlein nie mit Huhn', () => {
+    const seen = new Set<string>();
+    for (let s = 0; s < 500; s++) {
+      const t = makeTask(3, 0, TOTAL, catalog, seededRandom(s));
+      if (t.kind !== 'zuordnen') throw new Error('falsche Art');
+      seen.add(t.item);
+      if (t.item === 'kueken') expect(t.options).not.toContain('ente');
+      if (t.item === 'entlein') expect(t.options).not.toContain('huhn');
+    }
+    expect(seen.has('kueken') && seen.has('entlein')).toBe(true);
+  });
+  test('makeTask mit Stufe außerhalb 1 bis 5 wirft', () => {
+    expect(() => makeTask(0 as 1, 0, TOTAL, catalog, seededRandom(1))).toThrow(/Stufe/);
+    expect(() => makeTask(6 as 1, 0, TOTAL, catalog, seededRandom(1))).toThrow(/Stufe/);
+  });
   test('Stufe 4, zweite Hälfte: alle Schatten haben dieselbe Beine-Zahl', () => {
     for (let s = 0; s < 100; s++) {
       const t = makeTask(4, TOTAL - 1, TOTAL, catalog, seededRandom(s));

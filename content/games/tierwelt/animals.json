@@ -1,13 +1,13 @@
 {
   "animals": [
-    { "id": "kuh", "name": "voice/tier.kuh", "sound": "tier/kuh", "character": "kuh", "baby": "kalb", "food": "gras", "beine": 4, "haut": "fell" },
-    { "id": "schwein", "name": "voice/tier.schwein", "sound": "tier/schwein", "character": "schwein", "baby": "ferkel", "food": "apfel", "beine": 4, "haut": null },
-    { "id": "schaf", "name": "voice/tier.schaf", "sound": "tier/schaf", "character": "schaf", "baby": "lamm", "food": "heu", "beine": 4, "haut": "fell" },
-    { "id": "pferd", "name": "voice/tier.pferd", "sound": "tier/pferd", "character": "pferd", "baby": "fohlen", "food": "moehre", "beine": 4, "haut": "fell" },
-    { "id": "huhn", "name": "voice/tier.huhn", "sound": "tier/huhn", "character": "huhn", "baby": "kueken", "food": "koerner", "beine": 2, "haut": "federn" },
-    { "id": "ente", "name": "voice/tier.ente", "sound": "tier/ente", "character": "ente", "baby": "entlein", "food": "salat", "beine": 2, "haut": "federn" },
-    { "id": "hund", "name": "voice/tier.hund", "sound": "tier/hund", "character": "hund", "baby": "welpe", "food": "knochen", "beine": 4, "haut": "fell" },
-    { "id": "katze", "name": "voice/tier.katze", "sound": "tier/katze", "character": "katze", "baby": "kaetzchen", "food": "fisch", "beine": 4, "haut": "fell" }
+    { "id": "kuh", "name": "voice/tier.kuh", "sound": "tier/kuh", "character": "kuh", "baby": "kalb", "food": "gras", "beine": 4, "haut": "fell", "ablenker": ["knochen", "fisch"] },
+    { "id": "schwein", "name": "voice/tier.schwein", "sound": "tier/schwein", "character": "schwein", "baby": "ferkel", "food": "apfel", "beine": 4, "haut": null, "ablenker": ["knochen", "fisch"] },
+    { "id": "schaf", "name": "voice/tier.schaf", "sound": "tier/schaf", "character": "schaf", "baby": "lamm", "food": "heu", "beine": 4, "haut": "fell", "ablenker": ["knochen", "fisch"] },
+    { "id": "pferd", "name": "voice/tier.pferd", "sound": "tier/pferd", "character": "pferd", "baby": "fohlen", "food": "moehre", "beine": 4, "haut": "fell", "ablenker": ["knochen", "fisch"] },
+    { "id": "huhn", "name": "voice/tier.huhn", "sound": "tier/huhn", "character": "huhn", "baby": "kueken", "food": "koerner", "beine": 2, "haut": "federn", "ablenker": ["knochen", "heu"] },
+    { "id": "ente", "name": "voice/tier.ente", "sound": "tier/ente", "character": "ente", "baby": "entlein", "food": "salat", "beine": 2, "haut": "federn", "ablenker": ["knochen", "heu"] },
+    { "id": "hund", "name": "voice/tier.hund", "sound": "tier/hund", "character": "hund", "baby": "welpe", "food": "knochen", "beine": 4, "haut": "fell", "ablenker": ["heu", "koerner"] },
+    { "id": "katze", "name": "voice/tier.katze", "sound": "tier/katze", "character": "katze", "baby": "kaetzchen", "food": "fisch", "beine": 4, "haut": "fell", "ablenker": ["heu", "koerner"] }
   ],
   "foods": [
     { "id": "gras", "image": "futter_gras", "name": "voice/futter.gras" },
