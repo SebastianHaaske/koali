@@ -1,0 +1,20 @@
+{
+  "assets": [
+    {
+      "file": "audio/sfx/pop.mp3",
+      "source": "selbst erzeugt mit ffmpeg",
+      "license": "eigenes Werk",
+      "command": "ffmpeg -y -f lavfi -i \"aevalsrc=0.5*sin(2*PI*(880*t-1500*t*t))*exp(-t*22):d=0.12:s=44100\" -af \"afade=t=out:st=0.09:d=0.03\" -ac 1 -ar 44100 -c:a libmp3lame -b:a 64k content/audio/sfx/pop.mp3"
+    },
+    {
+      "file": "icons/koali-*.png",
+      "source": "erzeugt mit scripts/make-icons.ts aus dem Koali-Platzhalter images/koali_stehen.svg",
+      "license": "eigenes Werk"
+    },
+    {
+      "file": "images/*.svg",
+      "source": "selbst gezeichnete Platzhalter für Meilenstein 1",
+      "license": "eigenes Werk"
+    }
+  ]
+}

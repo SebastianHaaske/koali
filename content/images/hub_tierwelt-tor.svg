@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="640" viewBox="0 0 560 640">
+  <!-- Platzhalter: Tor zur Tierwelt, ein weicher Torbogen mit Blick auf die Wiese. -->
+  <ellipse cx="280" cy="610" rx="230" ry="24" fill="#000000" opacity="0.08"/>
+  <path d="M60 600 L60 280 Q60 70 280 70 Q500 70 500 280 L500 600 Z" fill="#F3E6D3"/>
+  <path d="M120 600 L120 290 Q120 130 280 130 Q440 130 440 290 L440 600 Z" fill="#CFE8F5"/>
+  <ellipse cx="280" cy="590" rx="170" ry="70" fill="#A5D49A"/>
+  <circle cx="280" cy="330" r="62" fill="#FFF3C4"/>
+  <circle cx="150" cy="140" r="26" fill="#9ED9C0"/>
+  <circle cx="410" cy="140" r="26" fill="#F4B6A6"/>
+</svg>

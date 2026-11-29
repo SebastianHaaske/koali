@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="1024" viewBox="0 0 768 1024">
+  <!-- Platzhalter: Koali stehend. Weiche Formen, keine Konturen. Fellfarbe flach, damit die Augen-Überlagerung nahtlos passt. -->
+  <ellipse cx="384" cy="990" rx="210" ry="24" fill="#000000" opacity="0.08"/>
+  <!-- Füße -->
+  <ellipse cx="290" cy="945" rx="80" ry="48" fill="#9A9AA0"/>
+  <ellipse cx="478" cy="945" rx="80" ry="48" fill="#9A9AA0"/>
+  <!-- Arme (hängend) -->
+  <ellipse cx="172" cy="690" rx="62" ry="150" fill="#9A9AA0" transform="rotate(8 172 690)"/>
+  <ellipse cx="596" cy="690" rx="62" ry="150" fill="#9A9AA0" transform="rotate(-8 596 690)"/>
+  <!-- Körper und Bauch -->
+  <ellipse cx="384" cy="720" rx="215" ry="240" fill="#9A9AA0"/>
+  <ellipse cx="384" cy="750" rx="140" ry="175" fill="#F3E6D3"/>
+  <!-- Ohren -->
+  <circle cx="214" cy="236" r="92" fill="#9A9AA0"/>
+  <circle cx="554" cy="236" r="92" fill="#9A9AA0"/>
+  <circle cx="214" cy="236" r="52" fill="#F3E6D3"/>
+  <circle cx="554" cy="236" r="52" fill="#F3E6D3"/>
+  <!-- Kopf -->
+  <ellipse cx="384" cy="330" rx="190" ry="165" fill="#9A9AA0"/>
+  <!-- Wangen -->
+  <ellipse cx="262" cy="385" rx="32" ry="24" fill="#F4B6A6" opacity="0.85"/>
+  <ellipse cx="506" cy="385" rx="32" ry="24" fill="#F4B6A6" opacity="0.85"/>
+  <!-- Augen -->
+  <circle cx="310" cy="320" r="18" fill="#4A4A55"/>
+  <circle cx="458" cy="320" r="18" fill="#4A4A55"/>
+  <circle cx="316" cy="313" r="6" fill="#FFFFFF"/>
+  <circle cx="464" cy="313" r="6" fill="#FFFFFF"/>
+  <!-- Nase und Lächeln -->
+  <ellipse cx="384" cy="362" rx="36" ry="25" fill="#5A5560"/>
+  <path d="M352 405 Q384 432 416 405" fill="none" stroke="#5A5560" stroke-width="7" stroke-linecap="round"/>
+  <!-- Halstuch -->
+  <ellipse cx="384" cy="492" rx="150" ry="44" fill="#9ED9C0"/>
+  <ellipse cx="440" cy="548" rx="40" ry="52" fill="#9ED9C0"/>
+</svg>

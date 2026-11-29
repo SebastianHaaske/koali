@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="50" viewBox="0 0 240 50">
+  <!-- Nur die Augenpartie von Koali: liegt in koali.json bei x=270, y=295 (240x50) über koali_stehen.svg. -->
+  <!-- Zwei getrennte Fellflecken decken die offenen Augen ab (Mitte bleibt frei: dort liegt die Nasenkuppe); -->
+  <!-- darauf je ein geschlossenes Lid als sanfter Bogen. -->
+  <rect x="6" y="0" width="68" height="50" rx="25" fill="#9A9AA0"/>
+  <rect x="154" y="0" width="68" height="50" rx="25" fill="#9A9AA0"/>
+  <path d="M18 22 Q40 42 62 22" fill="none" stroke="#4A4A55" stroke-width="7" stroke-linecap="round"/>
+  <path d="M166 22 Q188 42 210 22" fill="none" stroke="#4A4A55" stroke-width="7" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2360" height="1640" viewBox="0 0 2360 1640">
+  <!-- Platzhalter: Hub-Wiese mit Himmel (Referenzgröße 2360x1640). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CFE8F5"/>
+      <stop offset="1" stop-color="#FCEFE3"/>
+    </linearGradient>
+  </defs>
+  <rect width="2360" height="1640" fill="url(#sky)"/>
+  <circle cx="1900" cy="300" r="150" fill="#FFF3C4"/>
+  <circle cx="1900" cy="300" r="105" fill="#FFE9A0" opacity="0.7"/>
+  <!-- Wolken -->
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="520" cy="280" rx="190" ry="62"/><ellipse cx="640" cy="240" rx="120" ry="64"/><ellipse cx="420" cy="250" rx="100" ry="52"/>
+    <ellipse cx="1340" cy="420" rx="170" ry="52"/><ellipse cx="1440" cy="384" rx="100" ry="54"/>
+  </g>
+  <!-- Sanfte Hügel -->
+  <ellipse cx="500" cy="1130" rx="1100" ry="330" fill="#C9E7BC"/>
+  <ellipse cx="1800" cy="1160" rx="1200" ry="340" fill="#B8DEA9"/>
+  <ellipse cx="1180" cy="1600" rx="1700" ry="520" fill="#A5D49A"/>
+  <!-- Ein paar Blumen als Farbtupfer -->
+  <g>
+    <circle cx="360" cy="1380" r="20" fill="#F4B6A6"/><circle cx="360" cy="1380" r="8" fill="#FFF3C4"/>
+    <circle cx="1020" cy="1500" r="18" fill="#FFF3C4"/><circle cx="1020" cy="1500" r="7" fill="#F4B6A6"/>
+    <circle cx="1960" cy="1440" r="20" fill="#F4B6A6"/><circle cx="1960" cy="1440" r="8" fill="#FFF3C4"/>
+    <circle cx="700" cy="1560" r="16" fill="#FFFFFF"/><circle cx="700" cy="1560" r="6" fill="#FFF3C4"/>
+  </g>
+</svg>

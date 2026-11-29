@@ -1,0 +1,41 @@
+import { expect, type Page } from '@playwright/test';
+import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
+
+/** Liefert den Schlüssel der aktiven Szene. */
+export function activeScene(page: Page): Promise<string> {
+  return page.evaluate(() => window.__koali!.activeScene());
+}
+
+/**
+ * Startet das Spiel, tippt den Startbildschirm an und geht über das Tierwelt-Tor in die Tierwelt.
+ * Warum die Wiederholung: Der zweite Tipp zählt erst 300 ms (Spieluhr) nach dem ersten, und die
+ * Spieluhr läuft im Testbrowser langsamer als die echte Zeit. Deshalb wird in Abständen
+ * weitergetippt, bis die Szene wechselt; zusätzliche Tipps während der Überblendung ignoriert der Hub.
+ * Route-Sperren (fehlende Dateien) setzt der Test vor dem Aufruf.
+ */
+export async function enterTierwelt(page: Page): Promise<void> {
+  await page.goto('/?test=1');
+  await expect.poll(() => activeScene(page)).toBe('start');
+  await page.mouse.click(10, 10);
+  await expect.poll(() => activeScene(page)).toBe('hub');
+  await tapIntoTierwelt(page);
+}
+
+/**
+ * Geht vom Hub aus über das Tierwelt-Tor in die Tierwelt (Hub muss schon die aktive Szene sein).
+ * Warum getrennt von enterTierwelt: Der Test für das Wiederbetreten braucht diesen Schritt ein
+ * zweites Mal, ohne die Seite neu zu laden.
+ */
+export async function tapIntoTierwelt(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => window.__koali!.pointOf('place:tierwelt') !== null)).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const p = await page.evaluate(() => window.__koali!.pointOf('place:tierwelt'));
+        if (p !== null && (await activeScene(page)) === 'hub') await page.mouse.click(p.x, p.y);
+        return activeScene(page);
+      },
+      { intervals: [400], timeout: 20_000 },
+    )
+    .toBe('tierwelt-frei');
+}

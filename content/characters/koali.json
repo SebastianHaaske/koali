@@ -1,0 +1,11 @@
+{
+  "id": "koali",
+  "poses": {
+    "stehen": "koali_stehen",
+    "winken": "koali_winken",
+    "jubeln": "koali_jubeln"
+  },
+  "idlePose": "stehen",
+  "eyeOverlay": { "image": "koali_augen-zu", "x": 270, "y": 295, "width": 240, "height": 50 },
+  "tapPoses": ["winken", "jubeln"]
+}

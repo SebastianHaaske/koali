@@ -1,0 +1,62 @@
+# Veröffentlichung auf GitHub Pages: prüfen, bauen, ausliefern.
+# Warum zuerst prüfen: Eine kaputte Version soll nie auf dem Gerät der Kinder landen.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Auf Workflow-Ebene nur lesen; jeder Job bekommt unten genau die Rechte, die er braucht.
+permissions:
+  contents: read
+
+# Nie zwei Veröffentlichungen gleichzeitig; eine laufende wird nicht abgebrochen.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Obergrenze, damit ein hängender Lauf nicht stundenlang Rechenzeit verbraucht.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      # Nur Chromium: Der Offline-Test läuft dort; die Layout-Tests (WebKit, Screenshots) bleiben lokal.
+      - run: npx playwright install --with-deps chromium
+      # Der Test baut selbst (Standard-Basis "/") nach dist/.
+      - run: npx playwright test --project=chromium-offline
+      # Erst jetzt der Build für GitHub Pages; er überschreibt dist/ und wird hochgeladen.
+      - run: npm run build
+        env:
+          BASE: /koali/
+      # Kein actions/configure-pages: Die Basis /koali/ steht fest, und der Schritt bräuchte
+      # das Recht „pages: read“, das dieser Job bewusst nicht hat.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Nur dieser Job darf veröffentlichen: Seite schreiben und sich bei GitHub Pages ausweisen.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

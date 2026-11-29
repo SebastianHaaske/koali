@@ -1,0 +1,42 @@
+import type Phaser from 'phaser';
+import type { SoundBackend, SoundHandle } from './audio';
+
+/**
+ * Verbindet den AudioService mit Phasers Sound-Manager.
+ *
+ * Warum eigene Datei: audio.ts bleibt Phaser-frei und damit in Node testbar (Regel R4).
+ * Nur diese Datei kennt Phaser, und auch sie importiert es nur als Typ.
+ */
+export function createPhaserSoundBackend(game: Phaser.Game): SoundBackend {
+  return {
+    /** Gibt es die Datei im Audio-Cache? Fehlende Dateien sind erlaubt (Inhalt kommt später). */
+    has: (key: string): boolean => game.cache.audio.exists(key),
+
+    /** Spielt einen Ton einmalig; der Ton räumt sich nach dem Ende selbst auf. */
+    play(key: string, volume: number): SoundHandle | null {
+      const sound = game.sound.add(key, { volume });
+      sound.once('complete', () => sound.destroy());
+      sound.play();
+      return {
+        stop: () => {
+          sound.stop();
+          sound.destroy();
+        },
+        once: (_event, cb) => {
+          sound.once('complete', cb);
+        },
+      };
+    },
+
+    /**
+     * Nimmt den Audio-Kontext wieder auf, falls iOS ihn im Hintergrund angehalten hat.
+     * Ohne Web-Audio (HTML5-Audio oder kein Audio) gibt es nichts aufzunehmen.
+     */
+    async resume(): Promise<void> {
+      const context = (game.sound as Partial<Phaser.Sound.WebAudioSoundManager>).context;
+      if (context && context.state !== 'running') {
+        await context.resume();
+      }
+    },
+  };
+}

@@ -1,0 +1,12 @@
+{
+  "images": {
+    "koali_stehen": "images/koali_stehen.svg",
+    "koali_augen-zu": "images/koali_augen-zu.svg",
+    "koali_winken": "images/koali_winken.svg",
+    "koali_jubeln": "images/koali_jubeln.svg",
+    "hub_hintergrund": "images/hub_hintergrund.svg"
+  },
+  "audio": {
+    "sfx/pop": "audio/sfx/pop.mp3"
+  }
+}

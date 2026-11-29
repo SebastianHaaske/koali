@@ -1,0 +1,98 @@
+// Audio-Dienst: Lautstärke-Kanäle, einzelne Sprachansage, Wiederaufnahme nach dem Hintergrund.
+// Bewusst ohne Phaser (Regel R4), damit er in Node testbar ist. Die Anbindung an Phaser
+// liegt in phaser-sound-backend.ts.
+
+/** Laufender Ton: lässt sich stoppen und meldet sein Ende. */
+export type SoundHandle = {
+  stop(): void;
+  once(event: 'complete', cb: () => void): void;
+};
+
+/** Schmale Schnittstelle zur Tonausgabe, damit der Dienst nichts von Phaser wissen muss. */
+export type SoundBackend = {
+  play(key: string, volume: number): SoundHandle | null;
+  has(key: string): boolean;
+  resume(): Promise<void>;
+};
+
+export type Channel = 'music' | 'sfx' | 'voice';
+
+export class AudioService {
+  private readonly volumes: Record<Channel, number> = { music: 1, sfx: 1, voice: 1 };
+  private currentVoice: { handle: SoundHandle; finish: () => void } | null = null;
+  private currentMusic: SoundHandle | null = null;
+
+  constructor(private readonly backend: SoundBackend) {}
+
+  /** Setzt die Lautstärke eines Kanals; Werte werden auf 0..1 begrenzt. */
+  setVolume(channel: Channel, v: number): void {
+    this.volumes[channel] = Math.min(1, Math.max(0, v));
+  }
+
+  /**
+   * Spielt einen kurzen Effekt. Fehlt die Datei, bleibt es stumm und die Konsole warnt.
+   * Warum: Eine fehlende Tondatei darf das Spiel nie anhalten.
+   */
+  sfx(key: string): void {
+    if (!this.available(key)) return;
+    this.backend.play(key, this.volumes.sfx);
+  }
+
+  /**
+   * Spricht eine Ansage. Eine noch laufende Ansage wird vorher gestoppt, damit sich
+   * Stimmen nie überlagern. Das Promise löst auf, wenn die Ansage zu Ende ist, abgebrochen
+   * wurde oder die Datei fehlt (dann mit Warnung in der Konsole, ohne Fehler).
+   */
+  say(key: string): Promise<void> {
+    this.stopVoice();
+    if (!this.available(key)) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const handle = this.backend.play(key, this.volumes.voice);
+      if (!handle) {
+        resolve();
+        return;
+      }
+      let finished = false;
+      const finish = (): void => {
+        if (finished) return;
+        finished = true;
+        if (this.currentVoice?.handle === handle) this.currentVoice = null;
+        resolve();
+      };
+      this.currentVoice = { handle, finish };
+      handle.once('complete', finish);
+    });
+  }
+
+  /** Startet Hintergrundmusik und ersetzt dabei die vorherige. */
+  music(key: string): void {
+    this.currentMusic?.stop();
+    this.currentMusic = null;
+    if (!this.available(key)) return;
+    this.currentMusic = this.backend.play(key, this.volumes.music);
+  }
+
+  /**
+   * Reagiert auf Sichtbarkeitswechsel der Seite. Kehrt die App zurück, wird der von iOS
+   * angehaltene Audio-Kontext wieder aufgenommen, sonst bliebe das Spiel stumm.
+   */
+  async handleVisibility(visible: boolean): Promise<void> {
+    if (visible) await this.backend.resume();
+  }
+
+  /** Beendet die laufende Ansage und löst ihr Promise auf. */
+  private stopVoice(): void {
+    const current = this.currentVoice;
+    if (!current) return;
+    this.currentVoice = null;
+    current.handle.stop();
+    current.finish();
+  }
+
+  /** Prüft, ob es den Ton gibt; sonst Warnung in der Konsole. */
+  private available(key: string): boolean {
+    if (this.backend.has(key)) return true;
+    console.warn(`Audio: "${key}" fehlt, wird übersprungen.`);
+    return false;
+  }
+}

@@ -1,0 +1,64 @@
+import Phaser from 'phaser';
+import type { AssetManifest } from './content';
+
+/** Pastelltöne für Ersatzkreise fehlender Bilder (weich, nie Rot). */
+const FALLBACK_COLORS = [0x9ed9c0, 0xf4b6a6, 0xf3e6d3, 0xc9d9f2, 0xfff3c4];
+
+/** Kantenlänge der Ersatztextur in Pixeln. */
+const FALLBACK_SIZE = 256;
+
+/**
+ * Legt für einen Schlüssel einen weichen Pastellkreis als Ersatztextur an.
+ * Die Farbe hängt vom Schlüssel ab, damit verschiedene fehlende Bilder unterscheidbar bleiben.
+ */
+function createFallbackTexture(scene: Phaser.Scene, key: string): void {
+  if (scene.textures.exists(key)) return;
+  let hash = 0;
+  for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const color = FALLBACK_COLORS[hash % FALLBACK_COLORS.length]!;
+  const g = scene.make.graphics({}, false);
+  g.fillStyle(color, 1);
+  g.fillCircle(FALLBACK_SIZE / 2, FALLBACK_SIZE / 2, FALLBACK_SIZE / 2 - 8);
+  g.generateTexture(key, FALLBACK_SIZE, FALLBACK_SIZE);
+  g.destroy();
+}
+
+/**
+ * Lädt alle Bilder und Töne eines Manifests in die Szene und meldet sich, wenn alles durch ist.
+ *
+ * Warum so tolerant: Eine fehlende oder kaputte Datei darf das Spiel nie anhalten. Der Fehler
+ * erscheint nur in der Konsole; für ein fehlendes Bild entsteht ein weicher Pastellkreis unter
+ * demselben Schlüssel, ein fehlender Ton bleibt stumm (der AudioService prüft den Cache).
+ * Das Versprechen wird deshalb immer erfüllt, nie abgelehnt.
+ */
+export function loadManifest(scene: Phaser.Scene, m: AssetManifest): Promise<void> {
+  const loader = scene.load;
+  const failed = new Set<string>();
+
+  for (const [key, path] of Object.entries(m.images)) {
+    // SVG braucht Phasers eigenen SVG-Lader, sonst fehlt Safari die Größe.
+    if (path.toLowerCase().endsWith('.svg')) loader.svg(key, path);
+    else loader.image(key, path);
+  }
+  for (const [key, path] of Object.entries(m.audio)) loader.audio(key, path);
+
+  return new Promise<void>((resolve) => {
+    // Einzelne Dateien dürfen scheitern: merken, in der Konsole melden, weiterladen.
+    const onError = (file: Phaser.Loader.File): void => {
+      console.warn(`Datei konnte nicht geladen werden: ${file.key} (${file.url})`);
+      failed.add(file.key);
+    };
+    loader.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+    loader.once(Phaser.Loader.Events.COMPLETE, () => {
+      loader.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+      // Bilder, die fehlen oder nicht lesbar waren, bekommen die Ersatztextur.
+      for (const key of Object.keys(m.images)) {
+        if (failed.has(key) || !scene.textures.exists(key)) createFallbackTexture(scene, key);
+      }
+      resolve();
+    });
+    // Bei leerer Liste feuert Phasers start() selbst COMPLETE, eine eigene Prüfung ist unnötig
+    // (und totalToLoad wäre vor start() ohnehin immer 0).
+    loader.start();
+  });
+}

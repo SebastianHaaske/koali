@@ -1,0 +1,54 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// E2E-Konfiguration: drei WebKit-Projekte (iPad quer, iPad hoch, iPhone) für das Layout,
+// ein WebKit-Projekt mit Gerätepixel-Faktor 2 (ipad-retina) für Schärfe und Eingabe auf Retina-Displays,
+// ein Chromium-Projekt nur für den Offline-Test (Service-Worker-Steuerung geht dort am besten).
+// In den WebKit-Projekten ist der Service Worker blockiert: Sonst bediente er Dateien aus dem
+// Cache, und die Sperren fehlender Dateien (page.route) würden nie greifen.
+export default defineConfig({
+  testDir: 'tests/e2e',
+  webServer: {
+    // --strictPort: lieber scheitern als auf einen anderen Port ausweichen.
+    // reuseExistingServer: false, damit nie gegen einen alten Build getestet wird.
+    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+    url: 'http://localhost:4173',
+    reuseExistingServer: false,
+    timeout: 180_000,
+  },
+  use: { baseURL: 'http://localhost:4173' },
+  projects: [
+    {
+      name: 'ipad-quer',
+      testIgnore: /offline\.spec\.ts/,
+      use: { ...devices['Desktop Safari'], viewport: { width: 1180, height: 820 }, hasTouch: true, serviceWorkers: 'block' },
+    },
+    {
+      name: 'ipad-hoch',
+      testIgnore: /offline\.spec\.ts/,
+      use: { ...devices['Desktop Safari'], viewport: { width: 820, height: 1180 }, hasTouch: true, serviceWorkers: 'block' },
+    },
+    {
+      name: 'iphone-pro',
+      testIgnore: /offline\.spec\.ts/,
+      use: { ...devices['Desktop Safari'], viewport: { width: 402, height: 874 }, hasTouch: true, serviceWorkers: 'block' },
+    },
+    {
+      // Wie ipad-quer, aber mit zwei Gerätepixeln je CSS-Pixel (echtes iPad). Der Bildvergleich
+      // im Hub wird hier übersprungen, die Referenzbilder gelten nur für Faktor 1.
+      name: 'ipad-retina',
+      testIgnore: /offline\.spec\.ts/,
+      use: {
+        ...devices['Desktop Safari'],
+        viewport: { width: 1180, height: 820 },
+        deviceScaleFactor: 2,
+        hasTouch: true,
+        serviceWorkers: 'block',
+      },
+    },
+    {
+      name: 'chromium-offline',
+      testMatch: /offline\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1180, height: 820 } },
+    },
+  ],
+});

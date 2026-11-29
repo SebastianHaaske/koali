@@ -1,0 +1,155 @@
+import type Phaser from 'phaser';
+import type { AssetManifest } from './core/content';
+import { loadManifest } from './core/content-loader';
+import { tapSparkCount } from './core/feedback';
+import { findByNameDeep } from './core/find-object';
+
+/** Zähler für die Schlüssel der Test-Szenen aus loadInFreshScene. */
+let loadCounter = 0;
+
+/** Bildschirmposition (CSS-Pixel) eines Spielobjekts. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
+/** Rechteck auf dem Bildschirm (CSS-Pixel): linke obere Ecke, Breite, Höhe. */
+export interface ScreenRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Schnittstelle, die die E2E-Tests über window.__koali nutzen. */
+export interface KoaliHooks {
+  /** Schlüssel der obersten aktiven Szene (leer, wenn keine läuft). */
+  activeScene(): string;
+  /** Das Phaser-Spiel selbst, für Tests, die tiefer hineinschauen müssen. */
+  game: Phaser.Game;
+  /**
+   * Bildschirmmitte des Spielobjekts mit diesem Namen in der aktiven Szene, sonst null.
+   * Findet auch Objekte innerhalb von Containern (beliebig tief).
+   */
+  pointOf(name: string): ScreenPoint | null;
+  /**
+   * Umriss-Rechteck (CSS-Pixel der Seite) des Spielobjekts mit diesem Namen, sonst null.
+   * Damit prüfen die Tests, dass ein Objekt ganz im Bildschirm liegt, nicht nur seine Mitte.
+   */
+  boundsOf(name: string): ScreenRect | null;
+  /** Wie viele Tipp-Funken seit dem Laden gezeigt wurden (jedes Antippen zeigt einen). */
+  tapSparks(): number;
+  /** Wie oft die Szene mit diesem Schlüssel seit dem Laden gestartet wurde. */
+  sceneStarts(key: string): number;
+  /** Startet eine neue Szene ohne preload, die das Manifest aus create() lädt; erfüllt, wenn fertig. */
+  loadInFreshScene(m: AssetManifest): Promise<void>;
+}
+
+declare global {
+  interface Window {
+    /** Nur vorhanden, wenn die Adresse ?test enthält; Tests greifen mit `window.__koali!` zu. */
+    __koali?: KoaliHooks;
+  }
+}
+
+/**
+ * Hängt window.__koali an, aber nur bei ?test=1 in der Adresse.
+ * Warum: Die Tests brauchen Zugriff auf Szenen und Objekte, im echten Spiel soll
+ * diese Hintertür nicht existieren.
+ */
+export function installTestHooks(game: Phaser.Game): void {
+  if (!new URLSearchParams(location.search).has('test')) return;
+
+  // Startzähler: zählt das Ereignis 'start' (Phaser.Scenes.Events.START) jeder Szene.
+  // Warum nicht game.scene.start umhüllen: Phaser verwirft Start-Aufrufe still oder ruft sie
+  // vor dem Hochfahren doppelt, ein Wrapper würde dann überzählen. Das Ereignis feuert nur
+  // bei einem echten Start.
+  //
+  // Wann angemeldet wird: Der SceneManager hängt sich schon im Konstruktor an 'ready' und startet
+  // die erste Szene (boot) dort synchron, also bevor dieser Code läuft. Deshalb belegt track()
+  // Szenen, die beim Anmelden schon gestartet sind (Status >= 2 = Phaser.Scenes.START), mit 1 vor.
+  // Szenen, die später per game.scene.add dazukommen (etwa aus der Minispiel-Registry), erfasst
+  // der umhüllte add: Er ruft danach track() auf, noch bevor ein ggf. eingereihter Start läuft.
+  const starts = new Map<string, number>();
+  const tracked = new WeakSet<object>();
+  const SCENE_STATUS_START = 2;
+  const track = (): void => {
+    for (const scene of game.scene.getScenes(false)) {
+      if (tracked.has(scene)) continue;
+      tracked.add(scene);
+      const key = scene.scene.key;
+      if (scene.sys.settings.status >= SCENE_STATUS_START) starts.set(key, (starts.get(key) ?? 0) + 1);
+      scene.sys.events.on('start', () => {
+        starts.set(key, (starts.get(key) ?? 0) + 1);
+      });
+    }
+  };
+  if (game.isBooted && game.scene.isBooted) track();
+  else game.events.once('ready', track);
+  const originalAdd = game.scene.add.bind(game.scene);
+  game.scene.add = ((...args: Parameters<typeof originalAdd>) => {
+    const result = originalAdd(...args);
+    track();
+    return result;
+  }) as typeof game.scene.add;
+
+  const activeScene = (): string => {
+    const active = game.scene.getScenes(true);
+    return active.length > 0 ? active[active.length - 1].scene.key : '';
+  };
+
+  const boundsOf = (name: string): ScreenRect | null => {
+    const active = game.scene.getScenes(true);
+    if (active.length === 0) return null;
+    const scene = active[active.length - 1];
+    // Suche auch in Containern: Die Figur und die Hub-Orte sind verschachtelt aufgebaut.
+    // Nicht jedes Spielobjekt hat getBounds, daher die Prüfung.
+    const object = findByNameDeep(scene.children.list, name) as Partial<Phaser.GameObjects.Components.GetBounds> | null;
+    if (!object || typeof object.getBounds !== 'function') return null;
+    // getBounds rechnet Lage, Größe und Drehung aller umgebenden Container mit ein und liefert
+    // deshalb Weltkoordinaten, auch für ein tief verschachteltes Objekt.
+    const bounds = object.getBounds();
+    const camera = scene.cameras.main;
+    // Weltkoordinate -> Kamera -> Leinwand -> Seite (Leinwand kann versetzt liegen).
+    // Einschränkung: Die Rechnung stimmt nur bei Kamera-Zoom 1 und ohne Kamera-Drehung. Phaser
+    // zoomt um die Bildmitte, nicht um die linke obere Ecke; das bildet diese einfache Formel
+    // nicht ab. Solange keine Szene zoomt, ist das ohne Belang.
+    const canvas = game.canvas.getBoundingClientRect();
+    const scaleX = canvas.width / game.scale.width;
+    const scaleY = canvas.height / game.scale.height;
+    return {
+      x: canvas.left + ((bounds.x - camera.scrollX) * camera.zoom + camera.x) * scaleX,
+      y: canvas.top + ((bounds.y - camera.scrollY) * camera.zoom + camera.y) * scaleY,
+      width: bounds.width * camera.zoom * scaleX,
+      height: bounds.height * camera.zoom * scaleY,
+    };
+  };
+
+  // Die Mitte ist die Mitte des Umriss-Rechtecks.
+  const pointOf = (name: string): ScreenPoint | null => {
+    const rect = boundsOf(name);
+    return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
+  };
+
+  window.__koali = {
+    activeScene,
+    game,
+    pointOf,
+    boundsOf,
+    tapSparks: tapSparkCount,
+    sceneStarts: (key: string) => starts.get(key) ?? 0,
+    loadInFreshScene: (m: AssetManifest) =>
+      new Promise<void>((resolve) => {
+        // Szene ohne eigenes preload: loadManifest wird aus create() gerufen, wie später bei den Minispielen.
+        game.scene.add(
+          `test-load-${loadCounter++}`,
+          {
+            create(this: Phaser.Scene) {
+              void loadManifest(this, m).then(resolve);
+            },
+          },
+          true,
+        );
+      }),
+  };
+}

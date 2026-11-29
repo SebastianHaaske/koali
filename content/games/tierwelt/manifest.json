@@ -1,0 +1,10 @@
+{
+  "images": {
+    "hub_tierwelt-tor": "images/hub_tierwelt-tor.svg",
+    "tierwelt_hintergrund": "images/tierwelt_hintergrund.svg",
+    "kuh_stehen": "images/kuh_stehen.svg",
+    "schaf_stehen": "images/schaf_stehen.svg",
+    "huhn_stehen": "images/huhn_stehen.svg"
+  },
+  "audio": {}
+}

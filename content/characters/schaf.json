@@ -1,0 +1,6 @@
+{
+  "id": "schaf",
+  "poses": { "stehen": "schaf_stehen" },
+  "idlePose": "stehen",
+  "tapPoses": ["stehen"]
+}
