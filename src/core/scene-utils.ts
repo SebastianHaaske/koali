@@ -11,8 +11,10 @@ export const FADE_COLOR = [252, 239, 227] as const;
  * Blendet die Szene aus und startet danach die Szene mit dem Schlüssel `key`.
  * Warum gemeinsam: Hub, Zurück-Knopf und Spiele wechseln alle auf dieselbe Art; so sieht jeder
  * Übergang gleich aus und bleibt an einer Stelle änderbar.
+ * Eine laufende Ansage wird beendet, damit sie nicht in die nächste Szene hineinredet.
  */
 export function fadeTo(scene: Phaser.Scene, key: string, data?: object): void {
+  getAudio(scene)?.hush();
   scene.cameras.main.fadeOut(FADE_MS, ...FADE_COLOR);
   scene.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
     scene.scene.start(key, data);

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Character, CHARACTER_HEIGHT, characterDefFromCache } from '../../core/character';
+import { Character, characterDefFromCache } from '../../core/character';
 import manifestJson from '../../../content/games/tierwelt/manifest.json';
 import animalsJson from '../../../content/games/tierwelt/animals.json';
 import texteJson from '../../../content/locales/de/texte.json';
@@ -8,10 +8,10 @@ import { readDpr } from '../../core/dpr';
 import { addHomeButton, installTapSpark } from '../../core/feedback';
 import { loadGameContent } from '../../core/game-assets';
 import { readSafeInsets } from '../../core/insets';
-import { BG_HEIGHT, BG_WIDTH, computeLayout, placeInSafe, type Layout } from '../../core/layout';
-import { FADE_COLOR, FADE_MS, fadeTo, getAudio, keepInside } from '../../core/scene-utils';
+import { BG_HEIGHT, BG_WIDTH, computeLayout, type Layout } from '../../core/layout';
+import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { validateAnimals, type AnimalDef } from './animals';
-import { animalSpots, parseStufe, START_BUTTON } from './spots';
+import { animalLayout, parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
 
 /** Bilder des Spiels, geprüft beim Laden des Moduls. */
 const MANIFEST = validateManifest(manifestJson);
@@ -28,17 +28,9 @@ const CATALOG = validateAnimals(animalsJson, {
 /** Figuren dieses Spiels (content/characters/<id>.json): die erwachsenen Tiere. */
 const CHARACTERS = CATALOG.animals.map((a) => a.character);
 
-/**
- * Größe der Tiere im Verhältnis zur Figurenhöhe bei `unit` (320 × unit). Mit 0,75 passen acht Tiere
- * in zwei bzw. drei Reihen, ohne sich oder die Knöpfe zu berühren.
- */
-const ANIMAL_SCALE = 0.75;
 /** Pause zwischen Tierlaut und Namensansage in Millisekunden (der Laut soll nicht übersprochen werden). */
 const SAY_DELAY_MS = 700;
-/** Kantenlänge des Stern-Knopfs bei `unit` = 1 (auf kleinen Geräten gilt die Mindestgröße zum Antippen). */
-const START_SIZE = 150;
-/** Pulsieren des Sterns: größter Faktor und Dauer je Richtung. */
-const PULSE_MAX = 1.08;
+/** Dauer des Pulsierens am Stern je Richtung (der größte Faktor `PULSE_MAX` steht in spots.ts). */
 const PULSE_MS = 900;
 
 /**
@@ -67,6 +59,8 @@ export class FreePlayScene extends Phaser.Scene {
   private readonly pulse = { k: 1 };
   /** Geplante Namensansage; ein neues Antippen ersetzt sie, damit sich nichts staut. */
   private sayTimer?: Phaser.Time.TimerEvent;
+  /** Ob die Szene gerade ausblendet (Zurück oder Stern angetippt). */
+  private leaving = false;
 
   constructor() {
     super('tierwelt-intern');
@@ -83,6 +77,12 @@ export class FreePlayScene extends Phaser.Scene {
     this.startButton = undefined;
     this.pulse.k = 1;
     this.sayTimer = undefined;
+    // Sobald die Szene ausblendet (Zurück-Knopf oder Stern), gilt sie als verlassen.
+    this.leaving = false;
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, () => {
+      this.leaving = true;
+      this.sayTimer?.remove();
+    });
     this.cameras.main.setBackgroundColor('#FCEFE3');
     this.cameras.main.fadeIn(FADE_MS, ...FADE_COLOR);
     addHomeButton(this);
@@ -119,15 +119,23 @@ export class FreePlayScene extends Phaser.Scene {
   /**
    * Reaktion auf das Antippen eines Tiers: Das Tier reagiert (die Figur wechselt dabei selbst
    * zwischen ihren zwei Reaktions-Posen), sein Laut spielt, danach nennt eine Stimme den Namen.
-   * Die Ansage kommt mit kleiner Pause, damit der Laut nicht übersprochen wird. Tippt das Kind
-   * schnell weiter, ersetzt die neue Ansage die alte (der AudioService stoppt die laufende Stimme).
+   *
+   * Wildes Tippen: Eine noch laufende Ansage wird sofort beendet, und der Laut spielt nur, wenn das
+   * Tier die Reaktion angenommen hat (sonst stapelten sich Laute übereinander). Die Namensansage
+   * kommt mit kleiner Pause, damit der Laut nicht übersprochen wird; ein neues Antippen ersetzt
+   * die noch wartende. Während der Ausblendung zum nächsten Bild reagieren die Tiere nicht mehr,
+   * und eine schon geplante Ansage entfällt (siehe `leaving`).
    */
   private onAnimalTap(character: Character, animal: AnimalDef): void {
+    if (this.leaving) return;
     const audio = getAudio(this);
-    character.react();
+    audio?.hush();
+    if (!character.react()) return;
     audio?.sfx(animal.sound);
     this.sayTimer?.remove();
-    this.sayTimer = this.time.delayedCall(SAY_DELAY_MS, () => void audio?.say(animal.name));
+    this.sayTimer = this.time.delayedCall(SAY_DELAY_MS, () => {
+      if (!this.leaving && this.sys.isActive()) void audio?.say(animal.name);
+    });
   }
 
   /**
@@ -165,8 +173,8 @@ export class FreePlayScene extends Phaser.Scene {
 
   /**
    * Ordnet Wiese, Tiere und Stern neu an (beim Aufbau und bei jedem Drehen des Geräts).
-   * Die Plätze hängen von der Ausrichtung ab (quer zwei, hoch drei Reihen). Jedes Tier wird so
-   * weit zurückgeschoben, dass es ganz im sicheren Bereich liegt.
+   * Die Plätze hängen von der Ausrichtung ab (quer zwei, hoch drei Reihen) und lassen Zurück-Knopf
+   * und Stern frei.
    */
   private relayout(): void {
     const layout: Layout = computeLayout({ width: this.scale.width, height: this.scale.height }, readSafeInsets(), readDpr());
@@ -174,20 +182,17 @@ export class FreePlayScene extends Phaser.Scene {
       ?.setPosition(layout.bg.x, layout.bg.y)
       .setDisplaySize(BG_WIDTH * layout.bg.scale, BG_HEIGHT * layout.bg.scale);
 
-    const spots = animalSpots(layout.orientation);
+    // Alle Maße kommen aus spots.ts (rein, in Node getestet): Maßstab und Mitten der Tiere, Lage des Sterns.
+    const { scale, centers } = animalLayout(layout.safe, layout.orientation, layout.unit, layout.dpr, layout.minTouch);
     for (const { character, spotIndex } of this.animals) {
-      const scale = layout.unit * ANIMAL_SCALE;
-      const p = placeInSafe(layout, spots[spotIndex]!);
-      keepInside(p, { width: character.width * scale, height: CHARACTER_HEIGHT * scale }, layout.safe);
-      character.setPosition(p.x, p.y).setScale(scale);
+      const c = centers[spotIndex]!;
+      character.setPosition(layout.safe.x + c.x, layout.safe.y + c.y).setScale(scale);
     }
 
     if (this.startButton) {
-      // Mindestens so groß wie ein Touch-Ziel; mit Puls-Spielraum bleibt er auch am größten im Bild.
-      this.startSize = Math.max(layout.minTouch, START_SIZE * layout.unit);
-      const p = placeInSafe(layout, START_BUTTON);
-      keepInside(p, { width: this.startSize * PULSE_MAX, height: this.startSize * PULSE_MAX }, layout.safe);
-      this.startButton.setPosition(p.x, p.y);
+      const star = startButtonGeometry(layout.safe, layout.unit, layout.minTouch);
+      this.startSize = star.size;
+      this.startButton.setPosition(layout.safe.x + star.center.x, layout.safe.y + star.center.y);
       this.applyStartSize();
     }
   }

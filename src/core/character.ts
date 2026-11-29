@@ -107,10 +107,11 @@ export class Character extends Phaser.GameObjects.Container {
    * Reaktion auf ein Antippen: eine Freuden-Pose, dazu ein Hüpfer mit Stauchen
    * (in die Knie, strecken, landen). Nach 900 ms steht die Figur wieder in der Ruhepose.
    * Ein weiterer Aufruf während der laufenden Reaktion wird ignoriert, damit wildes Tippen
-   * die Bewegung nicht zerhackt.
+   * die Bewegung nicht zerhackt. Liefert `true`, wenn die Reaktion angenommen wurde, sonst `false`
+   * (die Szene spielt den Tierlaut dann nicht noch einmal).
    */
-  react(): void {
-    if (this.reacting || !this.scene) return;
+  react(): boolean {
+    if (this.reacting || !this.scene) return false;
     this.reacting = true;
     // Eine noch geplante Rückkehr zur Ruhepose (aus showPose) würde die neue Pose zu früh beenden.
     this.poseTimer?.remove();
@@ -162,6 +163,7 @@ export class Character extends Phaser.GameObjects.Container {
       this.reacting = false;
       this.setPose(this.def.idlePose);
     });
+    return true;
   }
 
   /**

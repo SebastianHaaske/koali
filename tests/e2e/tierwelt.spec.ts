@@ -34,20 +34,108 @@ test('Tierwelt: acht Tiere stehen ganz im Bild, Antippen antwortet ohne Fehler',
   expect(errors).toEqual([]);
 });
 
-test('Tierwelt: kein Tier überlappt ein anderes, den Stern-Knopf oder den Zurück-Knopf', async ({ page }) => {
+/** Formate für die Layout-Tests (CSS-Pixel): iPad quer/hoch, iPhone Pro hoch/quer, Pro Max hoch/quer. */
+const FORMATS = [
+  [1180, 820],
+  [820, 1180],
+  [402, 874],
+  [874, 402],
+  [440, 956],
+  [956, 440],
+] as const;
+
+/**
+ * Hält den Puls des Sterns auf dem größten Faktor an, damit die Messung nicht vom Zeitpunkt
+ * abhängt (der Stern ist dann so groß wie er je wird). Greift auf die private Szene zu: nur für Tests.
+ */
+async function pinStarToLargest(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const scene = window.__koali!.game.scene.getScene('tierwelt-frei') as unknown as { pulse: { k: number }; applyStartSize(): void };
+    scene.pulse.k = 1.08;
+    scene.applyStartSize();
+    window.__koali!.freeze();
+  });
+}
+
+test('Tierwelt: kein Tier überlappt ein anderes, den Stern (größte Pulsgröße) oder den Zurück-Knopf, in allen Formaten', async ({ page }) => {
   await enterTierwelt(page);
   await waitForAnimals(page);
+  await pinStarToLargest(page);
   const names = [...ANIMALS, 'start-runde', 'home'];
-  const rects = await page.evaluate((ns) => ns.map((n) => ({ n, b: window.__koali!.boundsOf(n)! })), names);
-  // Die Tierumrisse sind Rechtecke mit etwas Luft im Bild; die Rechtecke selbst dürfen sich nicht schneiden.
-  for (let i = 0; i < rects.length; i++) {
-    for (let j = i + 1; j < rects.length; j++) {
-      const a = rects[i]!.b;
-      const c = rects[j]!.b;
-      const overlap = a.x < c.x + c.width && c.x < a.x + a.width && a.y < c.y + c.height && c.y < a.y + a.height;
-      expect(overlap, `${rects[i]!.n} überlappt ${rects[j]!.n}: ${JSON.stringify(a)} / ${JSON.stringify(c)}`).toBe(false);
-    }
+  for (const [width, height] of FORMATS) {
+    await page.setViewportSize({ width, height });
+    // Nach dem Drehen ordnet Phaser erst im nächsten Bild neu an: warten, bis alles im Bild liegt.
+    await expect
+      .poll(async () => {
+        const rects = await page.evaluate((ns) => ns.map((n) => ({ n, b: window.__koali!.boundsOf(n)! })), names);
+        const problems: string[] = [];
+        for (const { n, b } of rects) {
+          if (b.x < -0.5 || b.y < -0.5 || b.x + b.width > width + 0.5 || b.y + b.height > height + 0.5) problems.push(`${n} ragt hinaus`);
+        }
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i]!.b;
+            const c = rects[j]!.b;
+            const overlap = a.x < c.x + c.width - 0.5 && c.x < a.x + a.width - 0.5 && a.y < c.y + c.height - 0.5 && c.y < a.y + a.height - 0.5;
+            if (overlap) problems.push(`${rects[i]!.n} überlappt ${rects[j]!.n}`);
+          }
+        }
+        return problems.length === 0 ? `ok ${width}×${height}` : `${width}×${height}: ${problems.join(', ')}`;
+      })
+      .toBe(`ok ${width}×${height}`);
   }
+});
+
+test('Tierwelt: jedes Tier ist mindestens 88×88 CSS-Pixel groß, in allen Formaten', async ({ page }) => {
+  await enterTierwelt(page);
+  await waitForAnimals(page);
+  for (const [width, height] of FORMATS) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(async () => {
+        const rects = await page.evaluate((ns) => ns.map((n) => ({ n, b: window.__koali!.boundsOf(n)! })), ANIMALS);
+        const small = rects.filter(({ b }) => b.width < 88 - 0.01 || b.height < 88 - 0.01).map(({ n, b }) => `${n} ${b.width.toFixed(1)}×${b.height.toFixed(1)}`);
+        return small.length === 0 ? 'ok' : `${width}×${height}: ${small.join(', ')}`;
+      })
+      .toBe('ok');
+  }
+});
+
+test('Tierwelt: wildes Tippen auf ein Tier stapelt keine Laute und ergibt genau eine Namensansage', async ({ page }) => {
+  await enterTierwelt(page);
+  await waitForAnimals(page);
+  await page.evaluate(() => window.__koali!.audioLog(true));
+  const p = (await page.evaluate(() => window.__koali!.pointOf('tier:kuh')))!;
+  for (let i = 0; i < 5; i++) {
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(110);
+  }
+  // Die Ansage kommt mit Pause nach dem Laut; warten, bis sie da ist, und dann noch etwas länger.
+  await expect.poll(() => page.evaluate(() => window.__koali!.audioLog().filter((e) => e.startsWith('say:')).length), { timeout: 10_000 }).toBe(1);
+  await page.waitForTimeout(1200);
+  const log = await page.evaluate(() => window.__koali!.audioLog());
+  expect(log.filter((e) => e === 'sfx:tier/kuh')).toHaveLength(1);
+  expect(log.filter((e) => e === 'say:voice/tier.kuh')).toHaveLength(1);
+  // Der Laut kommt vor der Ansage, und jeder Tipp beendet zuerst eine laufende Ansage.
+  expect(log.indexOf('sfx:tier/kuh')).toBeLessThan(log.indexOf('say:voice/tier.kuh'));
+  expect(log.filter((e) => e === 'hush').length).toBeGreaterThanOrEqual(5);
+});
+
+test('Tierwelt: Zurück kurz nach dem Antippen, die Ansage redet nicht in den Hub hinein', async ({ page }) => {
+  await enterTierwelt(page);
+  await waitForAnimals(page);
+  await page.evaluate(() => window.__koali!.audioLog(true));
+  const kuh = (await page.evaluate(() => window.__koali!.pointOf('tier:kuh')))!;
+  const home = (await page.evaluate(() => window.__koali!.pointOf('home')))!;
+  await page.mouse.click(kuh.x, kuh.y);
+  await page.mouse.click(home.x, home.y);
+  // Während der Ausblendung sind die Tiere nicht mehr antippbar: kein zweiter Laut.
+  await page.mouse.click(kuh.x, kuh.y);
+  await expect.poll(() => activeScene(page)).toBe('hub');
+  await page.waitForTimeout(1500);
+  const log = await page.evaluate(() => window.__koali!.audioLog());
+  expect(log.filter((e) => e.startsWith('say:voice/tier'))).toEqual([]);
+  expect(log.filter((e) => e === 'sfx:tier/kuh')).toHaveLength(1);
 });
 
 test('Tierwelt: zweimal dasselbe Tier antippen zeigt zwei verschiedene Posen', async ({ page }) => {
@@ -185,6 +273,7 @@ test('Drehen in der Tierwelt: Tiere und Knöpfe werden neu angeordnet und bleibe
     [1180, 820],
     [820, 1180],
     [402, 874],
+    [874, 402],
     [1180, 820],
   ] as const) {
     await page.setViewportSize({ width, height });

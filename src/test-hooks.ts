@@ -44,6 +44,8 @@ export interface KoaliHooks {
   sceneData(key: string): unknown;
   /** Wie viele Ladeaufträge von loadGameContent gerade noch laufen (nach dem Verlassen der Szene muss es 0 sein). */
   pendingLoads(): number;
+  /** Aufrufprotokoll des Audio-Dienstes ("sfx:<Schlüssel>", "say:<Schlüssel>", "hush"); mit `true` wird es danach geleert. */
+  audioLog(clear?: boolean): string[];
   /** Wie viele Tipp-Funken seit dem Laden gezeigt wurden (jedes Antippen zeigt einen). */
   tapSparks(): number;
   /** Wie oft die Szene mit diesem Schlüssel seit dem Laden gestartet wurde. */
@@ -143,7 +145,21 @@ export function installTestHooks(game: Phaser.Game): void {
     return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
   };
 
-  const poseOf = (name: string): string | null => {
+  // Aufrufprotokoll des Audio-Dienstes: Die Methoden werden an der Instanz umhüllt und rufen danach
+  // das Original. Einträge: "sfx:<Schlüssel>", "say:<Schlüssel>", "hush".
+  const audioCalls: string[] = [];
+  const audio = game.registry.get('audio') as Record<string, unknown> | undefined;
+  if (audio) {
+    for (const method of ['sfx', 'say', 'hush'] as const) {
+      const original = (audio[method] as (...a: unknown[]) => unknown).bind(audio);
+      audio[method] = (...args: unknown[]) => {
+        audioCalls.push(method === 'hush' ? 'hush' : `${method}:${String(args[0])}`);
+        return original(...args);
+      };
+    }
+  }
+
+  const poseOf =(name: string): string | null => {
     const active = game.scene.getScenes(true);
     if (active.length === 0) return null;
     const object = findByNameDeep(active[active.length - 1].children.list, name) as { pose?: unknown } | null;
@@ -159,6 +175,7 @@ export function installTestHooks(game: Phaser.Game): void {
     // settings.data hält, was scene.start(key, data) übergeben hat (Phaser setzt es beim Start).
     sceneData: (key: string) => (game.scene.getScene(key)?.sys.settings.data ?? null),
     pendingLoads: pendingGameLoads,
+    audioLog: (clear = false) => (clear ? audioCalls.splice(0) : [...audioCalls]),
     tapSparks: tapSparkCount,
     sceneStarts: (key: string) => starts.get(key) ?? 0,
     freeze: () => {
