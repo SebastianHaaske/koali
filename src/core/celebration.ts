@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
+import type { Character } from './character';
 import { readDpr } from './dpr';
 import { readSafeInsets } from './insets';
 import { computeLayout, placeInSafe, type Layout } from './layout';
+import { sayWith } from './say';
 import { FADE_COLOR, getAudio } from './scene-utils';
 
 // Belohnungsfest am Ende einer Runde: Konfetti und Sterne, eine Ansage, danach zwei Bild-Knöpfe
@@ -40,6 +42,8 @@ export type CelebrationOptions = {
   onAgain: () => void;
   /** Das Kind hat „zurück zur Wiese" gewählt. */
   onBack: () => void;
+  /** Die Figur, die die Ansage spricht; sie nickt währenddessen. Ohne Angabe wird nur gesprochen. */
+  guide?: Character;
 };
 
 /**
@@ -52,6 +56,7 @@ export type CelebrationOptions = {
  *   Tippen trifft also keine Aufgabe mehr; der Tipp-Funke erscheint trotzdem, und der Zurück-Knopf
  *   oben links bleibt erreichbar.
  * - Die Knöpfe sind mindestens so groß wie ein Touch-Ziel und ordnen sich beim Drehen neu an.
+ * - Die Knöpfe zählen erst, wenn sie fertig aufgeploppt sind (420 ms nach dem Erscheinen).
  * - Nach der ersten Wahl zählt kein weiteres Antippen mehr, auch nicht auf dem anderen Knopf.
  *   Sonst könnte dreimal Tippen drei Runden starten oder „nochmal" und „zurück" zugleich auslösen.
  * - Ein zweiter Aufruf, während das Fest läuft, wird ignoriert.
@@ -68,7 +73,7 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
   const u = Math.max(0.6 * layout.dpr, layout.unit);
   const { width, height } = scene.scale;
 
-  void getAudio(scene)?.say('voice/fest.geschafft');
+  void sayWith(scene, opts.guide, 'voice/fest.geschafft');
 
   // Schleier: hellt das Spiel auf (dieselbe Cremefarbe wie der Seitenhintergrund) und fängt Berührungen ab.
   const veil = scene.add
@@ -87,6 +92,8 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
   let buttons: Phaser.GameObjects.Image[] = [];
   /** Größenfaktor der Knöpfe: 0 beim Aufploppen, danach sanftes Pulsieren um 1. */
   const pop = { k: 0 };
+  /** Ob die Knöpfe fertig aufgeploppt sind; vorher zählt kein Antippen. */
+  let ready = false;
   let chosen = false;
 
   /** Setzt Schleier und Knöpfe auf die aktuelle Bildschirmgröße (beim Aufbau und beim Drehen). */
@@ -114,7 +121,9 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
 
   /** Antwort auf einen Knopf: genau einmal melden, dann Knöpfe und Schleier ausblenden. */
   const choose = (button: Phaser.GameObjects.Image, callback: () => void): void => {
-    if (chosen) return;
+    // Wildes Tippen genau in dem Augenblick, in dem die Knöpfe erscheinen, soll nichts auswählen:
+    // Das Kind hat die Knöpfe dann noch gar nicht gesehen.
+    if (!ready || chosen) return;
     chosen = true;
     getAudio(scene)?.sfx('sfx/pop');
     scene.tweens.killTweensOf(pop);
@@ -155,7 +164,7 @@ export function celebrate(scene: Phaser.Scene, opts: CelebrationOptions): void {
       ease: 'Back.easeOut',
       onUpdate: place,
       onComplete: () => {
-        if (chosen) return;
+        ready = true;
         scene.tweens.add({
           targets: pop,
           k: 1.05,

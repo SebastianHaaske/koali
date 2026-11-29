@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { celebrate } from '../core/celebration';
 import { Character, characterDefFromCache } from '../core/character';
 import { readDpr } from '../core/dpr';
-import { makeDraggable, type DropTarget } from '../core/drag';
+import { makeDraggable, type DragHandle, type DropTarget } from '../core/drag';
 import { installTapSpark } from '../core/feedback';
 import { clearHighlight, highlight, showHint, wobbleNo } from '../core/hint';
 import { readSafeInsets } from '../core/insets';
@@ -16,15 +16,21 @@ type TargetId = 'a' | 'b';
  * main.ts meldet sie nur an, wenn die Adresse `?test` enthält, und kein Weg im Spiel führt hierher.
  *
  * Aufbau: Koali oben in der Mitte, links Ziel `ziel:a`, rechts Ziel `ziel:b`, unten ein ziehbarer
- * Stern `ziehding` auf seinem Platz `heim`. Der Punkt `daneben` in der Mitte liegt in keinem Ziel.
+ * Stern `ziehding` auf seinem Platz `heim` und rechts daneben ein zweiter ziehbarer Stern
+ * `ziehding2`. Der Punkt `daneben` in der Mitte liegt in keinem Ziel.
  * Die E2E-Tests (tests/e2e/bausteine.spec.ts) lösen die Bausteine über die Methoden dieser Szene aus
  * und lesen die Merker `drops`, `again` und `back`.
  *
- * Startdaten `{ relayout: false }`: Die Szene ordnet beim Drehen des Geräts nichts neu an. Damit
- * prüft ein Test, dass der Zieh-Baustein das Objekt dann selbst zurücksetzt.
+ * Startdaten:
+ * - `{ relayout: false }`: Die Szene ordnet beim Drehen des Geräts nichts neu an. Damit prüft ein
+ *   Test, dass der Zieh-Baustein das Objekt dann selbst zurücksetzt.
+ * - `{ reject: 'b' }`: Dieses Ziel nimmt nichts an (`onDrop` liefert `false`), wie eine falsche Antwort.
  */
 export class TestBausteineScene extends Phaser.Scene {
-  /** Was `onDrop` bisher gemeldet hat, in dieser Reihenfolge. */
+  /**
+   * Was `onDrop` bisher gemeldet hat, in dieser Reihenfolge. Meldungen des zweiten Sterns tragen
+   * den Vorsatz `2:` (z. B. `2:b` oder `2:null`).
+   */
   drops: (string | null)[] = [];
   /** Wie oft das Fest „nochmal" gemeldet hat. */
   again = 0;
@@ -32,11 +38,14 @@ export class TestBausteineScene extends Phaser.Scene {
   back = 0;
 
   private relayoutOnResize = true;
+  private rejected: string | null = null;
   private koali: Character | null = null;
   private targets!: Record<TargetId, Phaser.GameObjects.Arc>;
   private outside!: Phaser.GameObjects.Arc;
   private homeMark!: Phaser.GameObjects.Arc;
   private item!: Phaser.GameObjects.Image;
+  private item2!: Phaser.GameObjects.Image;
+  private handle!: DragHandle;
   /** Fangradius der Ziele in Spielpixeln. */
   private radius = 0;
 
@@ -45,8 +54,9 @@ export class TestBausteineScene extends Phaser.Scene {
   }
 
   /** Nimmt die Startdaten entgegen (siehe Klassenbeschreibung). */
-  init(data: { relayout?: boolean }): void {
+  init(data: { relayout?: boolean; reject?: string }): void {
     this.relayoutOnResize = data?.relayout !== false;
+    this.rejected = data?.reject ?? null;
   }
 
   /** Baut die Szene auf. Merker beginnen bei jedem Start neu, weil Phaser dasselbe Objekt wiederverwendet. */
@@ -66,6 +76,7 @@ export class TestBausteineScene extends Phaser.Scene {
     this.outside = this.add.circle(0, 0, 6, 0xf3e6d3).setName('daneben').setDepth(1);
     this.homeMark = this.add.circle(0, 0, 100, 0xfff3c4).setName('heim').setDepth(1);
     this.item = this.add.image(0, 0, 'ui_stern').setName('ziehding').setDepth(20).setInteractive();
+    this.item2 = this.add.image(0, 0, 'ui_stern').setName('ziehding2').setDepth(20).setInteractive();
 
     this.relayout();
     if (this.relayoutOnResize) {
@@ -75,9 +86,19 @@ export class TestBausteineScene extends Phaser.Scene {
       });
     }
 
-    makeDraggable(this, this.item, {
+    this.handle = makeDraggable(this, this.item, {
       targets: () => this.dropTargets(),
-      onDrop: (id) => this.drops.push(id),
+      onDrop: (id) => {
+        this.drops.push(id);
+        // `false` heißt „nicht angenommen": Der Baustein lässt das Objekt dann selbst zurückgleiten.
+        return id === null || id !== this.rejected;
+      },
+    });
+    makeDraggable(this, this.item2, {
+      targets: () => this.dropTargets(),
+      onDrop: (id) => {
+        this.drops.push(`2:${id}`);
+      },
     });
     installTapSpark(this);
   }
@@ -106,6 +127,11 @@ export class TestBausteineScene extends Phaser.Scene {
     const size = Math.max(layout.minTouch, 120 * layout.unit);
     this.homeMark.setPosition(home.x, home.y).setRadius(size * 0.6);
     this.item.setPosition(home.x, home.y).setDisplaySize(size, size);
+    // Der zweite Stern kann schon zerstört sein (siehe destroySecond); dann hat er keine Szene mehr.
+    if (this.item2.scene) {
+      const second = at(0.84, 0.88);
+      this.item2.setPosition(second.x, second.y).setDisplaySize(size, size);
+    }
   }
 
   /** Hinweis auf eines der Ziele, Koali zeigt hin. */
@@ -130,7 +156,7 @@ export class TestBausteineScene extends Phaser.Scene {
 
   /** Startet das Belohnungsfest; die Knöpfe zählen nur die Merker hoch. */
   fest(): void {
-    celebrate(this, { onAgain: () => this.again++, onBack: () => this.back++ });
+    celebrate(this, { onAgain: () => this.again++, onBack: () => this.back++, guide: this.koali ?? undefined });
   }
 
   /** Schaltet Koalis Sprech-Nicken ein (`on`) oder aus. */
@@ -141,5 +167,25 @@ export class TestBausteineScene extends Phaser.Scene {
   /** Lässt Koali hüpfen (wie beim Antippen). */
   react(): void {
     this.koali?.react();
+  }
+
+  /** Schickt den ersten Stern über den Griff des Zieh-Bausteins an seinen Platz zurück. */
+  sendHome(): void {
+    this.handle.sendHome();
+  }
+
+  /** Zerstört den zweiten Stern, ohne seinen Zieh-Baustein vorher abzumelden. */
+  destroySecond(): void {
+    this.item2.destroy();
+  }
+
+  /** Wie viele Anmeldungen an den Ereignissen hängen, die der Zieh-Baustein nutzt (für den Aufräum-Test). */
+  listenerCounts(): { move: number; up: number; upOutside: number; resize: number } {
+    return {
+      move: this.input.listenerCount(Phaser.Input.Events.POINTER_MOVE),
+      up: this.input.listenerCount(Phaser.Input.Events.POINTER_UP),
+      upOutside: this.input.listenerCount(Phaser.Input.Events.POINTER_UP_OUTSIDE),
+      resize: this.scale.listenerCount(Phaser.Scale.Events.RESIZE),
+    };
   }
 }

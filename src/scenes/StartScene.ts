@@ -5,6 +5,7 @@ import { readDpr } from '../core/dpr';
 import { installTapSpark } from '../core/feedback';
 import { readSafeInsets } from '../core/insets';
 import { computeLayout, placeInSafe } from '../core/layout';
+import { sayWith } from '../core/say';
 
 /** Safari-Schnittstelle, die die TypeScript-Typen noch nicht kennen (iOS 16.4+). */
 type NavigatorWithAudioSession = Navigator & { audioSession?: { type: string } };
@@ -108,10 +109,8 @@ export class StartScene extends Phaser.Scene {
 
     const audio = this.registry.get('audio') as AudioService | undefined;
     audio?.sfx('sfx/pop');
-    // Koali nickt, solange die Begrüßung läuft (siehe Character.talk).
-    const koali = this.koali;
-    koali?.talk(true);
-    void audio?.say('voice/start.begruessung').then(() => koali?.talk(false));
+    // Koali nickt, solange die Begrüßung läuft (siehe sayWith).
+    void sayWith(this, this.koali ?? undefined, 'voice/start.begruessung');
     // Koali freut sich sichtbar über die Berührung (Hüpfer und Freuden-Pose), während das Bild ausblendet.
     this.koali?.react();
 

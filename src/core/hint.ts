@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import texteJson from '../../content/locales/de/texte.json';
 import type { Character } from './character';
 import { pickLine } from './lines';
-import { getAudio } from './scene-utils';
+import { sayWith } from './say';
 
 // Hinweis-Darstellung für alle Minispiele: Hinweis (Ziel wackelt, Koali zeigt, Ansage),
 // Aufleuchten der richtigen Antwort und das freundliche Schütteln bei einer falschen.
@@ -35,8 +35,6 @@ const GLOW_PULSE_MS = 700;
 const HINT_LINES = Object.keys(texteJson).filter((key) => key.startsWith('voice/hinweis.'));
 /** Die zuletzt gesprochene Hinweis-Ansage, damit nicht zweimal dieselbe kommt. */
 let lastHintLine: string | null = null;
-/** Nummer der jüngsten Hinweis-Ansage; nur sie darf das Nicken der Figur wieder beenden. */
-let hintSayId = 0;
 
 /** Ein Objekt, das sich drehen und verschieben lässt (fast alle Spielobjekte). */
 type Movable = Phaser.GameObjects.GameObject & { x: number; y: number; angle: number; depth: number };
@@ -120,16 +118,10 @@ export function showHint(scene: Phaser.Scene, target: Phaser.GameObjects.GameObj
     if (guide.hasPose(pose)) guide.showPose(pose, POINT_MS);
   }
 
-  const audio = getAudio(scene);
-  if (audio && HINT_LINES.length > 0) {
+  if (HINT_LINES.length > 0) {
     lastHintLine = pickLine(HINT_LINES, lastHintLine, Math.random);
-    // Koali nickt, solange die Ansage läuft. Löst ein neuer Hinweis die Ansage ab, endet die alte
-    // sofort; ihr Ende darf das Nicken dann nicht abschalten, das erledigt die neue.
-    const id = ++hintSayId;
-    guide?.talk(true);
-    void audio.say(lastHintLine).then(() => {
-      if (id === hintSayId) guide?.talk(false);
-    });
+    // Koali nickt, solange die Ansage läuft (siehe sayWith).
+    void sayWith(scene, guide, lastHintLine);
   }
 }
 

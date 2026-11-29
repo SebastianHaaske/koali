@@ -51,6 +51,29 @@ function call(page: Page, method: string, arg?: string): Promise<void> {
   );
 }
 
+/**
+ * Tempo aller Tweens der Testszene (1 = normal). Verlangsamt lassen sich Augenblicke mitten in einer
+ * Bewegung sicher treffen; Zeitgeber (z. B. der für die Fest-Knöpfe) laufen dabei normal weiter.
+ */
+function tweenSpeed(page: Page, speed: number): Promise<void> {
+  return page.evaluate((s) => {
+    window.__koali!.game.scene.getScene('test-bausteine').tweens.timeScale = s;
+  }, speed);
+}
+
+/** Tippt in Abständen auf den Punkt, bis der Merker (`again` oder `back`) zum ersten Mal zählt. */
+async function tapUntil(page: Page, where: Point, counter: 'again' | 'back'): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        if ((await state(page))[counter] === 0) await page.mouse.click(where.x, where.y);
+        return (await state(page))[counter];
+      },
+      { intervals: [150], timeout: 20_000 },
+    )
+    .toBe(1);
+}
+
 /** Abstand zweier Punkte in CSS-Pixeln. */
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -240,8 +263,10 @@ test('Fest: Knöpfe erscheinen erst nach dem Konfetti, groß genug, und lösen g
 
   const nochmal = await pointOf(page, 'fest-nochmal');
   const zurueck = await pointOf(page, 'fest-zurueck');
+  // Die Knöpfe zählen erst nach dem Aufploppen: tippen, bis es zählt, dann dreimal schnell hinterher.
+  await tapUntil(page, nochmal, 'again');
   for (let i = 0; i < 3; i++) await page.mouse.click(nochmal.x, nochmal.y);
-  await expect.poll(async () => (await state(page)).again).toBe(1);
+  expect((await state(page)).again).toBe(1);
   // Nach der Wahl zählt auch der andere Knopf nicht mehr (sonst liefen zwei Wege zugleich los).
   await page.mouse.click(zurueck.x, zurueck.y);
   await page.mouse.click(nochmal.x, nochmal.y);
@@ -258,9 +283,9 @@ test('Fest: der Zurück-Knopf meldet genau einmal', async ({ page }) => {
   await call(page, 'fest');
   await expect.poll(() => page.evaluate(() => window.__koali!.pointOf('fest-zurueck') !== null), { timeout: 20_000 }).toBe(true);
   const zurueck = await pointOf(page, 'fest-zurueck');
+  await tapUntil(page, zurueck, 'back');
   for (let i = 0; i < 3; i++) await page.mouse.click(zurueck.x, zurueck.y);
-  await expect.poll(async () => (await state(page)).back).toBe(1);
-  expect((await state(page)).again).toBe(0);
+  expect(await state(page)).toMatchObject({ again: 0, back: 1 });
 });
 
 test('Hinweis: Ziel wackelt, Koali zeigt zur richtigen Seite, Ansage läuft, Zähler zählt', async ({ page }) => {
@@ -417,4 +442,157 @@ test('Sprechen: Koali nickt sanft, solange talk an ist, und steht danach wieder 
   expect((await nod()).talking).toBe(true);
   await call(page, 'talk', 'off');
   await expect.poll(nod, { timeout: 15_000 }).toEqual({ talking: false, angle: 0 });
+});
+
+test('Zwei ziehbare Objekte: ein zweiter Finger kann während des Ziehens kein zweites Objekt greifen', async ({ page }) => {
+  await openBausteine(page);
+  const start = await pointOf(page, 'ziehding');
+  const start2 = await pointOf(page, 'ziehding2');
+  const daneben = await pointOf(page, 'daneben');
+  const zielA = await pointOf(page, 'ziel:a');
+  const zielB = await pointOf(page, 'ziel:b');
+
+  const f1 = { id: 0, ...start };
+  await touch(page, 'touchstart', [f1], [f1]);
+  const f1Moved = { id: 0, ...daneben };
+  await touch(page, 'touchmove', [f1Moved], [f1Moved]);
+  await expectAt(page, 'ziehding', daneben);
+
+  // Der zweite Finger greift das zweite Objekt und zieht es auf Ziel b: Es darf sich nicht rühren.
+  const f2 = { id: 1, ...start2 };
+  await touch(page, 'touchstart', [f2], [f1Moved, f2]);
+  const f2Moved = { id: 1, ...zielB };
+  await touch(page, 'touchmove', [f2Moved], [f1Moved, f2Moved]);
+  await touch(page, 'touchend', [f2Moved], [f1Moved]);
+  await expectAt(page, 'ziehding2', start2);
+  expect((await state(page)).drops).toEqual([]);
+
+  // Der erste Finger legt auf Ziel a ab: genau eine Meldung.
+  const f1OnA = { id: 0, ...zielA };
+  await touch(page, 'touchmove', [f1OnA], [f1OnA]);
+  await touch(page, 'touchend', [f1OnA], []);
+  await expect.poll(async () => (await state(page)).drops).toEqual(['a']);
+  await expectAt(page, 'ziehding2', start2);
+
+  // Danach ist die Sperre wieder frei: Das zweite Objekt lässt sich ziehen.
+  await page.mouse.move(start2.x, start2.y);
+  await page.mouse.down();
+  await page.mouse.move(zielB.x, zielB.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).drops).toEqual(['a', '2:b']);
+});
+
+test('Nicht angenommenes Ziel: onDrop liefert false, das Objekt gleitet von selbst an seinen Platz zurück', async ({ page }) => {
+  await openBausteine(page, { reject: 'b' });
+  const start = await pointOf(page, 'ziehding');
+  const zielB = await pointOf(page, 'ziel:b');
+  const daneben = await pointOf(page, 'daneben');
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(zielB.x, zielB.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).drops).toEqual(['b']);
+  await expectAt(page, 'ziehding', start);
+
+  // Wird das Objekt mitten im Zurückgleiten wieder gegriffen und daneben losgelassen, bleibt sein
+  // Platz der ursprüngliche (nicht die Stelle, an der es gerade unterwegs war).
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(zielB.x, zielB.y, { steps: 8 });
+  // Stark verlangsamt, damit das Zurückgleiten beim erneuten Greifen sicher noch läuft.
+  await tweenSpeed(page, 0.01);
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).drops).toEqual(['b', 'b']);
+  await page.mouse.down();
+  await tweenSpeed(page, 1);
+  await page.mouse.move(daneben.x, daneben.y, { steps: 4 });
+  await expectAt(page, 'ziehding', daneben);
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).drops).toEqual(['b', 'b', null]);
+  await expectAt(page, 'ziehding', start);
+});
+
+test('Angenommenes Ziel: das Objekt bleibt liegen, sendHome und späteres Danebenlegen führen an den ursprünglichen Platz', async ({ page }) => {
+  await openBausteine(page);
+  const start = await pointOf(page, 'ziehding');
+  const zielA = await pointOf(page, 'ziel:a');
+  const daneben = await pointOf(page, 'daneben');
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(zielA.x, zielA.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).drops).toEqual(['a']);
+  await expectAt(page, 'ziehding', zielA);
+
+  // Vom Ziel aus daneben gelegt: zurück an den Startplatz, nicht zurück auf das Ziel.
+  await page.mouse.down();
+  await page.mouse.move(daneben.x, daneben.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).drops).toEqual(['a', null]);
+  await expectAt(page, 'ziehding', start);
+
+  // Die Szene kann das Objekt auch selbst zurückschicken (z. B. nach einer späteren Prüfung).
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(zielA.x, zielA.y, { steps: 8 });
+  await page.mouse.up();
+  await expectAt(page, 'ziehding', zielA);
+  await call(page, 'sendHome');
+  await expectAt(page, 'ziehding', start);
+  expect((await state(page)).drops).toEqual(['a', null, 'a']);
+});
+
+test('Zerstörtes Objekt: seine Anmeldungen verschwinden, die Sperre bleibt nicht hängen', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openBausteine(page);
+  type Counts = { move: number; up: number; upOutside: number; resize: number };
+  const counts = (): Promise<Counts> =>
+    page.evaluate(() => {
+      const s = window.__koali!.game.scene.getScene('test-bausteine') as unknown as { listenerCounts(): Counts };
+      return s.listenerCounts();
+    });
+  const before = await counts();
+  const start2 = await pointOf(page, 'ziehding2');
+  const daneben = await pointOf(page, 'daneben');
+  // Mitten im Ziehen zerstört: der härteste Fall.
+  await page.mouse.move(start2.x, start2.y);
+  await page.mouse.down();
+  await page.mouse.move(daneben.x, daneben.y, { steps: 4 });
+  await call(page, 'destroySecond');
+  const after = await counts();
+  expect(after).toEqual({ move: before.move - 1, up: before.up - 1, upOutside: before.upOutside - 1, resize: before.resize - 1 });
+  await page.mouse.up();
+  expect((await state(page)).drops).toEqual([]);
+
+  // Das andere Objekt lässt sich danach ziehen (die Sperre der Szene ist frei).
+  const start = await pointOf(page, 'ziehding');
+  const zielA = await pointOf(page, 'ziel:a');
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(zielA.x, zielA.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).drops).toEqual(['a']);
+  expect(errors).toEqual([]);
+});
+
+test('Fest: Antippen während des Aufploppens der Knöpfe zählt noch nicht, danach genau einmal', async ({ page }) => {
+  await openBausteine(page);
+  await call(page, 'fest');
+  // Verlangsamt dehnt sich das Aufploppen; der Zeitgeber, der die Knöpfe bringt, läuft normal.
+  await tweenSpeed(page, 0.02);
+  // Warten, bis der Knopf mitten im Aufploppen schon gut treffbar ist.
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__koali!.boundsOf('fest-nochmal')))?.width ?? 0, { timeout: 30_000 })
+    .toBeGreaterThan(40);
+  const nochmal = await pointOf(page, 'fest-nochmal');
+  for (let i = 0; i < 3; i++) await page.mouse.click(nochmal.x, nochmal.y);
+  await page.waitForTimeout(200);
+  expect(await state(page)).toMatchObject({ again: 0, back: 0 });
+
+  // Nach dem Aufploppen zählt das Antippen, und zwar genau einmal.
+  await tweenSpeed(page, 1);
+  await tapUntil(page, nochmal, 'again');
+  for (let i = 0; i < 3; i++) await page.mouse.click(nochmal.x, nochmal.y);
+  expect(await state(page)).toMatchObject({ again: 1, back: 0 });
 });
