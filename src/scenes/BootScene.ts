@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { validateManifest } from '../core/content';
 import type { AssetManifest } from '../core/content';
 import { loadManifest } from '../core/content-loader';
+import { GLOBAL_VOICE_PREFIXES, splitVoiceKeys, voiceManifest } from '../core/voice-keys';
+import texteJson from '../../content/locales/de/texte.json';
 
 /** Figuren, deren Beschreibung (content/characters/<id>.json) beim Start in den Cache kommt. */
 const CHARACTERS = ['koali'];
@@ -33,6 +35,10 @@ export class BootScene extends Phaser.Scene {
     } catch (e) {
       console.warn(`Manifest nicht verfügbar, starte ohne Inhalte: ${(e as Error).message}`);
     }
+    // Globale Ansagen (Start, Hub, Lob, Ermutigung, Hinweis, Fest) kommen aus dem Textkatalog.
+    // Die Dateien liegen erst nach der Sprachproduktion vor; bis dahin 404 und bleibt der Ton stumm.
+    const voice = voiceManifest(splitVoiceKeys(Object.keys(texteJson), GLOBAL_VOICE_PREFIXES).global);
+    manifest = { images: manifest.images, audio: { ...manifest.audio, ...voice.audio } };
     void loadManifest(this, manifest).then(() => this.scene.start('start'));
   }
 }

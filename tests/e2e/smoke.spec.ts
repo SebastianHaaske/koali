@@ -1,6 +1,52 @@
 import { test, expect } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali, kein Laufzeit-Import
-import { enterTierwelt } from './helpers';
+import { readFileSync } from 'node:fs';
+import { activeScene, enterAufgaben, enterTierwelt } from './helpers';
+
+// Kurzer Ton als Ersatz für noch nicht gelieferte Sprachdateien (derselbe wie das Plopp).
+const POP = readFileSync('content/audio/sfx/pop.mp3');
+const hasAudio = (page: import('@playwright/test').Page, key: string): Promise<boolean> =>
+  page.evaluate((k) => window.__koali!.game.cache.audio.exists(k), key);
+
+// Sprachdateien werden über den Textkatalog geladen: Globale Ansagen holt die Lade-Szene, die
+// spielbezogenen die Tierwelt. Hier liefert page.route eine Testdatei, als wäre sie schon da.
+test('Sprachdatei lob.1 wird angefragt, geladen und nach einer richtigen Antwort gespielt', async ({ page }) => {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+  await page.route(/\/voice\/lob\.\d+\.mp3$/, (r) => r.fulfill({ body: POP, contentType: 'audio/mpeg' }));
+  const request = page.waitForRequest(/\/voice\/lob\.1\.mp3$/);
+  await enterAufgaben(page, 1);
+  await request;
+  expect(await hasAudio(page, 'voice/lob.1')).toBe(true);
+  // Eine richtige Antwort lösen: das Lob wird gesprochen (Protokoll) und seine Datei lag im Cache.
+  const t = (await page.evaluate(() => window.__koali!.task()))!;
+  await expect.poll(() => page.evaluate(() => window.__koali!.roundState()?.locked === false)).toBe(true);
+  const p = (await page.evaluate((n) => window.__koali!.pointOf(n), t.target))!;
+  await page.mouse.click(p.x, p.y);
+  await expect.poll(() => page.evaluate(() => window.__koali!.audioLog().some((l) => l.startsWith('say:voice/lob.')))).toBe(true);
+  const spoken = (await page.evaluate(() => window.__koali!.audioLog())).find((l) => l.startsWith('say:voice/lob.'))!.slice(4);
+  expect(await hasAudio(page, spoken)).toBe(true);
+  expect(warnings.filter((w) => w.includes(`"${spoken}" fehlt`))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('spielbezogene Sprachdatei tier.kuh lädt die Tierwelt, fehlende Dateien stören nicht', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Der Vorschau-Server beantwortet fehlende Dateien mit der Startseite (Status 200); das echte
+  // Hosting liefert 404. Darum wird 404 hier ausdrücklich nachgestellt (die spätere Route gilt zuerst).
+  await page.route(/\/voice\/.*\.mp3$/, (r) => r.fulfill({ status: 404 }));
+  await page.route(/\/voice\/tier\.kuh\.mp3$/, (r) => r.fulfill({ body: POP, contentType: 'audio/mpeg' }));
+  await enterTierwelt(page);
+  expect(await activeScene(page)).toBe('tierwelt-frei');
+  await expect.poll(() => hasAudio(page, 'voice/tier.kuh')).toBe(true);
+  // Alle anderen Sprachdateien gibt es noch nicht (404): das Spiel läuft trotzdem, Tiere stehen da.
+  // (Ob WebKit für 404-Töne einen leeren Cache-Eintrag anlegt, ist Sache von Phaser, darum keine Prüfung darauf.)
+  await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('tier:kuh') !== null)).toBe(true);
+  expect(errors).toEqual([]);
+});
 
 // Fehlende Datei darf das Spiel nicht stoppen: Die Tierwelt öffnet trotz fehlendem Kuh-Bild,
 // die Kuh erscheint als Ersatzkreis, kein pageerror.

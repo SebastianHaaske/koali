@@ -13,7 +13,7 @@ import { answer, lock, nextTask, startRound, unlock, type AnswerOutcome, type Ro
 import { sayWith } from '../../core/say';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { parseSeed, seededRandom } from '../../core/seed';
-import { CATALOG, CONFIG, ENCOURAGE_LINES, MANIFEST, PRAISE_LINES, TASK_CHARACTERS } from './catalog';
+import { CATALOG, CONFIG, ENCOURAGE_LINES, GAME_MANIFEST, PRAISE_LINES, TASK_CHARACTERS } from './catalog';
 import { makeRound, type TierweltTask } from './levels';
 import { burstStars } from './pieces';
 import { taskFrame } from './task-layout';
@@ -147,7 +147,7 @@ export class TaskScene extends Phaser.Scene {
       this.touched = true;
     });
 
-    void loadGameContent(this, { manifest: MANIFEST, characters: TASK_CHARACTERS }).then((current) => {
+    void loadGameContent(this, { manifest: GAME_MANIFEST, characters: TASK_CHARACTERS }).then((current) => {
       // `false`: Wer inzwischen gegangen ist oder die Szene erneut betreten hat, bekommt aus dem
       // alten Ladevorgang keine Runde mehr.
       if (current) this.build();

@@ -44,3 +44,22 @@ Notizen:
 - spiel läuft flüssig
 - tiere sind scharf
 - Ja, ie Elemente Akku und Uhr sieht man
+
+## Meilenstein 2, Teil A: Tierwelt mit Aufgaben
+
+Vorab: Sprache fehlt noch, es ist nur das Plopp zu hören. Die Stufe 2 (Geräusch-Rätsel) ist bis zur Lieferung der Tierlaute ein Ratespiel. Stufen wählt man über die Adresse, zum Beispiel `https://sebastianhaaske.github.io/koali/?stufe=3` für Stufe 3 (`?stufe=1` bis `?stufe=5`). Ohne Angabe gilt Stufe 1.
+
+- [ ] Freies Spiel: alle acht Tiere (Kuh, Schwein, Schaf, Pferd, Huhn, Ente, Hund, Katze) sind zu sehen und reagieren aufs Antippen
+- [ ] Stufe 1 (`?stufe=1`): „Finde“ ein Tier antippen, richtig und falsch ausprobieren
+- [ ] Stufe 2 (`?stufe=2`): Geräusch-Rätsel, Tiere antippen (ohne Tierlaute nur raten)
+- [ ] Stufe 3 (`?stufe=3`): Tier zum Futter oder zur Mama ziehen
+- [ ] Stufe 4 (`?stufe=4`): Schatten dem richtigen Tier zuordnen
+- [ ] Stufe 5 (`?stufe=5`): Tiere sortieren
+- [ ] Ziehen mit dem Finger: Tier folgt dem Finger, bei falschem Ziel oder Loslassen daneben gleitet es zurück
+- [ ] Hinweis nach Warten: etwa sechs Sekunden nichts tun, das Richtige leuchtet oder wackelt
+- [ ] Falsche Antwort: freundliches Wackeln, nach dem zweiten Fehlversuch leuchtet die richtige Antwort
+- [ ] Fest am Ende der Runde: Sterne, danach „nochmal“ oder zurück zur Wiese
+- [ ] Drehen mitten in der Aufgabe: alles ordnet sich neu, nichts bleibt hängen
+- [ ] Statusleiste: Das Spielbild läuft hinter Uhr und Akku weiter (Home-Bildschirm-App neu vom Home-Bildschirm starten, falls die alte Version noch zwischengespeichert ist)
+
+Notizen:

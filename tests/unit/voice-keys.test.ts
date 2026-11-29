@@ -1,5 +1,29 @@
 import { describe, expect, test } from 'vitest';
-import { isVoiceKey, voicePath } from '../../src/core/voice-keys';
+import { GLOBAL_VOICE_PREFIXES, isVoiceKey, splitVoiceKeys, voiceManifest, voicePath } from '../../src/core/voice-keys';
+
+describe('voiceManifest und splitVoiceKeys', () => {
+  test('voiceManifest macht aus Schlüsseln ein Audio-Manifest ohne Bilder', () => {
+    expect(voiceManifest(['voice/lob.1'])).toEqual({ images: {}, audio: { 'voice/lob.1': 'audio/de/voice/lob.1.mp3' } });
+    expect(voiceManifest([])).toEqual({ images: {}, audio: {} });
+  });
+
+  test('voiceManifest wirft bei ungültigem Schlüssel', () => {
+    expect(() => voiceManifest(['lob.1'])).toThrow(/lob\.1/);
+  });
+
+  test('splitVoiceKeys trennt nach Präfix, ohne Schlüssel zu verlieren oder zu doppeln', () => {
+    const keys = ['voice/lob.1', 'voice/tier.kuh', 'voice/hub.tierwelt', 'voice/aufgabe.finde.1', 'voice/fest.geschafft'];
+    const { global, game } = splitVoiceKeys(keys, GLOBAL_VOICE_PREFIXES);
+    expect(global).toEqual(['voice/lob.1', 'voice/hub.tierwelt', 'voice/fest.geschafft']);
+    expect(game).toEqual(['voice/tier.kuh', 'voice/aufgabe.finde.1']);
+  });
+
+  test('splitVoiceKeys: Präfix muss den Bereich ganz treffen, "voice/lobby.x" ist nicht global', () => {
+    const { global, game } = splitVoiceKeys(['voice/lobby.x'], GLOBAL_VOICE_PREFIXES);
+    expect(global).toEqual([]);
+    expect(game).toEqual(['voice/lobby.x']);
+  });
+});
 
 describe('voice-keys', () => {
   test('voicePath macht aus dem Schlüssel den Dateipfad', () => {

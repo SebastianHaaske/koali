@@ -11,7 +11,8 @@ import { readSafeInsets } from '../../core/insets';
 import { BG_HEIGHT, BG_WIDTH, computeLayout, type Layout } from '../../core/layout';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { validateAnimals, type AnimalDef } from './animals';
-import { animalLayout, parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
+import { GAME_MANIFEST } from './catalog';
+import { animalLayout,parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
 
 /** Bilder des Spiels, geprüft beim Laden des Moduls. */
 const MANIFEST = validateManifest(manifestJson);
@@ -88,7 +89,7 @@ export class FreePlayScene extends Phaser.Scene {
     addHomeButton(this);
     installTapSpark(this);
 
-    void loadGameContent(this, { manifest: MANIFEST, characters: CHARACTERS }).then((current) => {
+    void loadGameContent(this, { manifest: GAME_MANIFEST, characters: CHARACTERS }).then((current) => {
       // `false`: Wer inzwischen zurück zum Hub gegangen ist oder die Tierwelt erneut betreten hat,
       // bekommt aus dem alten Ladevorgang keine Tiere mehr (sie stünden sonst doppelt).
       if (current) this.buildScene();

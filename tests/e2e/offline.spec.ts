@@ -7,6 +7,10 @@ test('Offline: nach dem ersten Laden startet das Spiel und die Tierwelt öffnet 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
+  // Noch fehlende Sprachdateien: Der Vorschau-Server antwortet mit der Startseite (Status 200),
+  // das echte Hosting mit 404. Letzteres wird nachgestellt, sonst scheitert Chromiums Audio-Dekoder.
+  await context.route(/\/audio\/de\/voice\//, (r) => r.fulfill({ status: 404 }));
+
   // Online laden und warten, bis der Service Worker den Cache gefüllt hat und die Seite steuert.
   await page.goto('/?test=1');
   await expect.poll(() => activeScene(page)).toBe('start');
@@ -22,6 +26,8 @@ test('Offline: nach dem ersten Laden startet das Spiel und die Tierwelt öffnet 
   page.on('requestfailed', (r) => failed.push(r.url()));
   await enterTierwelt(page); // lädt neu mit ?test=1, Start -> Hub -> Tierwelt
   await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('tier:kuh') !== null)).toBe(true);
-  expect(failed).toEqual([]);
+  // Sprachdateien fehlen noch (Teil B liefert sie): Ihre Anfragen scheitern auch online mit 404 und
+  // bleiben still. Sobald sie existieren und vorab gecacht sind, fällt diese Ausnahme weg (Task 12).
+  expect(failed.filter((u) => !u.includes('/audio/de/voice/'))).toEqual([]);
   expect(errors).toEqual([]);
 });
