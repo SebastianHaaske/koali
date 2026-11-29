@@ -3,14 +3,18 @@
 //
 // Warum: Das Spiel soll vollständig laufen und testbar sein, bevor die endgültigen Bilder aus
 // Canva da sind. Die Platzhalter folgen dem Stil der ersten Platzhalter (weiche Formen, keine
-// Konturen, ein Körper mit Kopf, Ohren und Schatten) und werden später durch die echten
-// Grafiken unter demselben Dateinamen ersetzt.
+// Konturen, ein Körper mit Kopf, Ohren und Schatten).
+//
+// Echte Grafiken liegen als .webp unter demselben Schlüssel (kuh_stehen.webp statt
+// kuh_stehen.svg). Gibt es zu einem Schlüssel schon eine .webp-Datei, legt das Skript KEIN
+// SVG mehr an: Sonst käme der Platzhalter nach dem Entfernen bei jedem Lauf wieder zurück
+// und landete unbenutzt im Repo und im Offline-Speicher der App.
 //
 // Schutz vor Überschreiben: Jedes erzeugte SVG trägt den Kommentar `generiert: make-placeholders`.
 // Ohne `--force` schreibt das Skript nur Dateien, die noch NICHT existieren. Mit `--force`
 // überschreibt es zusätzlich Dateien, die dieses Kennzeichen tragen (also eigene frühere
-// Ausgaben). Dateien ohne Kennzeichen, etwa die handgemachten kuh_stehen, schaf_stehen und
-// huhn_stehen oder später echte Grafik, werden nie angefasst, auch nicht mit `--force`.
+// Ausgaben). Dateien ohne Kennzeichen, etwa die handgemachten schaf_stehen und
+// huhn_stehen, werden nie angefasst, auch nicht mit `--force`.
 // Soll ein Platzhalter doch ersetzt werden, die Datei vorher löschen.
 // Das Ergebnis ist deterministisch: zwei Läufe liefern byte-gleiche Dateien.
 // Ausgabe: eine JSON-Zeile {"status":"ok","written":N,"skipped":M}, Exit 0. `skipped` zählt
@@ -153,6 +157,11 @@ mkdirSync(imagesDir, { recursive: true });
 let written = 0;
 let skipped = 0;
 for (const [key, text] of allPlaceholders()) {
+  // Echte Grafik vorhanden: Platzhalter nicht neu anlegen (Begründung im Dateikopf).
+  if (existsSync(join(imagesDir, `${key}.webp`))) {
+    skipped += 1;
+    continue;
+  }
   const file = join(imagesDir, `${key}.svg`);
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : null;
   if (!mayOverwrite(existing, force)) {
