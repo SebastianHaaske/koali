@@ -2,5 +2,12 @@
   "id": "pferd",
   "poses": { "stehen": "pferd_stehen", "freut-sich": "pferd_freut-sich", "laut": "pferd_laut" },
   "idlePose": "stehen",
+  "eyeOverlay": {
+    "image": "pferd_augen-zu",
+    "x": 85,
+    "y": 195,
+    "width": 205,
+    "height": 95
+  },
   "tapPoses": ["freut-sich", "laut"]
 }

@@ -2,7 +2,7 @@ import { makeDraggable, type DropTarget } from '../../core/drag';
 import type { AnimalCatalog } from './animals';
 import type { TierweltTask } from './levels';
 import { figurePiece, foodPiece, shadowPiece, type Piece } from './pieces';
-import { dropRadius, FIGURE_HEIGHT, FIGURE_WIDTH, figureScale, fitInBox, FOOD_FILL, gridCells, splitField } from './task-layout';
+import { dropRadius, FIGURE_HEIGHT, FIGURE_WIDTH, figureScale, gridCells, splitField } from './task-layout';
 import { DEPTH_ITEM, DEPTH_TARGET, type TaskHost, type TaskView } from './task-view';
 
 /** Die Aufgaben mit einer Figur und mehreren Zielen: Stufe 3 (Mama, Futter) und Stufe 4 (Schatten). */
@@ -59,7 +59,7 @@ export function createDragView(host: TaskHost, task: DragTask, catalog: AnimalCa
   /** Legt die richtig abgelegte Figur verkleinert vorn rechts auf ihr Ziel, sodass beide zu sehen sind. */
   const placeOnTarget = (): void => {
     if (!placedOn) return;
-    item.place(placedOn.obj.x + targetCell.width * 0.16, placedOn.obj.y + targetCell.height * 0.14, itemScale * PLACED_SHRINK);
+    item.place(placedOn.obj.x + targetCell.width * 0.16, placedOn.obj.y + targetCell.height * 0.14, itemScale * PLACED_SHRINK, 0);
   };
 
   item.obj.setInteractive();
@@ -92,23 +92,16 @@ export function createDragView(host: TaskHost, task: DragTask, catalog: AnimalCa
       dropTargets = [];
       targets.forEach((target, i) => {
         const cell = cells[i]!;
-        // Futter füllt nur einen Teil seines Kastens, und ein breites Bild (Knochen) ist niedrig.
-        // Die kürzere Seite des gezeichneten Bildes muss aber ein Touch-Ziel (minTouch) bleiben:
-        // Daraus folgt der verlangte Kasten (er wird um das Verhältnis Kasten zu kurzer Seite größer).
-        let minBox = layout.minTouch;
-        if (targetHeight !== FIGURE_HEIGHT) {
-          const image = target.obj as Phaser.GameObjects.Image;
-          const drawn = fitInBox({ width: image.width, height: image.height }, { width: FIGURE_WIDTH, height: targetHeight }, FOOD_FILL);
-          minBox = (layout.minTouch * FIGURE_WIDTH) / Math.max(1, Math.min(drawn.width, drawn.height));
-        }
-        target.place(cell.x, cell.y, figureScale(cell, layout.unit, minBox, targetHeight));
+        // Die Mindestgröße (minTouch) gilt für die Berührungsfläche, nicht fürs Bild: Futter und schmale
+        // Tiere bleiben unverzerrt und klein, `place` legt die Fläche mittig darum (siehe touch.ts).
+        target.place(cell.x, cell.y, figureScale(cell, layout.unit, layout.minTouch, targetHeight), layout.minTouch);
         dropTargets.push({ id: target.id, x: cell.x, y: cell.y, radius: dropRadius(cell, layout.minTouch) });
       });
       targetCell = { width: cells[0]!.width, height: cells[0]!.height };
       const home = gridCells(bottom, 1, FIGURE_WIDTH / FIGURE_HEIGHT)[0]!;
       itemScale = figureScale(home, layout.unit, layout.minTouch);
       if (placedOn) placeOnTarget();
-      else item.place(home.x, home.y, itemScale);
+      else item.place(home.x, home.y, itemScale, layout.minTouch);
     },
     hintTarget: () => solution.obj,
     onHint: () => {

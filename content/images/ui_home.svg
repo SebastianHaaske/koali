@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!-- Platzhalter: kleines Haus, weich. -->
-  <!-- generiert: make-placeholders -->
-  <circle cx="128" cy="128" r="118" fill="#FDF3E1"/>
-  <rect x="68" y="120" width="120" height="94" rx="14" fill="#F3E6D3"/>
-  <path d="M52 128 L128 52 L204 128 Z" fill="#F4B6A6" stroke="#F4B6A6" stroke-width="16" stroke-linejoin="round"/>
-  <rect x="108" y="150" width="40" height="64" rx="14" fill="#C9A27A"/>
-</svg>

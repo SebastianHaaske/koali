@@ -2,5 +2,12 @@
   "id": "ente",
   "poses": { "stehen": "ente_stehen", "freut-sich": "ente_freut-sich", "laut": "ente_laut" },
   "idlePose": "stehen",
+  "eyeOverlay": {
+    "image": "ente_augen-zu",
+    "x": 80,
+    "y": 170,
+    "width": 262,
+    "height": 115
+  },
   "tapPoses": ["freut-sich", "laut"]
 }

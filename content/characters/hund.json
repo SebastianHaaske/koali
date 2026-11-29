@@ -2,5 +2,12 @@
   "id": "hund",
   "poses": { "stehen": "hund_stehen", "freut-sich": "hund_freut-sich", "laut": "hund_laut" },
   "idlePose": "stehen",
+  "eyeOverlay": {
+    "image": "hund_augen-zu",
+    "x": 390,
+    "y": 82,
+    "width": 310,
+    "height": 223
+  },
   "tapPoses": ["freut-sich", "laut"]
 }

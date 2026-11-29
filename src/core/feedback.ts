@@ -93,7 +93,7 @@ export function installTapSpark(scene: Phaser.Scene): void {
 const HOME_SIZE = 88;
 /** Abstand des Knopfs zum Rand des sicheren Bereichs in CSS-Pixeln. */
 const HOME_MARGIN = 16;
-/** Schlüssel des Bildes aus dem globalen Manifest (Platzhalter-SVG, später das echte Haus-Bild). */
+/** Schlüssel des Bildes aus dem globalen Manifest (das Haus-Bild als WebP). */
 const HOME_IMAGE = 'ui_home';
 /** Schlüssel der selbst gezeichneten Knopf-Textur (Rückfall, wenn das Bild nicht geladen werden konnte). */
 const HOME_TEXTURE = 'ui_home_gezeichnet';
@@ -105,7 +105,7 @@ const HOME_TEXTURE_SIZE = HOME_SIZE * MAX_DPR;
  * geladen wurde, sonst die gezeichnete Textur `ui_home_gezeichnet`.
  * Warum die Unterscheidung: Der Lader legt für ein Bild, das fehlt oder nicht lesbar ist, unter
  * demselben Schlüssel einen namenlosen Pastellkreis an. Den würde der Knopf sonst anzeigen, statt
- * ein erkennbares Haus. Der Ersatzkreis ist eine Leinwand-Textur (Canvas), ein geladenes SVG ein Bild.
+ * ein erkennbares Haus. Der Ersatzkreis ist eine Leinwand-Textur (Canvas), ein geladenes Bild (WebP oder SVG) ein Image.
  */
 function homeTextureKey(scene: Phaser.Scene): string {
   if (scene.textures.exists(HOME_IMAGE)) {

@@ -2,5 +2,12 @@
   "id": "schaf",
   "poses": { "stehen": "schaf_stehen", "freut-sich": "schaf_freut-sich", "laut": "schaf_laut" },
   "idlePose": "stehen",
+  "eyeOverlay": {
+    "image": "schaf_augen-zu",
+    "x": 145,
+    "y": 190,
+    "width": 295,
+    "height": 145
+  },
   "tapPoses": ["freut-sich", "laut"]
 }

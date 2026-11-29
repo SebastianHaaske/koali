@@ -59,7 +59,8 @@ async function pinStarToLargest(page: Page): Promise<void> {
   });
 }
 
-test('Tierwelt: kein Tier überlappt ein anderes, den Stern (größte Pulsgröße) oder den Zurück-Knopf, in allen Formaten', async ({ page }) => {
+// Geprüft werden die Berührungsflächen (hitBoundsOf): Größere Tippflächen dürfen keinen Nachbarn auslösen.
+test('Tierwelt: keine Berührungsfläche eines Tiers überlappt eine andere, den Stern (größte Pulsgröße) oder den Zurück-Knopf, in allen Formaten', async ({ page }) => {
   await enterTierwelt(page);
   await waitForAnimals(page);
   await pinStarToLargest(page);
@@ -69,7 +70,7 @@ test('Tierwelt: kein Tier überlappt ein anderes, den Stern (größte Pulsgröß
     // Nach dem Drehen ordnet Phaser erst im nächsten Bild neu an: warten, bis alles im Bild liegt.
     await expect
       .poll(async () => {
-        const rects = await page.evaluate((ns) => ns.map((n) => ({ n, b: window.__koali!.boundsOf(n)! })), names);
+        const rects = await page.evaluate((ns) => ns.map((n) => ({ n, b: window.__koali!.hitBoundsOf(n)! })), names);
         const problems: string[] = [];
         for (const { n, b } of rects) {
           if (b.x < -0.5 || b.y < -0.5 || b.x + b.width > width + 0.5 || b.y + b.height > height + 0.5) problems.push(`${n} ragt hinaus`);
@@ -88,14 +89,16 @@ test('Tierwelt: kein Tier überlappt ein anderes, den Stern (größte Pulsgröß
   }
 });
 
-test('Tierwelt: jedes Tier ist mindestens 88×88 CSS-Pixel groß, in allen Formaten', async ({ page }) => {
+// Die Mindestgröße gilt für die Berührungsfläche (hitBoundsOf), nicht für das sichtbare Bild: Die Tiere
+// sind unterschiedlich breit (Ente schmal) und bleiben unverzerrt; die Fläche liegt mittig um das Bild.
+test('Tierwelt: die Berührungsfläche jedes Tiers ist mindestens 88×88 CSS-Pixel groß, in allen Formaten', async ({ page }) => {
   await enterTierwelt(page);
   await waitForAnimals(page);
   for (const [width, height] of FORMATS) {
     await page.setViewportSize({ width, height });
     await expect
       .poll(async () => {
-        const rects = await page.evaluate((ns) => ns.map((n) => ({ n, b: window.__koali!.boundsOf(n)! })), ANIMALS);
+        const rects = await page.evaluate((ns) => ns.map((n) => ({ n, b: window.__koali!.hitBoundsOf(n)! })), ANIMALS);
         const small = rects.filter(({ b }) => b.width < 88 - 0.01 || b.height < 88 - 0.01).map(({ n, b }) => `${n} ${b.width.toFixed(1)}×${b.height.toFixed(1)}`);
         return small.length === 0 ? 'ok' : `${width}×${height}: ${small.join(', ')}`;
       })

@@ -6,6 +6,7 @@ import { loadGameContent } from '../../core/game-assets';
 import { readSafeInsets } from '../../core/insets';
 import { BG_HEIGHT, BG_WIDTH, computeLayout, type Layout } from '../../core/layout';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
+import { applyTouchArea } from '../../core/touch';
 import type { AnimalDef } from './animals';
 import { CATALOG, GAME_MANIFEST } from './catalog';
 import { animalLayout, parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
@@ -172,6 +173,8 @@ export class FreePlayScene extends Phaser.Scene {
     for (const { character, spotIndex } of this.animals) {
       const c = centers[spotIndex]!;
       character.setPosition(layout.safe.x + c.x, layout.safe.y + c.y).setScale(scale);
+      // Berührungsfläche mindestens minTouch, auch für schmale Tiere (Ente); das Bild bleibt unverzerrt.
+      applyTouchArea(character, layout.minTouch);
     }
 
     if (this.startButton) {

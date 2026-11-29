@@ -76,10 +76,10 @@ test('Zurück-Knopf nutzt das geladene Bild ui_home', async ({ page }) => {
   expect(await homeTextureKey(page)).toBe('ui_home');
 });
 
-test('Zurück-Knopf nutzt die gezeichnete Textur, wenn ui_home.svg fehlt (kein namenloser Ersatzkreis)', async ({ page }) => {
+test('Zurück-Knopf nutzt die gezeichnete Textur, wenn ui_home.webp fehlt (kein namenloser Ersatzkreis)', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.route('**/ui_home.svg', (r) => r.abort());
+  await page.route('**/ui_home.webp', (r) => r.abort());
   await enterTierwelt(page);
   expect(await homeTextureKey(page)).toBe('ui_home_gezeichnet');
   // Beweist, dass die Sperre griff: Unter dem Bildschlüssel liegt nur der 256 Pixel große Ersatzkreis.
@@ -126,13 +126,13 @@ test('loadManifest funktioniert aus create() einer Szene ohne preload, auch mit 
   await expect.poll(() => page.evaluate(() => window.__koali!.activeScene())).toBe('start');
   const breiten = await page.evaluate(async () => {
     await window.__koali!.loadInFreshScene({
-      images: { 'test-echt': 'images/schaf_stehen.svg', 'test-fehlt': 'images/gibt-es-nicht.svg' },
+      images: { 'test-echt': 'images/schaf_stehen.webp', 'test-fehlt': 'images/gibt-es-nicht.svg' },
       audio: {},
     });
     const t = window.__koali!.game.textures;
     return { echt: t.get('test-echt').getSourceImage().width, fehlt: t.get('test-fehlt').getSourceImage().width };
   });
-  expect(breiten).toEqual({ echt: 640, fehlt: 256 });
+  expect(breiten).toEqual({ echt: 697, fehlt: 256 });
   expect(errors).toEqual([]);
 });
 

@@ -155,7 +155,9 @@ export function gridCells(box: Box, count: number, aspect: number, columns?: num
 
 /**
  * Maßstab einer Tierfigur für ihre Zelle: so groß, wie sie mit etwas Luft hineinpasst, höchstens
- * das 1,3-fache von `unit` und mindestens so groß, dass sie ein Touch-Ziel ist (`minTouch` breit).
+ * das 1,3-fache von `unit` und mindestens so groß, dass der Kasten (256 breit bei Maßstab 1) `minTouch` breit ist.
+ * Die Mindest-Tippfläche eines schmalen Tiers oder flachen Futterbilds sichert nicht dieser Maßstab,
+ * sondern die Berührungsfläche um das Bild (`applyTouchArea` in core/touch.ts, aufgerufen von `Piece.place`).
  * `height` ist die Höhe des Kastens bei Maßstab 1; für Futter ist der Kasten quadratisch (256 statt 320),
  * das Bild füllt davon nur `FOOD_FILL` (siehe pieces.ts).
  */

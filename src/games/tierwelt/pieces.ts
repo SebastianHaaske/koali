@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Character, characterDefFromCache } from '../../core/character';
+import { applyTouchArea } from '../../core/touch';
 import { FIGURE_HEIGHT, FIGURE_WIDTH, FOOD_FILL, fitInBox } from './task-layout';
 
 // Spielsteine der Aufgaben: Tiere (lebendige Figuren), Futter (Bilder) und Schatten (eingefärbte
@@ -20,8 +21,12 @@ export interface Piece {
   obj: Character | Phaser.GameObjects.Image;
   /** Die Figur, wenn der Stein eine ist (sie kann sich freuen und hüpfen), sonst null. */
   character: Character | null;
-  /** Stellt den Stein mit seiner Mitte an (x, y); Maßstab 1 heißt: Kasten 256 breit, Tiere 320 hoch. */
-  place(x: number, y: number, scale: number): void;
+  /**
+   * Stellt den Stein mit seiner Mitte an (x, y); Maßstab 1 heißt: Kasten 256 breit, Tiere 320 hoch.
+   * `minTouch` (Spielpixel) ist die Mindestgröße der Berührungsfläche; sie liegt mittig um das Bild und
+   * ist nie kleiner als das Bild (siehe touch.ts). Das Bild selbst wird nie verzerrt oder vergrößert.
+   */
+  place(x: number, y: number, scale: number, minTouch: number): void;
 }
 
 /**
@@ -43,9 +48,10 @@ function imagePiece(
     id,
     obj: image,
     character: null,
-    place: (x, y, scale) => {
+    place: (x, y, scale, minTouch) => {
       const size = fitInBox({ width: image.width, height: image.height }, box, fill);
       image.setPosition(x, y).setDisplaySize(size.width * scale, size.height * scale);
+      applyTouchArea(image, minTouch);
     },
   };
 }
@@ -66,8 +72,9 @@ export function figurePiece(scene: Phaser.Scene, id: string, characterId: string
     id,
     obj: character,
     character,
-    place: (x, y, scale) => {
+    place: (x, y, scale, minTouch) => {
       character.setPosition(x, y).setScale(scale);
+      applyTouchArea(character, minTouch);
     },
   };
 }

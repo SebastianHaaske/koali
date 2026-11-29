@@ -15,11 +15,6 @@
       "file": "images/*.webp",
       "source": "Bilder aus Canva nach den Prompts in docs/asset-liste.md, nachbearbeitet mit scripts/master-webp.ts, normalize-images.ts, make-overlay.ts und make-background.ts (Master unter art/)",
       "license": "Nutzungsrechte der Canva-Bilder, Lizenzwortlaut vom Auftraggeber zu klären"
-    },
-    {
-      "file": "images/*.svg",
-      "source": "selbst gezeichnete Platzhalter für Meilenstein 1",
-      "license": "eigenes Werk"
     }
   ]
 }

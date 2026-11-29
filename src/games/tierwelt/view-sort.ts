@@ -114,7 +114,7 @@ export function createSortView(host: TaskHost, task: SortTask, catalog: AnimalCa
           inside.forEach((animal, k) => {
             const slot = slots[k]!;
             const scale = Math.min((slot.width * 0.92) / FIGURE_WIDTH, (slot.height * 0.92) / FIGURE_HEIGHT);
-            animal.piece.place(slot.x, slot.y, scale);
+            animal.piece.place(slot.x, slot.y, scale, 0);
           });
         });
 
@@ -123,7 +123,7 @@ export function createSortView(host: TaskHost, task: SortTask, catalog: AnimalCa
         animals.forEach((animal, i) => {
           if (placed.has(animal.piece.id)) return;
           const cell = cells[i]!;
-          animal.piece.place(cell.x, cell.y, figureScale(cell, layout.unit, layout.minTouch));
+          animal.piece.place(cell.x, cell.y, figureScale(cell, layout.unit, layout.minTouch), layout.minTouch);
         });
       };
       lastLayout();

@@ -47,6 +47,12 @@ export interface KoaliHooks {
    * Damit prüfen die Tests, dass ein Objekt ganz im Bildschirm liegt, nicht nur seine Mitte.
    */
   boundsOf(name: string): ScreenRect | null;
+  /**
+   * Berührungsfläche (CSS-Pixel der Seite) des Spielobjekts mit diesem Namen, sonst null: die echte
+   * Trefferfläche, wenn es antippbar oder ziehbar ist, sonst das Bild vergrößert auf die gemerkte
+   * Mindestgröße (siehe touch.ts). Die Mindest-Tippgröße prüfen die Tests hier, nicht an `boundsOf`.
+   */
+  hitBoundsOf(name: string): ScreenRect | null;
   /** Name der aktuellen Pose der Figur mit diesem Namen in der aktiven Szene; null, wenn es keine Figur ist. */
   poseOf(name: string): string | null;
   /** Daten, mit denen die Szene mit diesem Schlüssel zuletzt gestartet wurde (leeres Objekt ohne Daten), sonst null. */
@@ -139,7 +145,11 @@ export function installTestHooks(game: Phaser.Game): void {
     if (!object || typeof object.getBounds !== 'function') return null;
     // getBounds rechnet Lage, Größe und Drehung aller umgebenden Container mit ein und liefert
     // deshalb Weltkoordinaten, auch für ein tief verschachteltes Objekt.
-    const bounds = object.getBounds();
+    return toScreen(scene, object.getBounds());
+  };
+
+  /** Rechnet ein Rechteck in Weltpixeln in CSS-Pixel der Seite um (Rechnung und Einschränkung siehe unten). */
+  const toScreen = (scene: Phaser.Scene, bounds: { x: number; y: number; width: number; height: number }): ScreenRect => {
     const camera = scene.cameras.main;
     // Weltkoordinate -> Kamera -> Leinwand -> Seite (Leinwand kann versetzt liegen).
     // Einschränkung: Die Rechnung stimmt nur bei Kamera-Zoom 1 und ohne Kamera-Drehung. Phaser
@@ -154,6 +164,31 @@ export function installTestHooks(game: Phaser.Game): void {
       width: bounds.width * camera.zoom * scaleX,
       height: bounds.height * camera.zoom * scaleY,
     };
+  };
+
+  const hitBoundsOf = (name: string): ScreenRect | null => {
+    const scene = topScene();
+    if (!scene) return null;
+    const object = findByNameDeep(scene.children.list, name) as (Phaser.GameObjects.Image | Phaser.GameObjects.Container) | null;
+    if (!object || typeof object.getBounds !== 'function') return null;
+    const hit = object.input?.hitArea as Phaser.Geom.Rectangle | undefined;
+    if (hit) {
+      // Trefferfläche in Objektpixeln (links oben, vom Ursprung des Objekts aus) zurück in Weltpixel.
+      const sx = Math.abs(object.scaleX);
+      const sy = Math.abs(object.scaleY);
+      return toScreen(scene, {
+        x: object.x + (hit.x - object.displayOriginX) * sx,
+        y: object.y + (hit.y - object.displayOriginY) * sy,
+        width: hit.width * sx,
+        height: hit.height * sy,
+      });
+    }
+    // Nicht antippbar (etwa Futter als Ablageziel): das Bild, mindestens so groß wie die gemerkte Mindestgröße.
+    const bounds = object.getBounds();
+    const min = Number(object.getData('touchMin') ?? 0);
+    const width = Math.max(bounds.width, min);
+    const height = Math.max(bounds.height, min);
+    return toScreen(scene, { x: bounds.centerX - width / 2, y: bounds.centerY - height / 2, width, height });
   };
 
   // Die Mitte ist die Mitte des Umriss-Rechtecks.
@@ -197,6 +232,7 @@ export function installTestHooks(game: Phaser.Game): void {
     game,
     pointOf,
     boundsOf,
+    hitBoundsOf,
     poseOf,
     // settings.data hält, was scene.start(key, data) übergeben hat (Phaser setzt es beim Start).
     sceneData: (key: string) => (game.scene.getScene(key)?.sys.settings.data ?? null),

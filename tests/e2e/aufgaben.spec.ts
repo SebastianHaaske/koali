@@ -21,6 +21,7 @@ const audioLog = (page: Page, clear = false): Promise<string[]> => page.evaluate
 const hintCount = (page: Page): Promise<number> => page.evaluate(() => window.__koali!.hintCount());
 const highlighted = (page: Page): Promise<string | null> => page.evaluate(() => window.__koali!.highlighted());
 const boundsOf = (page: Page, name: string): Promise<Rect | null> => page.evaluate((n) => window.__koali!.boundsOf(n), name);
+const hitBoundsOf = (page: Page, name: string): Promise<Rect | null> => page.evaluate((n) => window.__koali!.hitBoundsOf(n), name);
 
 /** Sammelt Laufzeitfehler der Seite; am Ende des Tests muss die Liste leer sein. */
 function collectErrors(page: Page): string[] {
@@ -109,18 +110,23 @@ const overlap = (a: Rect, b: Rect): boolean =>
 
 /**
  * Prüft die Anordnung der laufenden Aufgabe: Alles, was das Kind antippt oder zieht, liegt ganz im
- * Bild, ist mindestens 88×88 CSS-Pixel groß und lässt Zurück-Knopf und Koali frei.
+ * Bild, hat eine Berührungsfläche von mindestens 88×88 CSS-Pixel und lässt Zurück-Knopf und Koali frei.
+ * Die Berührungsflächen (hitBoundsOf) überlappen sich auch untereinander nicht: Größere Tippflächen
+ * dürfen nie das falsche Tier oder Ziel auslösen. Der Test läuft in jedem Schritt aller fünf Stufen
+ * und auf allen Geräteprojekten (siehe die Stufen-Tests unten).
  */
 async function expectTaskLayout(page: Page): Promise<void> {
   const size = page.viewportSize()!;
   const t = (await task(page))!;
-  const home = (await boundsOf(page, 'home'))!;
-  const koali = (await boundsOf(page, 'koali'))!;
+  const home = (await hitBoundsOf(page, 'home'))!;
+  const koali = (await hitBoundsOf(page, 'koali'))!;
   expect(home, 'Zurück-Knopf fehlt').not.toBeNull();
   expect(koali, 'Koali fehlt').not.toBeNull();
   expect(overlap(home, koali), 'Koali überdeckt den Zurück-Knopf').toBe(false);
+  const zones: { name: string; b: Rect }[] = [];
   for (const name of [...t.objects, 'koali']) {
-    const b = (await boundsOf(page, name))!;
+    const b = (await hitBoundsOf(page, name))!;
+    zones.push({ name, b });
     expect(b, `${name} fehlt`).not.toBeNull();
     expect(b.width, `${name} zu schmal`).toBeGreaterThanOrEqual(87.5);
     expect(b.height, `${name} zu niedrig`).toBeGreaterThanOrEqual(87.5);
@@ -131,6 +137,11 @@ async function expectTaskLayout(page: Page): Promise<void> {
     if (name === 'koali') continue;
     expect(overlap(b, home), `${name} überdeckt den Zurück-Knopf`).toBe(false);
     expect(overlap(b, koali), `${name} überdeckt Koali`).toBe(false);
+  }
+  for (let i = 0; i < zones.length; i++) {
+    for (let j = i + 1; j < zones.length; j++) {
+      expect(overlap(zones[i]!.b, zones[j]!.b), `${zones[i]!.name} und ${zones[j]!.name} überlappen sich`).toBe(false);
+    }
   }
 }
 

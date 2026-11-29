@@ -12,8 +12,8 @@
     "koali_sprechen": "images/koali_sprechen.webp",
     "ui_stern": "images/ui_stern.webp",
     "ui_nochmal": "images/ui_nochmal.webp",
-    "ui_wiese": "images/ui_wiese.svg",
-    "ui_home": "images/ui_home.svg"
+    "ui_wiese": "images/ui_wiese.webp",
+    "ui_home": "images/ui_home.webp"
   },
   "audio": {
     "sfx/pop": "audio/sfx/pop.mp3"

@@ -1,5 +1,7 @@
 // Platzhalter-Grafiken: erzeugt einfache, weiche SVGs ohne Text für die Tiere, Futterbilder
-// und Bedienelemente der Tierwelt. Koali hat keine Platzhalter mehr (echte Grafik als WebP).
+// und Bedienelemente der Tierwelt. Koali, alle Tiere, Futter und Knöpfe haben inzwischen echte
+// Grafik als WebP; ein Lauf legt deshalb nichts mehr an (written: 0). Das Skript bleibt für neue
+// Schlüssel, die noch kein fertiges Bild haben.
 //
 // Warum: Das Spiel soll vollständig laufen und testbar sein, bevor die endgültigen Bilder aus
 // Canva da sind. Die Platzhalter folgen dem Stil der ersten Platzhalter (weiche Formen, keine
@@ -13,8 +15,7 @@
 // Schutz vor Überschreiben: Jedes erzeugte SVG trägt den Kommentar `generiert: make-placeholders`.
 // Ohne `--force` schreibt das Skript nur Dateien, die noch NICHT existieren. Mit `--force`
 // überschreibt es zusätzlich Dateien, die dieses Kennzeichen tragen (also eigene frühere
-// Ausgaben). Dateien ohne Kennzeichen, etwa die handgemachten schaf_stehen und
-// huhn_stehen, werden nie angefasst, auch nicht mit `--force`.
+// Ausgaben). Handgemachte Dateien ohne Kennzeichen werden nie angefasst, auch nicht mit `--force`.
 // Soll ein Platzhalter doch ersetzt werden, die Datei vorher löschen.
 // Das Ergebnis ist deterministisch: zwei Läufe liefern byte-gleiche Dateien.
 // Ausgabe: eine JSON-Zeile {"status":"ok","written":N,"skipped":M}, Exit 0. `skipped` zählt

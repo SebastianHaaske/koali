@@ -2,5 +2,12 @@
   "id": "katze",
   "poses": { "stehen": "katze_stehen", "freut-sich": "katze_freut-sich", "laut": "katze_laut" },
   "idlePose": "stehen",
+  "eyeOverlay": {
+    "image": "katze_augen-zu",
+    "x": 375,
+    "y": 215,
+    "width": 320,
+    "height": 120
+  },
   "tapPoses": ["freut-sich", "laut"]
 }

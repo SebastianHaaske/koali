@@ -2,5 +2,12 @@
   "id": "huhn",
   "poses": { "stehen": "huhn_stehen", "freut-sich": "huhn_freut-sich", "laut": "huhn_laut" },
   "idlePose": "stehen",
+  "eyeOverlay": {
+    "image": "huhn_augen-zu",
+    "x": 320,
+    "y": 190,
+    "width": 255,
+    "height": 120
+  },
   "tapPoses": ["freut-sich", "laut"]
 }

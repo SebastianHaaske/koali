@@ -33,7 +33,7 @@ export function createTapView(host: TaskHost, task: TapTask, catalog: AnimalCata
       const cells = gridCells(field, pieces.length, FIGURE_WIDTH / FIGURE_HEIGHT);
       pieces.forEach((piece, i) => {
         const cell = cells[i]!;
-        piece.place(cell.x, cell.y, figureScale(cell, layout.unit, layout.minTouch));
+        piece.place(cell.x, cell.y, figureScale(cell, layout.unit, layout.minTouch), layout.minTouch);
       });
     },
     hintTarget: () => solution.obj,
