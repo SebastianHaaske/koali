@@ -61,6 +61,17 @@ describe('Asset-Liste: Zeilen', () => {
     }
   });
 
+  test('die zwölf Landschaftsbilder stehen im Manifest und sind nicht mehr geplant (die Schleife oben kann leer laufen)', () => {
+    const manifest = new Set(input.manifestImages);
+    const land = rows.filter((r) => r.key.startsWith('land_'));
+    expect(land).toHaveLength(12);
+    for (const r of land) {
+      expect(r.group, r.key).toBe('Landschaft (Task 11b)');
+      expect(manifest.has(r.key), r.key).toBe(true);
+      expect(r.planned, r.key).toBe(false);
+    }
+  });
+
   test('Schlüssel sind eindeutig', () => {
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
   });

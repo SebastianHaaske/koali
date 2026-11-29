@@ -72,6 +72,41 @@ for (const scene of SCENES) {
       .not.toBe(before);
   });
 
+  // Verborgene App: Phaser meldet sie am Spiel als Ereignis 'hidden' (echt: Wechsel des Tabs oder der App). Im Testbrowser
+  // bleibt die Seite sichtbar und die Schleife läuft weiter; so zeigt allein das Verhalten der Landschaft, ob ihr
+  // Haken greift. Der Zeitpunkt von 'visible' bringt sie wieder in Gang.
+  test(`${scene.name}: bei verborgener App steht die Landschaft still und läuft danach weiter`, async ({ page }) => {
+    await scene.enter(page);
+    await waitForAmbience(page, scene.kuh);
+    const positions = (): Promise<string> => page.evaluate(() => JSON.stringify(window.__koali!.ambienceObjects().map((o) => o.rect)));
+    // Sie bewegt sich vorher (sonst bewiese das Stillstehen nichts).
+    const start = await positions();
+    await expect.poll(positions, { timeout: 20_000 }).not.toBe(start);
+
+    await page.evaluate(() => window.__koali!.game.events.emit('hidden'));
+    const hiddenA = await positions();
+    await page.waitForTimeout(1500);
+    const hiddenB = await positions();
+    expect(hiddenB).toBe(hiddenA);
+
+    await page.evaluate(() => window.__koali!.game.events.emit('visible'));
+    await expect.poll(positions, { timeout: 20_000 }).not.toBe(hiddenB);
+  });
+
+  test(`${scene.name}: eingefroren, dann verborgen und wieder sichtbar bleibt die Landschaft eingefroren`, async ({ page }) => {
+    await scene.enter(page);
+    await waitForAmbience(page, scene.kuh);
+    await page.evaluate(() => window.__koali!.freeze());
+    // Ein Bild abwarten: freeze() setzt die Uhren zurück, die Lage folgt erst im nächsten Update.
+    await page.waitForTimeout(400);
+    const positions = (): Promise<string> => page.evaluate(() => JSON.stringify(window.__koali!.ambienceObjects().map((o) => o.rect)));
+    const frozen = await positions();
+    await page.evaluate(() => window.__koali!.game.events.emit('hidden'));
+    await page.evaluate(() => window.__koali!.game.events.emit('visible'));
+    await page.waitForTimeout(1500);
+    expect(await positions()).toBe(frozen);
+  });
+
   test(`${scene.name}: ein Tipp auf eine Wolke zeigt einen Funken und startet keine Szene`, async ({ page }) => {
     await scene.enter(page);
     await waitForAmbience(page, scene.kuh);
