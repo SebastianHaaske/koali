@@ -25,8 +25,11 @@ export interface NormalizedImage {
 /** Standardwerte aus dem Plan: 1024 Pixel Höhe, 16 Pixel Innenabstand. */
 export const DEFAULT_OPTIONS: NormalizeOptions = { targetHeight: 1024, padding: 16 };
 
+/** Pixel mit Alpha bis zu diesem Wert (von 255) zählen als transparent. */
+const ALPHA_THRESHOLD = 8;
+
 /**
- * Findet das kleinste Rechteck, das alle nicht ganz transparenten Pixel enthält.
+ * Findet das kleinste Rechteck, das alle Pixel mit Alpha über ALPHA_THRESHOLD enthält.
  * Liefert null, wenn das Bild komplett transparent ist.
  * Warum selbst gerechnet: sharps trim() schneidet alles ab, was dem Pixel oben links ähnelt.
  * Hat ein Master dort einen deckenden Fleck, würde der Trim danach falsch ansetzen. Hier zählt
@@ -40,8 +43,9 @@ async function opaqueBounds(input: Buffer): Promise<{ left: number; top: number;
   let maxY = -1;
   for (let y = 0; y < info.height; y++) {
     for (let x = 0; x < info.width; x++) {
-      // Vierter Wert je Pixel (RGBA) ist der Alphakanal.
-      if (data[(y * info.width + x) * info.channels + 3]! > 0) {
+      // Vierter Wert je Pixel (RGBA) ist der Alphakanal. Schwelle statt > 0, damit kaum sichtbare
+      // Schattenpixel (Alpha 1 bis 8) die Figur nicht kleinrechnen.
+      if (data[(y * info.width + x) * info.channels + 3]! > ALPHA_THRESHOLD) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;

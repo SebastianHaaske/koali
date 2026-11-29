@@ -11,6 +11,7 @@
     "asset-list": "node scripts/asset-list.ts",
     "check-content":"node scripts/check-content.ts",
     "normalize-images": "node scripts/normalize-images.ts",
+    "make-overlay": "node scripts/make-overlay.ts",
     "make-icons": "node scripts/make-icons.ts",
     "make-placeholders": "node scripts/make-placeholders.ts",
     "prebuild": "npm run check-content",

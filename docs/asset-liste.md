@@ -15,7 +15,7 @@ Gesamt: 79 Zeilen.
 
 ## Koali (9)
 
-Koali ist ein Koalamädchen. Die Grundpose `koali_stehen` entsteht zuerst ohne Referenz, alle anderen Posen mit dieser Grundpose als Referenzbild. `koali_gaehnen` und `koali_sprechen` stammen aus der Spec und stehen noch in keinem Manifest (Kennzeichnung „neu“). `koali_augen-zu` ist die Grundpose mit geschlossenen Augen. Das ganze Bild bleibt unter `art/`; `scripts/make-overlay.ts` (kommt mit Task 10) schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei.
+Koali ist ein Koalamädchen. Die Grundpose `koali_stehen` entsteht zuerst ohne Referenz, alle anderen Posen mit dieser Grundpose als Referenzbild. `koali_gaehnen` und `koali_sprechen` stammen aus der Spec und stehen noch in keinem Manifest (Kennzeichnung „neu“). `koali_augen-zu` ist die Grundpose mit geschlossenen Augen. Das ganze Bild bleibt unter `art/`; `npm run make-overlay -- <basis.webp> <variante.webp> <x,y,w,h> <ziel.webp> --ausrichten` schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei (beide Bilder vorher normieren; `--ausrichten` gleicht eine Verschiebung der Variante aus).
 
 | Schlüssel | Zieldatei | Seitenverhältnis | Referenz | Prompt | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Koali ist ein Koalamädchen. Die Grundpose `koali_stehen` entsteht zuerst ohne R
 
 ## Tiere (32)
 
-Acht Tiere mit je drei Posen und einem Bild „Augen zu“ (`<tier>_augen-zu`, noch in keinem Manifest, Kennzeichnung „neu“). Reihenfolge je Tier: erst `<tier>_stehen` ohne Referenz, danach die übrigen mit dem Stehbild als Referenz. Die Umrisse müssen sich klar unterscheiden, weil daraus später die Schatten für das Schatten-Rätsel entstehen. Bei den „Augen zu“-Bildern bleibt das ganze Bild unter `art/`; `scripts/make-overlay.ts` (kommt mit Task 10) schreibt nur den Augen-Ausschnitt als Zieldatei. Bei weißen Tieren (Kuh, Schaf, Lamm, Ente) ist der weiße Grund heikel: Wird der Freistell-Rand unsauber, das Bild auf einfarbig hellgrauem Grund neu erzeugen.
+Acht Tiere mit je drei Posen und einem Bild „Augen zu“ (`<tier>_augen-zu`, noch in keinem Manifest, Kennzeichnung „neu“). Reihenfolge je Tier: erst `<tier>_stehen` ohne Referenz, danach die übrigen mit dem Stehbild als Referenz. Die Umrisse müssen sich klar unterscheiden, weil daraus später die Schatten für das Schatten-Rätsel entstehen. Bei den „Augen zu“-Bildern bleibt das ganze Bild unter `art/`; `npm run make-overlay -- <basis.webp> <variante.webp> <x,y,w,h> <ziel.webp> --ausrichten` schreibt nur den Augen-Ausschnitt als Zieldatei (beide Bilder vorher normieren). Bei weißen Tieren (Kuh, Schaf, Lamm, Ente) ist der weiße Grund heikel: Wird der Freistell-Rand unsauber, das Bild auf einfarbig hellgrauem Grund neu erzeugen.
 
 | Schlüssel | Zieldatei | Seitenverhältnis | Referenz | Prompt | Status |
 | --- | --- | --- | --- | --- | --- |

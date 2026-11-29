@@ -92,7 +92,7 @@ Das Bild „Augen zu“ ist dieselbe Grundpose mit geschlossenen Augen. Es träg
 same camera, same framing, same size and position in the image, head not moved, mouth unchanged, only the eyes closed
 ```
 
-Das ganze „Augen zu“-Bild wird nicht ausgeliefert: Es bleibt unter `art/`. `scripts/make-overlay.ts` (kommt mit Task 10) schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei; sie wird beim Blinzeln über die Grundpose gelegt.
+Das ganze „Augen zu“-Bild wird nicht ausgeliefert: Es bleibt unter `art/`. `npm run make-overlay -- <basis.webp> <variante.webp> <x,y,w,h> <ziel.webp> --ausrichten` schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei (beide Bilder vorher normieren; `--ausrichten` gleicht eine Verschiebung der Variante aus); sie wird beim Blinzeln über die Grundpose gelegt.
 
 Bei Vögeln (Huhn, Ente, Küken, Entlein) heißt es in Posen „beak open“ statt „mouth wide open“ und kein „big smile“, weil ein Schnabel nicht lächelt.
 
@@ -132,6 +132,6 @@ Der folgende Weg gilt für Figuren, Gegenstände, Bedienung, Tor und Landschafts
 
 **Abweichung Hintergründe:** Sie werden nicht freigestellt und nicht auf Höhe 1024 normiert. In Task 11 werden sie mit `sharp` so zugeschnitten, dass sie 2360×1640 Pixel abdecken, und als WebP abgelegt.
 
-**Abweichung „Augen zu“:** Das ganze Bild bleibt unter `art/` und geht nicht ins Spiel. `scripts/make-overlay.ts` (kommt mit Task 10) schreibt nur den Augen-Ausschnitt in die Zieldatei der Liste.
+**Abweichung „Augen zu“:** Das ganze Bild bleibt unter `art/` und geht nicht ins Spiel. `npm run make-overlay -- <basis.webp> <variante.webp> <x,y,w,h> <ziel.webp> --ausrichten` schreibt nur den Augen-Ausschnitt in die Zieldatei der Liste.
 
 Die Dateinamen folgen dem Schlüssel (`kuh_freut-sich` wird `content/images/kuh_freut-sich.webp`). Die App-Icons entstehen nicht in Canva, sondern mit `npm run make-icons` aus der fertigen Koali-Grundpose.
