@@ -1,31 +1,15 @@
 import Phaser from 'phaser';
 import { Character, characterDefFromCache } from '../../core/character';
-import manifestJson from '../../../content/games/tierwelt/manifest.json';
-import animalsJson from '../../../content/games/tierwelt/animals.json';
-import texteJson from '../../../content/locales/de/texte.json';
-import { validateManifest } from '../../core/content';
 import { readDpr } from '../../core/dpr';
 import { addHomeButton, installTapSpark } from '../../core/feedback';
 import { loadGameContent } from '../../core/game-assets';
 import { readSafeInsets } from '../../core/insets';
 import { BG_HEIGHT, BG_WIDTH, computeLayout, type Layout } from '../../core/layout';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
-import { validateAnimals, type AnimalDef } from './animals';
-import { GAME_MANIFEST } from './catalog';
-import { animalLayout,parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
+import type { AnimalDef } from './animals';
+import { CATALOG, GAME_MANIFEST } from './catalog';
+import { animalLayout, parseStufe, PULSE_MAX, startButtonGeometry } from './spots';
 
-/** Bilder des Spiels, geprüft beim Laden des Moduls. */
-const MANIFEST = validateManifest(manifestJson);
-/**
- * Die acht Tiere, geprüft beim Laden des Moduls (dieselbe Prüfung wie `npm run check-content`).
- * Die Figuren der Tiere und ihrer Kinder stehen hier selbst als bekannt: Ob ihre Dateien existieren,
- * prüft check-content gegen den Ordner, im Browser gibt es kein Dateisystem.
- */
-const CATALOG = validateAnimals(animalsJson, {
-  characters: animalsJson.animals.flatMap((a) => [a.character, a.baby]),
-  images: Object.keys(MANIFEST.images),
-  voiceKeys: Object.keys(texteJson),
-});
 /** Figuren dieses Spiels (content/characters/<id>.json): die erwachsenen Tiere. */
 const CHARACTERS = CATALOG.animals.map((a) => a.character);
 

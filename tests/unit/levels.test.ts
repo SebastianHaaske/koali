@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { validateAnimals } from '../../src/games/tierwelt/animals';
 import type { AnimalCatalog } from '../../src/games/tierwelt/animals';
 import { validateGameConfig } from '../../src/core/content';
-import { feedbackKeysFor, makeRound, makeTask, promptKeysFor } from '../../src/games/tierwelt/levels';
+import { feedbackKeysIn, feedbackProblems, makeRound, makeTask, promptKeysFor } from '../../src/games/tierwelt/levels';
 import type { TierweltTask } from '../../src/games/tierwelt/levels';
 
 const content = join(__dirname, '..', '..', 'content');
@@ -200,20 +200,50 @@ describe('makeRound', () => {
   });
 });
 
-describe('promptKeysFor und feedbackKeysFor', () => {
+describe('promptKeysFor', () => {
   test('alle abgeleiteten Schlüssel stehen in texte.json', () => {
-    const keys = [...promptKeysFor(catalog), ...feedbackKeysFor(config)];
-    for (const k of keys) expect(texte[k], k).toBeDefined();
+    for (const k of promptKeysFor(catalog)) expect(texte[k], k).toBeDefined();
   });
-  test('enthalten die Tier-, Tierkind-, Futter- und Rückmeldungsschlüssel', () => {
+  test('enthält die Tier- und Tierkind-Ansagen, aber keine Futternamen (die spricht noch kein Spiel)', () => {
     const keys = promptKeysFor(catalog);
     expect(keys).toContain('voice/aufgabe.finde.kuh');
     expect(keys).toContain('voice/aufgabe.futter.ente');
     expect(keys).toContain('voice/aufgabe.mama.kaetzchen');
-    expect(keys).toContain('voice/futter.salat');
-    expect(feedbackKeysFor(config)).toEqual([
-      ...Array.from({ length: config.lobVarianten }, (_, i) => `voice/lob.${i + 1}`),
-      ...Array.from({ length: config.ermutigungVarianten }, (_, i) => `voice/ermutigung.${i + 1}`),
-    ]);
+    expect(keys.filter((k) => k.startsWith('voice/futter.'))).toEqual([]);
+  });
+});
+
+describe('feedbackKeysIn und feedbackProblems (Lob und Ermutigung aus texte.json)', () => {
+  const keys = Object.keys(texte);
+
+  test('feedbackKeysIn liest Lob und Ermutigung der Reihe nach aus den Schlüsseln', () => {
+    const f = feedbackKeysIn(keys);
+    expect(f.lob).toEqual(Array.from({ length: 8 }, (_, i) => `voice/lob.${i + 1}`));
+    expect(f.ermutigung).toEqual(Array.from({ length: 6 }, (_, i) => `voice/ermutigung.${i + 1}`));
+  });
+
+  test('feedbackKeysIn sortiert nach Zahl, nicht nach Text (10 nach 9)', () => {
+    const f = feedbackKeysIn(['voice/lob.10', 'voice/lob.2', 'voice/lob.1', 'voice/hinweis.1']);
+    expect(f.lob).toEqual(['voice/lob.1', 'voice/lob.2', 'voice/lob.10']);
+    expect(f.ermutigung).toEqual([]);
+  });
+
+  test('passen die Zahlen zu spiel.json, gibt es keine Probleme', () => {
+    expect(feedbackProblems(keys, config)).toEqual([]);
+  });
+
+  test('zu wenige Lobtexte werden gemeldet (texte.json hat weniger als lobVarianten)', () => {
+    const fewer = keys.filter((k) => k !== 'voice/lob.8');
+    expect(feedbackProblems(fewer, config).join('\n')).toMatch(/lobVarianten.*8.*7/);
+  });
+
+  test('zu viele Ermutigungen werden gemeldet (texte.json hat mehr als ermutigungVarianten)', () => {
+    const more = [...keys, 'voice/ermutigung.7'];
+    expect(feedbackProblems(more, config).join('\n')).toMatch(/ermutigungVarianten.*6.*7/);
+  });
+
+  test('eine Lücke in der Nummerierung wird gemeldet, auch wenn die Anzahl stimmt', () => {
+    const gap = [...keys.filter((k) => k !== 'voice/lob.3'), 'voice/lob.9'];
+    expect(feedbackProblems(gap, config).join('\n')).toMatch(/lob/);
   });
 });

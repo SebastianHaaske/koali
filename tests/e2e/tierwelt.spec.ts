@@ -1,6 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
-import { activeScene, enterTierwelt, tapIntoTierwelt } from './helpers';
+import { activeScene, enterTierwelt, tapIntoTierwelt, test } from './helpers';
 
 const IDS = ['kuh', 'schwein', 'schaf', 'pferd', 'huhn', 'ente', 'hund', 'katze'];
 const ANIMALS = IDS.map((id) => `tier:${id}`);

@@ -35,6 +35,22 @@ export interface KnownContent {
 
 const SOUND_PATTERN = /^tier\/[a-z0-9-]+$/;
 
+/** So viele Tiere haben auf der Wiese Platz (die Plätze in spots.ts sind für genau acht gebaut). */
+export const ANIMAL_COUNT = 8;
+
+/**
+ * Prüft, dass der Katalog genau `ANIMAL_COUNT` Tiere hat.
+ * Warum eigene Prüfung statt in `validateAnimals`: Die Gültigkeit eines Katalogs (Verweise, Futter)
+ * ist unabhängig von der Wiese und wird auch mit kleinen Katalogen getestet. Die Zählung gilt nur
+ * für den echten Katalog; das Prüfskript und der Katalog des Spiels rufen sie auf. Ein neuntes Tier
+ * bekäme sonst keinen Platz oder verschöbe die Plätze der anderen (das allgemeine Layout folgt in Teil B).
+ */
+export function checkAnimalCount(catalog: AnimalCatalog): void {
+  if (catalog.animals.length !== ANIMAL_COUNT) {
+    throw new Error(`Die Wiese hat zurzeit Platz für genau ${ANIMAL_COUNT} Tiere (gefunden: ${catalog.animals.length})`);
+  }
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }

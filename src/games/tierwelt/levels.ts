@@ -149,21 +149,51 @@ export function makeRound(level: number, catalog: AnimalCatalog, config: GameCon
 
 /**
  * Alle Sprachschlüssel, die Aufgaben und Katalog voraussetzen: Ansagen je Tier, Tierkind und
- * die festen Aufgabentexte, dazu die Futternamen. Das Prüfskript gleicht sie mit texte.json ab,
- * damit eine fehlende Ansage beim Build auffällt und nicht erst im Spiel.
+ * die festen Aufgabentexte. Das Prüfskript gleicht sie mit texte.json ab, damit eine fehlende
+ * Ansage beim Build auffällt und nicht erst im Spiel.
+ * Die Futternamen (`voice/futter.*`) stehen bewusst nicht hier: Sie bleiben im Textkatalog, werden
+ * aber erst erzeugt und geprüft, wenn ein Spiel sie spricht.
  */
 export function promptKeysFor(catalog: AnimalCatalog): string[] {
   const keys = ['voice/aufgabe.hoer', 'voice/aufgabe.schatten', 'voice/aufgabe.sortieren.beine', 'voice/aufgabe.sortieren.haut'];
   for (const a of catalog.animals) {
     keys.push(`voice/aufgabe.finde.${a.id}`, `voice/aufgabe.futter.${a.id}`, `voice/aufgabe.mama.${a.baby}`);
   }
-  for (const f of catalog.foods) keys.push(`voice/futter.${f.id}`);
   return keys;
 }
 
-/** Schlüssel der wechselnden Lob- und Ermutigungsformulierungen laut Spielregeln (`voice/lob.1` …). */
-export function feedbackKeysFor(config: GameConfig): string[] {
-  const lob = Array.from({ length: config.lobVarianten }, (_, i) => `voice/lob.${i + 1}`);
-  const ermutigung = Array.from({ length: config.ermutigungVarianten }, (_, i) => `voice/ermutigung.${i + 1}`);
-  return [...lob, ...ermutigung];
+/**
+ * Liest die Lob- und Ermutigungsformulierungen aus den Schlüsseln von texte.json (`voice/lob.N`,
+ * `voice/ermutigung.N`), nach Zahl sortiert. Warum aus dem Textkatalog: Er ist die einzige Quelle
+ * dafür, welche Formulierungen es gibt; `spiel.json` zählt sie nur gegen (siehe `feedbackProblems`).
+ */
+export function feedbackKeysIn(voiceKeys: string[]): { lob: string[]; ermutigung: string[] } {
+  const numbered = (area: string): string[] => {
+    const pattern = new RegExp(`^voice/${area}\\.(\\d+)$`);
+    return voiceKeys
+      .filter((k) => pattern.test(k))
+      .sort((a, b) => Number(pattern.exec(a)![1]) - Number(pattern.exec(b)![1]));
+  };
+  return { lob: numbered('lob'), ermutigung: numbered('ermutigung') };
+}
+
+/**
+ * Vergleicht die Lob- und Ermutigungstexte in texte.json mit `lobVarianten` und `ermutigungVarianten`
+ * aus spiel.json, in beiden Richtungen (zu wenige wie zu viele), und verlangt lückenlose Nummern ab 1.
+ * Liefert die Meldungen; leer heißt: alles stimmt. Das Prüfskript macht daraus Fehler.
+ */
+export function feedbackProblems(voiceKeys: string[], config: GameConfig): string[] {
+  const found = feedbackKeysIn(voiceKeys);
+  const problems: string[] = [];
+  const check = (area: string, name: string, keys: string[], expected: number): void => {
+    if (keys.length !== expected) {
+      problems.push(`${name} in spiel.json ist ${expected}, texte.json hat aber ${keys.length} Einträge voice/${area}.N`);
+    }
+    keys.forEach((k, i) => {
+      if (k !== `voice/${area}.${i + 1}`) problems.push(`voice/${area}: erwartet voice/${area}.${i + 1}, gefunden ${k} (Nummern müssen lückenlos bei 1 beginnen)`);
+    });
+  };
+  check('lob', 'lobVarianten', found.lob, config.lobVarianten);
+  check('ermutigung', 'ermutigungVarianten', found.ermutigung, config.ermutigungVarianten);
+  return problems;
 }

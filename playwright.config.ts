@@ -7,6 +7,14 @@ import { defineConfig, devices } from '@playwright/test';
 // Cache, und die Sperren fehlender Dateien (page.route) würden nie greifen.
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Vier Worker fest: Je mehr Worker parallel laufen, desto langsamer läuft die Spieluhr im
+  // Testbrowser (die Bildrate sinkt unter Last), und Wartezeiten reißen. Vier ist verlässlich; der
+  // Standard (halbe Kernzahl) schwankt von Rechner zu Rechner. Bewusst keine `retries`: Ein Test,
+  // der erst im zweiten Anlauf grün wird, wäre ein verdeckter Fehler.
+  workers: 4,
+  // Längere Standardgeduld für expect und expect.poll (Standard 5 s): Die Überblendungen der
+  // Szenen dauern unter Last in echter Zeit deutlich länger.
+  expect: { timeout: 15_000 },
   webServer: {
     // --strictPort: lieber scheitern als auf einen anderen Port ausweichen.
     // reuseExistingServer: false, damit nie gegen einen alten Build getestet wird.

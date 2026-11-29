@@ -1,8 +1,8 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { RoundState } from '../../src/core/round';
 import type { TaskInfo } from '../../src/games/tierwelt/task-view';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
-import { activeScene, enterAufgaben, enterTierwelt, startRundeUeberStern, tapIntoTierwelt, waitForTask } from './helpers';
+import { activeScene, enterAufgaben, enterTierwelt, startRundeUeberStern, tapIntoTierwelt, test, waitForTask } from './helpers';
 
 // Tests der Aufgabenszene der Tierwelt (`tierwelt-aufgaben`). Die Adresse trägt `seed=7`, damit die
 // Szene bei jedem Lauf dieselben Aufgaben stellt. Gelöst wird über `__koali.task()`: Der Hook nennt
@@ -485,7 +485,7 @@ async function enterWithLongLines(page: Page, stufe: number, ms: number, soundMs
   await waitForTask(page);
 }
 
-/** Ob Koali gerade spricht (sein Nicken läuft, solange eine Ansage nicht zu Ende ist). */
+/** Ob Koali gerade spricht (ihr Nicken läuft, solange eine Ansage nicht zu Ende ist). */
 const koaliTalking = (page: Page): Promise<boolean> =>
   page.evaluate(() => {
     const koali = window.__koali!.game.scene.getScene('tierwelt-aufgaben').children.getByName('koali') as { talking?: boolean } | null;

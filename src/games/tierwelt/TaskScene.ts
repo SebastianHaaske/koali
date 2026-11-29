@@ -45,12 +45,13 @@ const CALM_ALPHA = 0.6;
  * Aufgabenrunde der Tierwelt: sechs Aufgaben der gewählten Stufe, am Ende ein Fest.
  *
  * Ablauf einer Aufgabe: Koali sagt sie an (in den ersten 800 ms zählt noch keine Antwort, danach
- * schon, auch wenn er noch spricht; beim Geräusch-Rätsel erst, wenn der Tierlaut zu hören war), das
+ * schon, auch wenn sie noch spricht; beim Geräusch-Rätsel erst, wenn der Tierlaut zu hören war), das
  * Kind antwortet durch Tippen oder Ziehen. Richtig: Sterne, Lob in wechselnden Worten, das Tier
- * freut sich, nach kurzer Zeit kommt die nächste Aufgabe. Falsch: freundliches Wackeln und eine Ermutigung; nach dem zweiten
- * Fehlversuch leuchtet die richtige Antwort auf. Nach 6 Sekunden ohne Eingabe gibt Koali einen Hinweis.
- * Antippen von Koali wiederholt die Ansage. Nach der letzten Aufgabe feiert das Fest; „nochmal"
- * startet eine neue Runde derselben Stufe, „zurück" führt ins freie Spiel.
+ * freut sich, nach kurzer Zeit kommt die nächste Aufgabe. Falsch: freundliches Wackeln und eine
+ * Ermutigung; nach dem zweiten Fehlversuch leuchtet die richtige Antwort auf. Nach 6 Sekunden ohne
+ * Eingabe gibt Koali einen Hinweis. Antippen von Koali wiederholt die Ansage. Nach der letzten
+ * Aufgabe feiert das Fest; „nochmal“ startet eine neue Runde derselben Stufe, „zurück“ führt ins
+ * freie Spiel.
  *
  * Aufteilung: Die Regeln der Runde stehen in core/round.ts (rein), die Aufgaben baut levels.ts
  * (rein), die Darstellung je Aufgabenart liegt in view-tap.ts, view-drag.ts und view-sort.ts, die
@@ -403,9 +404,9 @@ export class TaskScene extends Phaser.Scene {
   }
 
   /**
-   * Antippen von Koali: Er hüpft und wiederholt die Ansage (beim Geräusch-Rätsel samt Tierlaut).
+   * Antippen von Koali: Sie hüpft und wiederholt die Ansage (beim Geräusch-Rätsel samt Tierlaut).
    * Das ist keine neue Aufgabe, deshalb gibt es dabei keine Sperre: Wer mitten in der Wiederholung
-   * antwortet, wird gezählt. Während des Lobs und nach dem Ende der Runde hüpft er nur.
+   * antwortet, wird gezählt. Während des Lobs und nach dem Ende der Runde hüpft sie nur.
    */
   private onGuideTap(): void {
     if (this.leaving || !this.guide) return;

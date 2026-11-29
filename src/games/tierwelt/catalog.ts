@@ -3,11 +3,14 @@ import manifestJson from '../../../content/games/tierwelt/manifest.json';
 import spielJson from '../../../content/config/spiel.json';
 import texteJson from '../../../content/locales/de/texte.json';
 import { validateGameConfig, validateManifest, type AssetManifest } from '../../core/content';
-import { GLOBAL_VOICE_PREFIXES, splitVoiceKeys, voiceManifest } from '../../core/voice-keys';
-import { validateAnimals } from './animals';
+import { selectVoiceKeys, voiceManifest } from '../../core/voice-keys';
+import { checkAnimalCount, validateAnimals } from './animals';
+import { feedbackKeysIn } from './levels';
 
-// Geprüfte Inhalte der Tierwelt für die Aufgabenszene, einmal beim Laden des Moduls berechnet.
-// (FreePlayScene prüft Manifest und Katalog bisher selbst mit denselben Aufrufen.)
+// Geprüfte Inhalte der Tierwelt für freies Spiel und Aufgabenszene, einmal beim Laden des Moduls berechnet.
+
+/** Präfixe der Sprachschlüssel, die der Tierwelt gehören (Tiernamen, Aufgabentexte, Futternamen). */
+export const VOICE_PREFIXES = ['voice/tier.', 'voice/aufgabe.', 'voice/futter.'];
 
 /** Bilder des Spiels. */
 export const MANIFEST = validateManifest(manifestJson);
@@ -17,19 +20,23 @@ export const MANIFEST = validateManifest(manifestJson);
  * Die Figuren der Tiere und ihrer Kinder stehen hier selbst als bekannt: Ob ihre Dateien existieren,
  * prüft check-content gegen den Ordner, im Browser gibt es kein Dateisystem.
  */
-export const CATALOG = validateAnimals(animalsJson, {
-  characters: animalsJson.animals.flatMap((a) => [a.character, a.baby]),
-  images: Object.keys(MANIFEST.images),
-  voiceKeys: Object.keys(texteJson),
-});
+export const CATALOG = (() => {
+  const catalog = validateAnimals(animalsJson, {
+    characters: animalsJson.animals.flatMap((a) => [a.character, a.baby]),
+    images: Object.keys(MANIFEST.images),
+    voiceKeys: Object.keys(texteJson),
+  });
+  checkAnimalCount(catalog); // die Wiese hat Platz für genau acht Tiere
+  return catalog;
+})();
 
 /**
- * Was die Tierwelt beim Betreten lädt: ihre Bilder plus die Ansagen, die nicht global sind
- * (`voice/tier.*`, `voice/aufgabe.*`, `voice/futter.*`). Die Schlüssel kommen aus dem Textkatalog;
- * die Dateien dürfen noch fehlen (der Lader bleibt dann still, die Ansage stumm).
+ * Was die Tierwelt beim Betreten lädt: ihre Bilder plus die Ansagen mit den Präfixen aus
+ * `VOICE_PREFIXES`. Die Schlüssel kommen aus dem Textkatalog; die Dateien dürfen noch fehlen
+ * (der Lader bleibt dann still, die Ansage stumm).
  */
 export const GAME_MANIFEST: AssetManifest = (() => {
-  const voice = voiceManifest(splitVoiceKeys(Object.keys(texteJson), GLOBAL_VOICE_PREFIXES).game);
+  const voice = voiceManifest(selectVoiceKeys(Object.keys(texteJson), VOICE_PREFIXES));
   return { images: MANIFEST.images, audio: { ...MANIFEST.audio, ...voice.audio } };
 })();
 
@@ -39,6 +46,9 @@ export const CONFIG = validateGameConfig(spielJson);
 /** Figuren, die die Aufgaben brauchen (content/characters/<id>.json): alle Tiere und ihre Kinder. */
 export const TASK_CHARACTERS = CATALOG.animals.flatMap((a) => [a.character, a.baby]);
 
-/** Wechselnde Formulierungen für Lob und Ermutigung (`voice/lob.1` …, `voice/ermutigung.1` …). */
-export const PRAISE_LINES = Array.from({ length: CONFIG.lobVarianten }, (_, i) => `voice/lob.${i + 1}`);
-export const ENCOURAGE_LINES = Array.from({ length: CONFIG.ermutigungVarianten }, (_, i) => `voice/ermutigung.${i + 1}`);
+/**
+ * Wechselnde Formulierungen für Lob und Ermutigung (`voice/lob.1` …, `voice/ermutigung.1` …),
+ * aus den Schlüsseln von texte.json abgeleitet. Dass ihre Zahl zu `lobVarianten` und
+ * `ermutigungVarianten` in spiel.json passt, prüft `npm run check-content`.
+ */
+export const { lob: PRAISE_LINES, ermutigung: ENCOURAGE_LINES } = feedbackKeysIn(Object.keys(texteJson));

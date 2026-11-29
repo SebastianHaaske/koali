@@ -1,6 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
-import { activeScene } from './helpers';
+import { activeScene, test } from './helpers';
 
 // Tests der gemeinsamen Bausteine (Hinweis, Ziehen, Fest) in der Testszene `test-bausteine`.
 // Die Szene gibt es nur mit ?test in der Adresse. Bewegungen werden über Zustände und Positionen

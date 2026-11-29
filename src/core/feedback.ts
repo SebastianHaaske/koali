@@ -93,16 +93,33 @@ export function installTapSpark(scene: Phaser.Scene): void {
 const HOME_SIZE = 88;
 /** Abstand des Knopfs zum Rand des sicheren Bereichs in CSS-Pixeln. */
 const HOME_MARGIN = 16;
-/** Schlüssel der selbst gezeichneten Knopf-Textur. */
-const HOME_TEXTURE = 'ui_home';
+/** Schlüssel des Bildes aus dem globalen Manifest (Platzhalter-SVG, später das echte Haus-Bild). */
+const HOME_IMAGE = 'ui_home';
+/** Schlüssel der selbst gezeichneten Knopf-Textur (Rückfall, wenn das Bild nicht geladen werden konnte). */
+const HOME_TEXTURE = 'ui_home_gezeichnet';
 /** Auflösung der Knopf-Textur: so groß wie der Knopf beim höchsten Gerätepixel-Faktor, damit er überall scharf bleibt. */
 const HOME_TEXTURE_SIZE = HOME_SIZE * MAX_DPR;
 
 /**
+ * Wählt die Textur des Knopfs und liefert ihren Schlüssel: das Bild `ui_home`, wenn es wirklich
+ * geladen wurde, sonst die gezeichnete Textur `ui_home_gezeichnet`.
+ * Warum die Unterscheidung: Der Lader legt für ein Bild, das fehlt oder nicht lesbar ist, unter
+ * demselben Schlüssel einen namenlosen Pastellkreis an. Den würde der Knopf sonst anzeigen, statt
+ * ein erkennbares Haus. Der Ersatzkreis ist eine Leinwand-Textur (Canvas), ein geladenes SVG ein Bild.
+ */
+function homeTextureKey(scene: Phaser.Scene): string {
+  if (scene.textures.exists(HOME_IMAGE)) {
+    const source = scene.textures.get(HOME_IMAGE).getSourceImage();
+    if (!(source instanceof HTMLCanvasElement)) return HOME_IMAGE;
+  }
+  ensureHomeTexture(scene);
+  return HOME_TEXTURE;
+}
+
+/**
  * Zeichnet das Haus-Symbol einmalig als Textur: runder Untergrund in Creme, Haus mit Dach in
  * Pastellpfirsich, Tür in Mintgrün. Kein Text, keine Datei, kein Rot.
- * Warum gezeichnet statt als Bilddatei: Der Knopf ist für alle Spiele gleich und soll nie von
- * einem Manifest abhängen; er funktioniert auch, wenn gar keine Datei geladen werden konnte.
+ * Warum gezeichnet: Der Knopf soll auch funktionieren, wenn gar keine Datei geladen werden konnte.
  */
 function ensureHomeTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(HOME_TEXTURE)) return;
@@ -137,9 +154,8 @@ function ensureHomeTexture(scene: Phaser.Scene): void {
  * wildes Mehrfachtippen den Hub nur einmal startet.
  */
 export function addHomeButton(scene: Phaser.Scene): Phaser.GameObjects.Image {
-  ensureHomeTexture(scene);
   const button = scene.add
-    .image(0, 0, HOME_TEXTURE)
+    .image(0, 0, homeTextureKey(scene))
     .setName('home')
     .setDepth(SPARK_DEPTH - 1);
 

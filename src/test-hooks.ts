@@ -182,7 +182,7 @@ export function installTestHooks(game: Phaser.Game): void {
     return active.length > 0 ? active[active.length - 1] : null;
   };
 
-  const poseOf =(name: string): string | null => {
+  const poseOf = (name: string): string | null => {
     const active = game.scene.getScenes(true);
     if (active.length === 0) return null;
     const object = findByNameDeep(active[active.length - 1].children.list, name) as { pose?: unknown } | null;

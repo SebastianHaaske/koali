@@ -47,7 +47,7 @@ Notizen:
 
 ## Meilenstein 2, Teil A: Tierwelt mit Aufgaben
 
-Vorab: Sprache fehlt noch, es ist nur das Plopp zu hören. Die Stufe 2 (Geräusch-Rätsel) ist bis zur Lieferung der Tierlaute ein Ratespiel. Stufen wählt man über die Adresse, zum Beispiel `https://sebastianhaaske.github.io/koali/?stufe=3` für Stufe 3 (`?stufe=1` bis `?stufe=5`). Ohne Angabe gilt Stufe 1.
+Vorab: Sprache fehlt noch, es ist nur das Plopp zu hören. Die Stufe 2 (Geräusch-Rätsel) ist bis zur Lieferung der Tierlaute ein Ratespiel. Stufen wählt man über die Adresse, zum Beispiel `https://sebastianhaaske.github.io/koali/?stufe=3` für Stufe 3 (`?stufe=1` bis `?stufe=5`). Ohne Angabe gilt Stufe 1. Die Stufenwahl über `?stufe=N` geht nur in Safari (Adresszeile). Die App vom Home-Bildschirm startet immer mit Stufe 1. Die Aufgaben beginnen im freien Spielen über den Stern unten rechts.
 
 - [ ] Freies Spiel: alle acht Tiere (Kuh, Schwein, Schaf, Pferd, Huhn, Ente, Hund, Katze) sind zu sehen und reagieren aufs Antippen
 - [ ] Stufe 1 (`?stufe=1`): „Finde“ ein Tier antippen, richtig und falsch ausprobieren

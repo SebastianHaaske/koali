@@ -1,6 +1,7 @@
 import manifestJson from '../../../content/games/tierwelt/manifest.json';
 import { validateManifest } from '../../core/content';
 import type { MiniGameDefinition } from '../../core/registry';
+import { VOICE_PREFIXES } from './catalog';
 import { FreePlayScene } from './FreePlayScene';
 import { TaskScene } from './TaskScene';
 
@@ -14,6 +15,7 @@ const tierwelt: MiniGameDefinition = {
   hubIcon: 'hub_tierwelt-tor',
   hubPosition: { x: 0.25, y: 0.4 },
   nameVoiceKey: 'voice/hub.tierwelt',
+  voicePrefixes: VOICE_PREFIXES,
   freePlayScene: { key: 'tierwelt-frei', scene: FreePlayScene },
   taskScene: { key: 'tierwelt-aufgaben', scene: TaskScene },
   levels: [],

@@ -26,9 +26,9 @@ export const FIGURE_HEIGHT = 320;
 /** Maße von Koali bei Maßstab 1 (Bilder im Verhältnis 3:4). */
 const GUIDE_WIDTH = 240;
 const GUIDE_HEIGHT = 320;
-/** Höhe von Koalis Hüpfer bei Maßstab 1 (siehe character.ts); so viel Luft bleibt über ihm frei. */
+/** Höhe von Koalis Hüpfer bei Maßstab 1 (siehe character.ts); so viel Luft bleibt über ihr frei. */
 const HOP_HEIGHT = 30;
-/** Koalis Maßstab bei `unit` 1. Kleiner als die Tiere: Er begleitet, die Aufgabe steht im Mittelpunkt. */
+/** Koalis Maßstab bei `unit` 1. Kleiner als die Tiere: Sie begleitet, die Aufgabe steht im Mittelpunkt. */
 const GUIDE_SCALE = 0.55;
 
 /**
@@ -53,7 +53,7 @@ const MAX_FIGURE_SCALE = 1.3;
  * Warum so: Zurück-Knopf und Koali stehen immer am selben Rand und werden nie von einer Aufgabe
  * überdeckt; das Feld bekommt den ganzen Rest, auch auf dem iPhone quer (874×402).
  * Koali ist mindestens so groß wie ein Touch-Ziel, weil Antippen die Aufgabe wiederholt.
- * `guide` ist seine Mitte mit Maßstab und Größe, alles relativ zum sicheren Bereich.
+ * `guide` ist ihre Mitte mit Maßstab und Größe, alles relativ zum sicheren Bereich.
  */
 export function taskFrame(
   safe: SafeSize,
@@ -75,7 +75,7 @@ export function taskFrame(
       field: { x: column, y: gap, width: Math.max(1, safe.width - column - gap), height: Math.max(1, safe.height - 2 * gap) },
     };
   }
-  // Hoch: Über Koali bleibt Platz für seinen Hüpfer, sonst spränge er aus dem Bild.
+  // Hoch: Über Koali bleibt Platz für ihren Hüpfer, sonst spränge sie aus dem Bild.
   const hop = HOP_HEIGHT * scale;
   const strip = Math.max(home, height + hop + 2 * gap);
   return {

@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali, kein Laufzeit-Import
 import { readFileSync } from 'node:fs';
-import { activeScene, enterAufgaben, enterTierwelt } from './helpers';
+import { activeScene, enterAufgaben, enterTierwelt, tapStartUntilHub, test } from './helpers';
 
 // Kurzer Ton als Ersatz für noch nicht gelieferte Sprachdateien (derselbe wie das Plopp).
 const POP = readFileSync('content/audio/sfx/pop.mp3');
@@ -36,9 +36,7 @@ test('Sprachdatei lob.1 wird angefragt, geladen und nach einer richtigen Antwort
 test('spielbezogene Sprachdatei tier.kuh lädt die Tierwelt, fehlende Dateien stören nicht', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  // Der Vorschau-Server beantwortet fehlende Dateien mit der Startseite (Status 200); das echte
-  // Hosting liefert 404. Darum wird 404 hier ausdrücklich nachgestellt (die spätere Route gilt zuerst).
-  await page.route(/\/voice\/.*\.mp3$/, (r) => r.fulfill({ status: 404 }));
+  // Alle übrigen Sprachdateien beantwortet die gemeinsame 404-Route (helpers.ts); nur die Kuh liegt vor.
   await page.route(/\/voice\/tier\.kuh\.mp3$/, (r) => r.fulfill({ body: POP, contentType: 'audio/mpeg' }));
   await enterTierwelt(page);
   expect(await activeScene(page)).toBe('tierwelt-frei');
@@ -64,6 +62,31 @@ test('fehlende Tierbild-Datei: Tierwelt läuft trotzdem', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// Zurück-Knopf: Das Bild ui_home gehört dem globalen Manifest. Fehlt es, würde der Lader einen
+// namenlosen Pastellkreis darunter legen; der Knopf muss dann seine gezeichnete Textur nehmen.
+const homeTextureKey = (page: import('@playwright/test').Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const scene = window.__koali!.game.scene.getScenes(true)[0]!;
+    const home = scene.children.getByName('home') as unknown as { texture: { key: string } } | null;
+    return home?.texture.key ?? null;
+  });
+
+test('Zurück-Knopf nutzt das geladene Bild ui_home', async ({ page }) => {
+  await enterTierwelt(page);
+  expect(await homeTextureKey(page)).toBe('ui_home');
+});
+
+test('Zurück-Knopf nutzt die gezeichnete Textur, wenn ui_home.svg fehlt (kein namenloser Ersatzkreis)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/ui_home.svg', (r) => r.abort());
+  await enterTierwelt(page);
+  expect(await homeTextureKey(page)).toBe('ui_home_gezeichnet');
+  // Beweist, dass die Sperre griff: Unter dem Bildschlüssel liegt nur der 256 Pixel große Ersatzkreis.
+  expect(await page.evaluate(() => window.__koali!.game.textures.get('ui_home').getSourceImage().width)).toBe(256);
+  expect(errors).toEqual([]);
+});
+
 test('Manifest-Assets sind geladen, Antippen spielt Pop ohne Fehler', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -79,8 +102,7 @@ test('Manifest-Assets sind geladen, Antippen spielt Pop ohne Fehler', async ({ p
   // Echte Quellbreite des SVG (768), nicht die Ersatztextur (256).
   expect(loaded.breite).toBe(768);
   expect(loaded.ton).toBe(true);
-  await page.mouse.click(10, 10);
-  await expect.poll(() => page.evaluate(() => window.__koali!.activeScene())).toBe('hub');
+  await tapStartUntilHub(page);
   expect(errors).toEqual([]);
 });
 
@@ -93,8 +115,7 @@ test('fehlendes Bild: Spiel läuft weiter, Ersatzkreis unter demselben Schlüsse
   // Ersatztextur ist 256 breit (echte Quelle wäre 768).
   const breite = await page.evaluate(() => window.__koali!.game.textures.get('koali_stehen').getSourceImage().width);
   expect(breite).toBe(256);
-  await page.mouse.click(10, 10);
-  await expect.poll(() => page.evaluate(() => window.__koali!.activeScene())).toBe('hub');
+  await tapStartUntilHub(page);
   expect(errors).toEqual([]);
 });
 

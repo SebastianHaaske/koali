@@ -13,6 +13,11 @@ export interface MiniGameDefinition {
   hubPosition: { x: number; y: number };
   /** Ansage beim ersten Antippen im Hub; ein Sprachschlüssel `voice/<bereich>.<name>` (voice-keys.ts). */
   nameVoiceKey: string;
+  /**
+   * Präfixe der Sprachschlüssel, die dem Spiel gehören (z. B. `voice/tier.`). Das Spiel lädt beim
+   * Betreten genau diese Ansagen aus dem Textkatalog; alle müssen mit `voice/` beginnen.
+   */
+  voicePrefixes: string[];
   freePlayScene: { key: string; scene: new () => Phaser.Scene };
   /** Ab Meilenstein 2. */
   taskScene?: { key: string; scene: new () => Phaser.Scene };
@@ -59,6 +64,14 @@ export function buildRegistry(modules: Record<string, { default: MiniGameDefinit
       throw new Error(
         `Registry: nameVoiceKey "${def.nameVoiceKey}" von "${def.id}" ist kein Sprachschlüssel (voice/<bereich>.<name>, Modul "${path}")`,
       );
+    }
+
+    // Spielbezogene Ansagen: Ein Präfix ohne `voice/` träfe nie einen gültigen Schlüssel, die
+    // Ansagen des Spiels blieben dann still, ohne dass es auffiele.
+    for (const prefix of def.voicePrefixes) {
+      if (!prefix.startsWith('voice/')) {
+        throw new Error(`Registry: voicePrefix "${prefix}" von "${def.id}" muss mit "voice/" beginnen (Modul "${path}")`);
+      }
     }
 
     // Hub-Icon: Der Hub lädt das Bild aus dem Manifest des Spiels nach. Steht der Schlüssel dort

@@ -11,6 +11,7 @@ function game(id: string, overrides: Partial<MiniGameDefinition> = {}): MiniGame
     hubIcon: `${id}-icon`,
     hubPosition: { x: 0.5, y: 0.5 },
     nameVoiceKey: `voice/hub.${id}`,
+    voicePrefixes: [`voice/${id}.`],
     freePlayScene: { key: `${id}-free`, scene: Dummy as never },
     levels: [],
     // Das Hub-Icon muss im eigenen Manifest stehen, sonst lehnt die Registry das Spiel ab.
@@ -100,6 +101,17 @@ describe('buildRegistry', () => {
     expect(() =>
       buildRegistry({ './a.ts': { default: game('a', { nameVoiceKey: 'hub.x' }) } }),
     ).toThrow(/nameVoiceKey "hub\.x".*"a"/);
+  });
+
+  it('wirft, wenn ein voicePrefix nicht mit voice/ beginnt, und nennt Präfix und id', () => {
+    expect(() =>
+      buildRegistry({ './a.ts': { default: game('a', { voicePrefixes: ['voice/ok.', 'tier.'] }) } }),
+    ).toThrow(/voicePrefix "tier\.".*"a"/);
+    expect(() => buildRegistry({ './a.ts': { default: game('a', { voicePrefixes: [''] }) } })).toThrow(/voicePrefix ""/);
+  });
+
+  it('akzeptiert eine leere Präfixliste (Spiel ohne eigene Ansagen)', () => {
+    expect(buildRegistry({ './a.ts': { default: game('a', { voicePrefixes: [] }) } })).toHaveLength(1);
   });
 
   it('akzeptiert die Randwerte 0 und 1', () => {

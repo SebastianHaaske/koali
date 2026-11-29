@@ -7,8 +7,9 @@
 // Geprüft werden: content/manifest.json, content/characters/*.json und die Spiel-Manifeste
 // content/games/*/manifest.json (Regel R3: per Dateisystem, nicht über die Registry).
 // Außerdem: content/config/spiel.json, content/locales/de/texte.json (Schlüsselregel),
-// content/games/tierwelt/animals.json (Verweise), die daraus abgeleiteten Aufgaben- und
-// Rückmeldungsschlüssel in texte.json und die Sprachdateien zu den Texten.
+// content/games/tierwelt/animals.json (Verweise, genau acht Tiere), die daraus abgeleiteten
+// Aufgabenschlüssel in texte.json, die Zahl der Lob- und Ermutigungstexte gegen spiel.json und
+// die Sprachdateien zu den Texten.
 // Fehlende Sprachdateien sind eine Warnung (eine Zeile auf stderr mit der Anzahl), mit
 // `--streng` ein Fehler.
 // Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N}, Exit 0; bei Fehlern die
@@ -22,8 +23,8 @@ import type { AssetManifest } from '../src/core/content.ts';
 import { validateGameConfig } from '../src/core/content.ts';
 import type { GameConfig } from '../src/core/content.ts';
 import { isVoiceKey, voicePath } from '../src/core/voice-keys.ts';
-import { validateAnimals } from '../src/games/tierwelt/animals.ts';
-import { feedbackKeysFor, promptKeysFor } from '../src/games/tierwelt/levels.ts';
+import { checkAnimalCount, validateAnimals } from '../src/games/tierwelt/animals.ts';
+import { feedbackProblems, promptKeysFor } from '../src/games/tierwelt/levels.ts';
 
 const contentDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'content');
 const problems: string[] = [];
@@ -147,11 +148,16 @@ if (existsSync(animalsFile)) {
         : [];
       const catalog = validateAnimals(raw, { characters: characterIds, images: [...knownImageKeys], voiceKeys });
       count += catalog.animals.length + catalog.foods.length;
-      // Abgeleitete Ansagen (je Tier, Tierkind, Futter) und die Lob-/Ermutigungsvarianten aus
-      // spiel.json müssen in texte.json stehen, sonst bleibt eine Aufgabe stumm.
+      checkAnimalCount(catalog); // die Wiese hat Platz für genau acht Tiere
+      // Abgeleitete Ansagen (je Tier und Tierkind, feste Aufgabentexte) müssen in texte.json
+      // stehen, sonst bleibt eine Aufgabe stumm. Futternamen (voice/futter.*) sind keine Pflicht:
+      // Sie bleiben im Katalog und werden erst erzeugt, wenn ein Spiel sie spricht.
       const have = new Set(voiceKeys);
-      const needed = [...promptKeysFor(catalog), ...(gameConfig ? feedbackKeysFor(gameConfig) : [])];
-      for (const k of needed) if (!have.has(k)) problems.push(`${texteFile}: Sprachschlüssel ${k} fehlt (wird von den Aufgaben gebraucht)`);
+      for (const k of promptKeysFor(catalog)) {
+        if (!have.has(k)) problems.push(`${texteFile}: Sprachschlüssel ${k} fehlt (wird von den Aufgaben gebraucht)`);
+      }
+      // Lob und Ermutigung stehen in texte.json; ihre Zahl muss zu spiel.json passen (beide Richtungen).
+      if (gameConfig) for (const p of feedbackProblems(voiceKeys, gameConfig)) problems.push(`${texteFile}: ${p}`);
     } catch (e) {
       problems.push(`${animalsFile}: ${(e as Error).message}`);
     }

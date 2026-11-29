@@ -44,12 +44,11 @@ export function voiceManifest(keys: string[]): AssetManifest {
 }
 
 /**
- * Teilt Sprachschlüssel in global (Präfix aus `globalPrefixes`) und spielbezogen (der Rest).
- * Reihenfolge bleibt erhalten, jeder Schlüssel landet in genau einer der beiden Listen.
+ * Wählt aus einer Schlüsselliste alle aus, die mit einem der Präfixe beginnen (Reihenfolge bleibt).
+ * Warum Präfixe statt „alles, was nicht global ist": Ein Spiel nennt in seiner Definition
+ * (`voicePrefixes`) ausdrücklich, welche Ansagen ihm gehören. Ein Schlüssel ohne Besitzer wird dann
+ * von niemandem geladen, statt stillschweigend dem nächsten Spiel zugeschlagen zu werden.
  */
-export function splitVoiceKeys(keys: string[], globalPrefixes: string[]): { global: string[]; game: string[] } {
-  const global: string[] = [];
-  const game: string[] = [];
-  for (const key of keys) (globalPrefixes.some((p) => key.startsWith(p)) ? global : game).push(key);
-  return { global, game };
+export function selectVoiceKeys(keys: string[], prefixes: string[]): string[] {
+  return keys.filter((key) => prefixes.some((p) => key.startsWith(p)));
 }

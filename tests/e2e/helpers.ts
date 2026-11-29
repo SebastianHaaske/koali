@@ -1,5 +1,24 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
+
+/**
+ * Gemeinsames `test` für alle Specs: Es sperrt vor jedem Test die Sprachdateien mit 404.
+ * Warum: Es gibt noch keine Sprachdateien. Der Vorschau-Server beantwortet fehlende Dateien aber
+ * mit der Startseite (Status 200), das echte Hosting mit 404; ohne Nachstellen scheitert der
+ * Audio-Dekoder je nach Browser und Last mal laut, mal still. Die Route hängt am Kontext, damit sie
+ * auch im Offline-Test gilt. Einzelne Tests dürfen mit `page.route` Ausnahmen setzen (Routen der
+ * Seite gelten vor denen des Kontexts).
+ * Entfällt in Task 12, sobald die Sprachdateien im Repo liegen.
+ */
+export const test = base.extend<{ voice404: void }>({
+  voice404: [
+    async ({ context }, use) => {
+      await context.route(/\/audio\/de\/voice\//, (r) => r.fulfill({ status: 404 }));
+      await use();
+    },
+    { auto: true },
+  ],
+});
 
 /** Liefert den Schlüssel der aktiven Szene. */
 export function activeScene(page: Page): Promise<string> {
@@ -7,28 +26,58 @@ export function activeScene(page: Page): Promise<string> {
 }
 
 /**
- * Startet das Spiel, tippt den Startbildschirm an und geht über das Tierwelt-Tor in die Tierwelt.
+ * Wartet mit `expect.poll` auf einen Wert; scheitert es, steht in der Meldung zusätzlich, ob der
+ * Tipp überhaupt ankam (Zahl der Funken) und wie oft der Hub schon gestartet wurde.
+ * Warum: „Szene bleibt start" sagt allein nicht, ob der Tipp verloren ging oder die Überblendung hing.
+ */
+async function pollWithDiagnosis(page: Page, what: string, fn: () => Promise<string>, expected: string, timeout: number): Promise<void> {
+  try {
+    await expect.poll(fn, { intervals: [400], timeout }).toBe(expected);
+  } catch (e) {
+    const sparks = await page.evaluate(() => window.__koali!.tapSparks()).catch(() => 'unbekannt');
+    const hubStarts = await page.evaluate(() => window.__koali!.sceneStarts('hub')).catch(() => 'unbekannt');
+    throw new Error(`${what}: tapSparks=${sparks}, sceneStarts('hub')=${hubStarts}\n${(e as Error).message}`);
+  }
+}
+
+/**
+ * Tippt den Startbildschirm an, bis der Hub die aktive Szene ist (der Startbildschirm muss schon stehen).
  * Warum die Wiederholung: Der zweite Tipp zählt erst 300 ms (Spieluhr) nach dem ersten, und die
- * Spieluhr läuft im Testbrowser langsamer als die echte Zeit. Deshalb wird in Abständen
- * weitergetippt, bis die Szene wechselt; zusätzliche Tipps während der Überblendung ignoriert der Hub.
+ * Spieluhr läuft im Testbrowser langsamer als die echte Zeit. Unter Volllast ging ein einzelner Tipp
+ * auch schon verloren, oder die Überblendung (600 ms Spieluhr) dauerte länger als üblich. Weitere
+ * Tipps schaden nicht, der Startbildschirm startet den Hub nur einmal.
+ */
+export async function tapStartUntilHub(page: Page): Promise<void> {
+  await pollWithDiagnosis(
+    page,
+    'Hub wurde nach dem Antippen des Startbildschirms nicht erreicht',
+    async () => {
+      if ((await activeScene(page)) === 'start') await page.mouse.click(10, 10);
+      return activeScene(page);
+    },
+    'hub',
+    20_000,
+  );
+}
+
+/**
+ * Lädt das Spiel, tippt den Startbildschirm an und wartet, bis der Hub mit Koali steht.
+ * `extraQuery` hängt weitere Adressteile an (z. B. `&stufe=3`). Route-Sperren setzt der Test vor dem Aufruf.
+ */
+export async function enterHub(page: Page, extraQuery = ''): Promise<void> {
+  await page.goto(`/?test=1${extraQuery}`);
+  await expect.poll(() => activeScene(page)).toBe('start');
+  await tapStartUntilHub(page);
+  await expect.poll(() => page.evaluate(() => window.__koali!.pointOf('koali') !== null)).toBe(true);
+}
+
+/**
+ * Startet das Spiel, tippt den Startbildschirm an und geht über das Tierwelt-Tor in die Tierwelt.
  * Route-Sperren (fehlende Dateien) setzt der Test vor dem Aufruf.
  * `extraQuery` hängt weitere Adressteile an (z. B. `&stufe=3`).
  */
 export async function enterTierwelt(page: Page, extraQuery = ''): Promise<void> {
-  await page.goto(`/?test=1${extraQuery}`);
-  await expect.poll(() => activeScene(page)).toBe('start');
-  // Auch hier wiederholt tippen und länger warten: Unter Volllast ging ein einzelner Tipp schon
-  // verloren, oder die Überblendung (600 ms Spieluhr) dauerte länger als die üblichen 5 Sekunden.
-  // Weitere Tipps schaden nicht, der Startbildschirm startet den Hub nur einmal.
-  await expect
-    .poll(
-      async () => {
-        if ((await activeScene(page)) === 'start') await page.mouse.click(10, 10);
-        return activeScene(page);
-      },
-      { intervals: [400], timeout: 20_000 },
-    )
-    .toBe('hub');
+  await enterHub(page, extraQuery);
   await tapIntoTierwelt(page);
 }
 
@@ -39,16 +88,17 @@ export async function enterTierwelt(page: Page, extraQuery = ''): Promise<void> 
  */
 export async function tapIntoTierwelt(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__koali!.pointOf('place:tierwelt') !== null)).toBe(true);
-  await expect
-    .poll(
-      async () => {
-        const p = await page.evaluate(() => window.__koali!.pointOf('place:tierwelt'));
-        if (p !== null && (await activeScene(page)) === 'hub') await page.mouse.click(p.x, p.y);
-        return activeScene(page);
-      },
-      { intervals: [400], timeout: 20_000 },
-    )
-    .toBe('tierwelt-frei');
+  await pollWithDiagnosis(
+    page,
+    'Tierwelt wurde nach dem Antippen des Tores nicht erreicht',
+    async () => {
+      const p = await page.evaluate(() => window.__koali!.pointOf('place:tierwelt'));
+      if (p !== null && (await activeScene(page)) === 'hub') await page.mouse.click(p.x, p.y);
+      return activeScene(page);
+    },
+    'tierwelt-frei',
+    20_000,
+  );
 }
 
 /**

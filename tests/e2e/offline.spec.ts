@@ -1,15 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
-import { activeScene, enterTierwelt } from './helpers';
+import { activeScene, enterTierwelt, test } from './helpers';
 
 // Läuft nur im Projekt chromium-offline (Service-Worker-Steuerung ist dort verlässlich).
 test('Offline: nach dem ersten Laden startet das Spiel und die Tierwelt öffnet sich ohne Netz', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  // Noch fehlende Sprachdateien: Der Vorschau-Server antwortet mit der Startseite (Status 200),
-  // das echte Hosting mit 404. Letzteres wird nachgestellt, sonst scheitert Chromiums Audio-Dekoder.
-  await context.route(/\/audio\/de\/voice\//, (r) => r.fulfill({ status: 404 }));
+  // Noch fehlende Sprachdateien beantwortet die gemeinsame 404-Route aus helpers.ts
+  // (sonst scheitert Chromiums Audio-Dekoder an der Startseite, die der Vorschau-Server liefert).
 
   // Online laden und warten, bis der Service Worker den Cache gefüllt hat und die Seite steuert.
   await page.goto('/?test=1');

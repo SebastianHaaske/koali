@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { validateAnimals } from '../../src/games/tierwelt/animals';
+import { ANIMAL_COUNT, checkAnimalCount, validateAnimals } from '../../src/games/tierwelt/animals';
 import { validateGameConfig } from '../../src/core/content';
 
 const content = join(__dirname, '..', '..', 'content');
@@ -103,6 +103,27 @@ describe('validateAnimals', () => {
   });
 });
 
+describe('checkAnimalCount (Platz auf der Wiese)', () => {
+  /** Katalog mit n Tieren; für die Zählprüfung zählt nur die Länge der Tierliste. */
+  const withCount = (n: number) => ({
+    animals: Array.from({ length: n }, (_, i) => ({ id: `tier${i}` }) as never),
+    foods: [],
+  });
+
+  test('genau acht Tiere sind in Ordnung', () => {
+    expect(ANIMAL_COUNT).toBe(8);
+    expect(() => checkAnimalCount(withCount(8))).not.toThrow();
+  });
+
+  test('ein neuntes Tier wird mit klarer deutscher Meldung abgelehnt', () => {
+    expect(() => checkAnimalCount(withCount(9))).toThrow('Die Wiese hat zurzeit Platz für genau 8 Tiere (gefunden: 9)');
+  });
+
+  test('sieben Tiere werden ebenfalls abgelehnt', () => {
+    expect(() => checkAnimalCount(withCount(7))).toThrow(/genau 8 Tiere \(gefunden: 7\)/);
+  });
+});
+
 describe('Repo-Katalog content/games/tierwelt/animals.json', () => {
   /** Alles, was das Repo an Figuren, Bildern und Sprachschlüsseln kennt. */
   function repoKnown() {
@@ -117,6 +138,7 @@ describe('Repo-Katalog content/games/tierwelt/animals.json', () => {
 
   test('ist gültig, hat acht Tiere mit acht verschiedenen Futtern', () => {
     const c = validateAnimals(readJson('games/tierwelt/animals.json'), repoKnown());
+    expect(() => checkAnimalCount(c)).not.toThrow();
     expect(c.animals.map((a) => a.id)).toEqual(['kuh', 'schwein', 'schaf', 'pferd', 'huhn', 'ente', 'hund', 'katze']);
     expect(new Set(c.animals.map((a) => a.food)).size).toBe(8);
     expect(c.animals.map((a) => a.baby)).toEqual(['kalb', 'ferkel', 'lamm', 'fohlen', 'kueken', 'entlein', 'welpe', 'kaetzchen']);

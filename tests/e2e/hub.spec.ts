@@ -1,14 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
-
-/** Lädt das Spiel, tippt den Startbildschirm an und wartet, bis der Hub mit Koali steht. */
-async function enterHub(page: Page): Promise<void> {
-  await page.goto('/?test=1');
-  await expect.poll(() => page.evaluate(() => window.__koali!.activeScene())).toBe('start');
-  await page.mouse.click(10, 10);
-  await expect.poll(() => page.evaluate(() => window.__koali!.activeScene())).toBe('hub');
-  await expect.poll(() => page.evaluate(() => window.__koali!.pointOf('koali') !== null)).toBe(true);
-}
+import { enterHub, test } from './helpers';
 
 /**
  * Wartet, bis Koali im Hub ruhig in der Ruhepose steht (Begrüßung mit Winken und Überblendung vorbei).

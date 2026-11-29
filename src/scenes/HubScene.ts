@@ -8,6 +8,7 @@ import { games } from '../core/games';
 import { readSafeInsets } from '../core/insets';
 import { BG_HEIGHT, BG_WIDTH, computeLayout, placeInSafe } from '../core/layout';
 import type { MiniGameDefinition } from '../core/registry';
+import { sayWith } from '../core/say';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio, keepInside } from '../core/scene-utils';
 import { hubTap, initialHubTapState, type HubTapState } from '../core/tap-logic';
 
@@ -211,7 +212,8 @@ export class HubScene extends Phaser.Scene {
    * `say` stoppt eine noch laufende Ansage, es überlagern sich also nie zwei Stimmen.
    */
   private announce(place: Place): void {
-    void this.audio()?.say(place.def.nameVoiceKey);
+    // Über sayWith, damit Koali beim Sprechen nickt (wie überall, wo sie etwas ansagt).
+    void sayWith(this, this.koali ?? undefined, place.def.nameVoiceKey);
     place.wobble?.stop();
     place.wobble = this.tweens.addCounter({
       from: 0,
