@@ -99,8 +99,8 @@ test('Manifest-Assets sind geladen, Antippen spielt Pop ohne Fehler', async ({ p
       ton: g.cache.audio.exists('sfx/pop'),
     };
   });
-  // Echte Quellbreite des SVG (768), nicht die Ersatztextur (256).
-  expect(loaded.breite).toBe(768);
+  // Echte Quellbreite des WebP (869), nicht die Ersatztextur (256).
+  expect(loaded.breite).toBe(869);
   expect(loaded.ton).toBe(true);
   await tapStartUntilHub(page);
   expect(errors).toEqual([]);
@@ -109,10 +109,10 @@ test('Manifest-Assets sind geladen, Antippen spielt Pop ohne Fehler', async ({ p
 test('fehlendes Bild: Spiel läuft weiter, Ersatzkreis unter demselben Schlüssel', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.route('**/koali_stehen.svg', (r) => r.abort());
+  await page.route('**/koali_stehen.webp', (r) => r.abort());
   await page.goto('/?test=1');
   await expect.poll(() => page.evaluate(() => window.__koali!.activeScene())).toBe('start');
-  // Ersatztextur ist 256 breit (echte Quelle wäre 768).
+  // Ersatztextur ist 256 breit (echte Quelle ist 869 breit).
   const breite = await page.evaluate(() => window.__koali!.game.textures.get('koali_stehen').getSourceImage().width);
   expect(breite).toBe(256);
   await tapStartUntilHub(page);

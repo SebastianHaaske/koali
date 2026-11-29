@@ -13,6 +13,7 @@
     "master-webp": "node scripts/master-webp.ts",
     "normalize-images": "node scripts/normalize-images.ts",
     "make-overlay": "node scripts/make-overlay.ts",
+    "make-background": "node scripts/make-background.ts",
     "make-icons": "node scripts/make-icons.ts",
     "make-placeholders": "node scripts/make-placeholders.ts",
     "prebuild": "npm run check-content",

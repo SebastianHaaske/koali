@@ -6,9 +6,11 @@
     "jubeln": "koali_jubeln",
     "zeigen-links": "koali_zeigen-links",
     "zeigen-rechts": "koali_zeigen-rechts",
-    "nachdenken": "koali_nachdenken"
+    "nachdenken": "koali_nachdenken",
+    "gaehnen": "koali_gaehnen",
+    "sprechen": "koali_sprechen"
   },
   "idlePose": "stehen",
-  "eyeOverlay": { "image": "koali_augen-zu", "x": 270, "y": 295, "width": 240, "height": 50 },
+  "eyeOverlay": { "image": "koali_augen-zu", "x": 255, "y": 284, "width": 365, "height": 110 },
   "tapPoses": ["winken", "jubeln"]
 }

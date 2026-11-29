@@ -8,7 +8,7 @@
     },
     {
       "file": "icons/koali-*.png",
-      "source": "erzeugt mit scripts/make-icons.ts aus dem Koali-Platzhalter images/koali_stehen.svg",
+      "source": "erzeugt mit scripts/make-icons.ts aus der Koali-Grundpose images/koali_stehen.webp",
       "license": "eigenes Werk"
     },
     {

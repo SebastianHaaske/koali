@@ -1,7 +1,7 @@
 // Kommandozeile: erzeugt die App-Icons (180, 192, 512 px) aus der Koali-Figur.
 //
 // Aufruf: npm run make-icons
-// Quelle: content/images/koali_stehen.svg (heute Platzhalter, später die echte Figur: Skript
+// Quelle: content/images/koali_stehen.webp (die echte Grundpose; bei neuer Grafik das Skript
 // einfach erneut laufen lassen). Ziel: content/icons/koali-<größe>.png.
 //
 // Warum eigener Hintergrund: Das Home-Bildschirm-Icon darf nicht transparent sein, iOS füllt
@@ -13,7 +13,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const SOURCE = 'content/images/koali_stehen.svg';
+const SOURCE = 'content/images/koali_stehen.webp';
 const TARGET_DIR = 'content/icons';
 const BACKGROUND = '#FCEFE3';
 const SIZES = [180, 192, 512];

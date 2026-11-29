@@ -397,11 +397,11 @@ export function buildAssetRows(input: AssetInput): AssetRow[] {
     }
   };
 
-  // Koali: Posen aus der JSON, Spec-Posen gähnen und sprechen (noch nicht im Manifest), Augen-Ausschnitt.
+  // Koali: alle Posen (auch gähnen und sprechen) stehen in der JSON, dazu der Augen-Ausschnitt.
   const koali = charById.get('koali');
   if (!koali) throw new Error('Figur koali fehlt in content/characters');
   const koaliEye = koali.eyeOverlay?.image;
-  figureRows('Koali', 'koali', KOALI, 'fur', KOALI_VIEW, koaliPose, ['gaehnen', 'sprechen']);
+  figureRows('Koali', 'koali', KOALI, 'fur', KOALI_VIEW, koaliPose, []);
   if (koaliEye) {
     push({
       key: koaliEye,
@@ -514,7 +514,7 @@ export function readStatuses(markdown: string): Map<string, Status> {
 
 const GROUP_TEXT: Record<Group, string> = {
   Koali:
-    'Koali ist ein Koalamädchen. Die Grundpose `koali_stehen` entsteht zuerst ohne Referenz, alle anderen Posen mit dieser Grundpose als Referenzbild. `koali_gaehnen` und `koali_sprechen` stammen aus der Spec und stehen noch in keinem Manifest (Kennzeichnung „neu“). `koali_augen-zu` ist die Grundpose mit geschlossenen Augen. Das ganze Bild bleibt unter `art/`; `npm run make-overlay -- --master <grundpose-master> <variante-master> <x,y,w,h>` schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei (Eingabe sind die Master unter `art/`; der Befehl normiert die Variante wie die Grundpose und gleicht eine Verschiebung aus).',
+    'Koali ist ein Koalamädchen. Die Grundpose `koali_stehen` entsteht zuerst ohne Referenz, alle anderen Posen mit dieser Grundpose als Referenzbild. `koali_augen-zu` ist die Grundpose mit geschlossenen Augen. Das ganze Bild bleibt unter `art/`; `npm run make-overlay -- --master <grundpose-master> <variante-master> <x,y,w,h>` schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei (Eingabe sind die Master unter `art/`; der Befehl normiert die Variante wie die Grundpose und gleicht eine Verschiebung aus).',
   Tiere:
     'Acht Tiere mit je drei Posen und einem Bild „Augen zu“ (`<tier>_augen-zu`, noch in keinem Manifest, Kennzeichnung „neu“). Reihenfolge je Tier: erst `<tier>_stehen` ohne Referenz, danach die übrigen mit dem Stehbild als Referenz. Die Umrisse müssen sich klar unterscheiden, weil daraus später die Schatten für das Schatten-Rätsel entstehen. Bei den „Augen zu“-Bildern bleibt das ganze Bild unter `art/`; `npm run make-overlay -- --master <grundpose-master> <variante-master> <x,y,w,h>` schreibt nur den Augen-Ausschnitt als Zieldatei (Eingabe sind die Master unter `art/`). Bei weißen Tieren (Kuh, Schaf, Lamm, Ente) ist der weiße Grund heikel: Wird der Freistell-Rand unsauber, das Bild auf einfarbig hellgrauem Grund neu erzeugen.',
   Tierkinder: 'Acht Tierkinder, je nur die Grundpose, ohne Referenz. Kleiner und runder als das Elterntier, aber mit demselben Erkennungsmerkmal.',
