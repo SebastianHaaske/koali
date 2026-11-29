@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import sharp from 'sharp';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { normalizeImage } from '../../scripts/lib/normalize.ts';
+import { applyTransform, defringe, measureTransform, normalizeImage } from '../../scripts/lib/normalize.ts';
 
 /**
  * Erzeugt ein Testbild wie aus Canva: transparente Fläche w×h mit einer deckenden Figur,
@@ -109,5 +109,137 @@ describe('normalizeImage', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test('CLI: überspringt *_augen-zu.* mit Hinweis und liest auch WebP-Master', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'koali-norm-'));
+    try {
+      const figure = await makeFigure(200, 300);
+      writeFileSync(join(dir, 'figur_stehen.png'), figure);
+      writeFileSync(join(dir, 'figur_laut.webp'), await sharp(figure).webp({ lossless: true }).toBuffer());
+      writeFileSync(join(dir, 'figur_augen-zu.webp'), await sharp(figure).webp({ lossless: true }).toBuffer());
+      const out = join(dir, 'out');
+      const run = spawnSync(process.execPath, ['scripts/normalize-images.ts', dir, out], { encoding: 'utf8' });
+      expect(run.status).toBe(0);
+      // stdout bleibt eine einzige JSON-Zeile, der Hinweis steht auf stderr.
+      expect(JSON.parse(run.stdout.trim())).toEqual({ status: 'ok', count: 2, skipped: 1 });
+      expect(run.stderr).toContain('figur_augen-zu.webp');
+      expect(run.stderr).toContain('make-overlay');
+      expect(existsSync(join(out, 'figur_stehen.webp'))).toBe(true);
+      expect(existsSync(join(out, 'figur_laut.webp'))).toBe(true);
+      expect(existsSync(join(out, 'figur_augen-zu.webp'))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('measureTransform und applyTransform', () => {
+  test('Variante in anderer Mastergröße und mit schmalerer Figur wird so groß wie die Grundpose', async () => {
+    const baseMaster = await makeFigure(880, 1168);
+    // Kleinerer Master, dessen Figur links ein Stück kürzer ist: Mit eigenem Ausschnitt käme ein
+    // schmaleres Bild heraus, mit dem Ausschnitt der Grundpose nicht.
+    const variantMaster = await sharp(await sharp(baseMaster).resize(544, 728, { fit: 'fill' }).png().toBuffer())
+      .composite([{ input: { create: { width: 100, height: 728, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }, left: 0, top: 0, blend: 'dest-out' }])
+      .png()
+      .toBuffer();
+    const base = await normalizeImage(baseMaster, { targetHeight: 1024, padding: 16 });
+    const own = await normalizeImage(variantMaster, { targetHeight: 1024, padding: 16 });
+    expect(own.width).toBeLessThan(base.width);
+    const t = await measureTransform(baseMaster, { targetHeight: 1024, padding: 16 });
+    const variant = await applyTransform(variantMaster, t);
+    expect([variant.width, variant.height]).toEqual([base.width, base.height]);
+    // Der fehlende Streifen links bleibt transparent, die Figur sitzt also an derselben Stelle.
+    const { data, info } = await sharp(variant.png).raw().toBuffer({ resolveWithObject: true });
+    const row = Math.floor(info.height / 2) * info.width * 4;
+    expect(data[row + 20 * 4 + 3]).toBe(0);
+    expect(data[row + (info.width - 60) * 4 + 3]).toBe(255);
+  });
+});
+
+/** Größter Unterschied zwischen den Farbkanälen über alle sichtbaren Pixel (0 = rein grau/weiß). */
+async function maxChannelDiff(img: Buffer): Promise<number> {
+  const { data } = await sharp(img).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let max = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]! === 0) continue;
+    max = Math.max(max, Math.abs(data[i]! - data[i + 1]!), Math.abs(data[i + 1]! - data[i + 2]!));
+  }
+  return max;
+}
+
+describe('Entsäumen', () => {
+  /** Weiße Figur 600×1000 mit grünem Saum: 2 Pixel deckend am Rand, 1 Pixel halbtransparent davor. */
+  async function makeFringed(): Promise<Buffer> {
+    const w = 800;
+    const h = 1200;
+    const raw = Buffer.alloc(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        // Abstand zum Figurenrechteck 100..699 × 100..1099 (negativ = innen).
+        const d = Math.max(100 - x, x - 699, 100 - y, y - 1099);
+        const i = (y * w + x) * 4;
+        if (d > 1) continue;
+        const white = d < -1;
+        raw[i] = white ? 255 : 40;
+        raw[i + 1] = white ? 255 : 220;
+        raw[i + 2] = white ? 255 : 40;
+        raw[i + 3] = d === 1 ? 128 : 255;
+      }
+    }
+    return sharp(raw, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
+  }
+
+  test('Vorprüfung: der Testmaster hat wirklich einen Grünstich', async () => {
+    expect(await maxChannelDiff(await makeFringed())).toBeGreaterThan(150);
+  });
+
+  test('grüner Saum um eine weiße Figur ist nach dem Normieren weg', async () => {
+    const out = await normalizeImage(await makeFringed(), { targetHeight: 1024, padding: 16 });
+    expect(await maxChannelDiff(out.png)).toBeLessThan(30);
+    // Auch in der ausgelieferten Datei (WebP verlustbehaftet, daher etwas mehr Luft).
+    expect(await maxChannelDiff(out.webp)).toBeLessThan(45);
+  });
+
+  /** Kleines Rohbild 20×20: weiße Figur 12×12, halbtransparenter grüner Ring, ein schwarzer Randpixel. */
+  function makeRaw(): Buffer {
+    const raw = Buffer.alloc(20 * 20 * 4);
+    for (let y = 3; y <= 16; y++) {
+      for (let x = 3; x <= 16; x++) {
+        const i = (y * 20 + x) * 4;
+        const ring = x === 3 || x === 16 || y === 3 || y === 16;
+        raw[i] = ring ? 0 : 255;
+        raw[i + 1] = 255;
+        raw[i + 2] = ring ? 0 : 255;
+        raw[i + 3] = ring ? 128 : 255;
+      }
+    }
+    raw.fill(0, (10 * 20 + 4) * 4, (10 * 20 + 4) * 4 + 3); // schwarzer, deckender Pixel am Figurenrand
+    return raw;
+  }
+  const at = (raw: Buffer, x: number, y: number): number[] => [...raw.subarray((y * 20 + x) * 4, (y * 20 + x) * 4 + 4)];
+
+  test('Alpha bleibt unverändert, das Innere auch', () => {
+    const before = makeRaw();
+    const after = Buffer.from(before);
+    defringe(after, 20, 20);
+    for (let i = 3; i < before.length; i += 4) expect(after[i]).toBe(before[i]);
+    expect(at(after, 10, 10)).toEqual([255, 255, 255, 255]);
+    expect(at(after, 0, 0)).toEqual([0, 0, 0, 0]);
+  });
+
+  test('halbtransparente Randpixel bekommen die Farbe von innen', () => {
+    const raw = makeRaw();
+    defringe(raw, 20, 20);
+    expect(at(raw, 3, 6)).toEqual([255, 255, 255, 128]);
+    expect(at(raw, 16, 16)).toEqual([255, 255, 255, 128]);
+  });
+
+  test('deckende Randpixel behalten ihre Helligkeit (dunkle Details bleiben dunkel)', () => {
+    const raw = makeRaw();
+    defringe(raw, 20, 20);
+    const [r, g, b] = at(raw, 4, 10) as [number, number, number, number];
+    expect(Math.max(r, g, b)).toBeLessThan(20);
+    expect(Math.abs(r - g)).toBeLessThan(5);
   });
 });

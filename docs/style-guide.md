@@ -92,7 +92,7 @@ Das Bild „Augen zu“ ist dieselbe Grundpose mit geschlossenen Augen. Es träg
 same camera, same framing, same size and position in the image, head not moved, mouth unchanged, only the eyes closed
 ```
 
-Das ganze „Augen zu“-Bild wird nicht ausgeliefert: Es bleibt unter `art/`. `npm run make-overlay -- <basis.webp> <variante.webp> <x,y,w,h> <ziel.webp> --ausrichten` schneidet daraus nur die Augenpartie aus und schreibt sie als Zieldatei (beide Bilder vorher normieren; `--ausrichten` gleicht eine Verschiebung der Variante aus); sie wird beim Blinzeln über die Grundpose gelegt.
+Das ganze „Augen zu“-Bild wird nicht ausgeliefert: Es bleibt unter `art/`. `npm run make-overlay -- --master <grundpose-master> <variante-master> <x,y,w,h>` schneidet daraus nur die Augenpartie aus und schreibt sie nach `content/images/<figur>_augen-zu.webp`; sie wird beim Blinzeln über die Grundpose gelegt. Eingabe sind die beiden Master unter `art/<figur>/`, vorher normieren ist nicht nötig: Der Befehl gibt der Variante genau die Transformation der Grundpose und gleicht eine Restverschiebung aus. `x,y,w,h` sind Pixel im normierten Grundbild.
 
 Bei Vögeln (Huhn, Ente, Küken, Entlein) heißt es in Posen „beak open“ statt „mouth wide open“ und kein „big smile“, weil ein Schnabel nicht lächelt.
 
@@ -127,11 +127,13 @@ Der folgende Weg gilt für Figuren, Gegenstände, Bedienung, Tor und Landschafts
 1. Prompt aus der Asset-Liste einfügen, Seitenverhältnis wie in der Liste wählen, bei Posen das Referenzbild mitgeben. Die Bilder kommen in unterschiedlicher Auflösung (Grundpose 1760×2336, Referenz-Posen 1088×1456).
 2. Hintergrund mit dem BG Remover entfernen (Bilder über 10 Megapixel verkleinert Canva dabei).
 3. Transparenten PNG-Export gibt es nur über ein Design in Bildgröße: Bild einsetzen, als PNG mit transparentem Hintergrund exportieren.
-4. Master unter `art/` ablegen (eingecheckt, nicht ausgeliefert), dann `npm run normalize-images -- <quellordner> content/images` (Höhe 1024 Pixel, Rand 16 Pixel, Ausgabe WebP).
+4. Master unter `art/<figur>/` ablegen (eingecheckt, nicht ausgeliefert) und mit `npm run master-webp -- art/<figur>` in verlustfreies WebP umwandeln (gleiche Pixel, etwa halbe Größe; das PNG wird nach dem Pixelvergleich gelöscht). Dann `npm run normalize-images -- art/<figur> content/images` (Höhe 1024 Pixel, Rand 16 Pixel, Farbsaum am Figurenrand entfernt, Ausgabe WebP).
 5. Nach der Abnahme in `docs/asset-liste.md` den Status der Zeile auf `abgenommen` setzen.
 
 **Abweichung Hintergründe:** Sie werden nicht freigestellt und nicht auf Höhe 1024 normiert. In Task 11 werden sie mit `sharp` so zugeschnitten, dass sie 2360×1640 Pixel abdecken, und als WebP abgelegt.
 
-**Abweichung „Augen zu“:** Das ganze Bild bleibt unter `art/` und geht nicht ins Spiel. `npm run make-overlay -- <basis.webp> <variante.webp> <x,y,w,h> <ziel.webp> --ausrichten` schreibt nur den Augen-Ausschnitt in die Zieldatei der Liste.
+**Abweichung „Augen zu“:** Das ganze Bild bleibt unter `art/` und geht nicht ins Spiel; `normalize-images` überspringt `*_augen-zu.*` mit einer Hinweiszeile. `npm run make-overlay -- --master art/<figur>/<figur>_stehen.webp art/<figur>/<figur>_augen-zu.webp <x,y,w,h>` schreibt nur den Augen-Ausschnitt in die Zieldatei der Liste und gibt eine JSON-Zeile aus: `eyeOverlay` gehört in die Figuren-Datei unter `content/characters/`, `offset` ist der ausgeglichene Versatz, `costs` nennt die Kosten beim besten Versatz und ohne Versatz. Steht dort `amRand: true`, liegt der Versatz am Rand des Suchfelds und kann in Wahrheit größer sein: Ergebnis ansehen, im Zweifel die Variante neu erzeugen.
+
+**Farbsaum:** `normalize-images` ersetzt am Figurenrand (halbtransparente Pixel und die äußersten 4 deckenden Pixel) den Farbton durch den des Figureninneren; die Helligkeit deckender Pixel bleibt. Das nimmt den Schimmer des Hintergrund-Entferners weg. Breite farbige Lichtkanten, die schon im erzeugten Bild stecken (etwa ein rötlicher Schein über 30 Pixel), bleiben: Solche Bilder neu erzeugen.
 
 Die Dateinamen folgen dem Schlüssel (`kuh_freut-sich` wird `content/images/kuh_freut-sich.webp`). Die App-Icons entstehen nicht in Canva, sondern mit `npm run make-icons` aus der fertigen Koali-Grundpose.

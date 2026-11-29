@@ -56,7 +56,7 @@ test('fehlende Tierbild-Datei: Tierwelt läuft trotzdem', async ({ page }) => {
   await enterTierwelt(page);
   expect(await page.evaluate(() => window.__koali!.activeScene())).toBe('tierwelt-frei');
   await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('tier:kuh') !== null)).toBe(true);
-  // Ersatztextur ist 256 breit (Beispielquelle 640). Beweist, dass die Sperre wirklich griff
+  // Ersatztextur ist 256 breit (das echte Bild kuh_stehen.webp ist 841 breit). Beweist, dass die Sperre wirklich griff
   // und kein Service Worker die Datei aus dem Cache lieferte.
   expect(await page.evaluate(() => window.__koali!.game.textures.get('kuh_stehen').getSourceImage().width)).toBe(256);
   expect(errors).toEqual([]);

@@ -10,6 +10,7 @@
     "dev": "vite",
     "asset-list": "node scripts/asset-list.ts",
     "check-content":"node scripts/check-content.ts",
+    "master-webp": "node scripts/master-webp.ts",
     "normalize-images": "node scripts/normalize-images.ts",
     "make-overlay": "node scripts/make-overlay.ts",
     "make-icons": "node scripts/make-icons.ts",

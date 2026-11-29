@@ -1,13 +1,17 @@
-// Kommandozeile: normiert alle Canva-Master (*.png) eines Ordners und schreibt WebP-Dateien.
+// Kommandozeile: normiert alle Canva-Master (*.webp, *.png) eines Ordners und schreibt WebP-Dateien.
 //
 // Aufruf: npm run normalize-images -- <quellordner> <zielordner>
-// Beispiel: npm run normalize-images -- art/koali content/images/characters
+// Beispiel: npm run normalize-images -- art/kuh content/images
 //
 // Warum: Die Master liegen unter art/ (eingecheckt, nicht ausgeliefert). Ausgeliefert werden nur
 // die normierten WebP-Dateien unter content/. Es wird nicht rekursiv gesucht; der Dateiname
 // bleibt, nur die Endung wird .webp.
-// Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N}, Exit 0; bei Fehlern der
-// vollständige Fehler als JSON und Exit 1. Läuft mit Node direkt (Typ-Entfernung).
+// Master mit dem Namen *_augen-zu.* werden übersprungen: Das ganze „Augen zu“-Bild gehört nicht
+// ins Spiel, und ein eigener Ausschnitt würde es anders beschneiden als die Grundpose. Den
+// Augen-Ausschnitt erzeugt make-overlay --master aus beiden Mastern.
+// Ausgabe: bei Erfolg eine JSON-Zeile {"status":"ok","count":N,"skipped":M} auf stdout, Exit 0;
+// je übersprungener Datei eine Hinweiszeile auf stderr; bei Fehlern der vollständige Fehler als
+// JSON und Exit 1. Läuft mit Node direkt (Typ-Entfernung).
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
@@ -18,9 +22,16 @@ async function main(): Promise<void> {
   if (!source || !target) {
     throw new Error('Aufruf: npm run normalize-images -- <quellordner> <zielordner>');
   }
-  const files = readdirSync(source, { withFileTypes: true })
-    .filter((f) => f.isFile() && extname(f.name).toLowerCase() === '.png')
+  const masters = readdirSync(source, { withFileTypes: true })
+    .filter((f) => f.isFile() && ['.png', '.webp'].includes(extname(f.name).toLowerCase()))
     .map((f) => f.name);
+  // „Augen zu“-Master aussortieren (Begründung im Dateikopf).
+  const isEyes = (name: string): boolean => basename(name, extname(name)).endsWith('_augen-zu');
+  const files = masters.filter((name) => !isEyes(name));
+  const skipped = masters.filter(isEyes);
+  for (const name of skipped) {
+    console.error(`Hinweis: ${name} übersprungen, der Augen-Ausschnitt entsteht mit "npm run make-overlay -- --master"`);
+  }
 
   mkdirSync(target, { recursive: true });
   for (const name of files) {
@@ -35,7 +46,7 @@ async function main(): Promise<void> {
     );
     writeFileSync(join(target, `${basename(name, extname(name))}.webp`), out.webp);
   }
-  console.log(JSON.stringify({ status: 'ok', count: files.length }));
+  console.log(JSON.stringify({ status: 'ok', count: files.length, skipped: skipped.length }));
 }
 
 main().catch((e: unknown) => {

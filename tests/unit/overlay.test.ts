@@ -1,10 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alignOffset, cropOverlay, parseRegion } from '../../scripts/lib/overlay.ts';
+import {
+  alignDetails,
+  alignOffset,
+  cropOverlay,
+  defaultOverlayTarget,
+  overlayFromMasters,
+  parseRegion,
+} from '../../scripts/lib/overlay.ts';
 import { normalizeImage } from '../../scripts/lib/normalize.ts';
 
 /** Deterministische Pseudo-Textur auf unendlicher Fläche (Blöcke 4×4), damit Verschiebungen eindeutig sind. */
@@ -126,6 +133,98 @@ describe('alignOffset', () => {
   });
 });
 
+describe('alignDetails', () => {
+  const region = { x: 120, y: 80, w: 50, h: 30 };
+
+  test('identische Bilder: Kosten 0, nicht am Rand', async () => {
+    const base = await makeTextured(300, 200);
+    expect(await alignDetails(base, base, region)).toEqual({
+      offset: { dx: 0, dy: 0 },
+      costs: { best: 0, zero: 0 },
+      amRand: false,
+    });
+  });
+
+  test('verschobene Variante: beste Kosten liegen unter den Kosten bei 0,0', async () => {
+    const base = await makeTextured(300, 200);
+    const d = await alignDetails(base, await makeTextured(300, 200, 5, -3), region);
+    expect(d.offset).toEqual({ dx: 5, dy: -3 });
+    expect(d.costs.best).toBeLessThan(d.costs.zero);
+    expect(d.amRand).toBe(false);
+  });
+
+  test('Versatz am Suchrand wird gemeldet', async () => {
+    const base = await makeTextured(300, 200);
+    // Verschiebung 6 bei Suchweite 6: Der wahre Versatz könnte auch größer sein.
+    const d = await alignDetails(base, await makeTextured(300, 200, 6, 0), region, 6);
+    expect(d.offset).toEqual({ dx: 6, dy: 0 });
+    expect(d.amRand).toBe(true);
+  });
+});
+
+/**
+ * Master wie aus Canva: transparente Fläche 880×1168, darin eine Figur 680×960 mit grober Textur
+ * (Blöcke 16×16, damit sie das Verkleinern übersteht). Bei `patch` liegt ein roter Fleck 60×40 an
+ * Master-Position 400,300 (das „geschlossene Auge“).
+ */
+async function makeMaster(patch: boolean): Promise<Buffer> {
+  const figure = await sharp(await makeTextured(170, 240)).resize(680, 960, { kernel: 'nearest' }).png().toBuffer();
+  const layers: OverlayOptions[] = [{ input: figure, left: 100, top: 100 }];
+  if (patch) layers.push({ input: await solid(60, 40, 255, 0, 0), left: 400, top: 300 });
+  return sharp({ create: { width: 880, height: 1168, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(layers)
+    .png()
+    .toBuffer();
+}
+
+/** Variante im kleineren Masterformat 544×728; links fehlt der Figur ein Streifen (eigene Breite kleiner). */
+async function makeSmallVariant(): Promise<Buffer> {
+  const small = await sharp(await makeMaster(true)).resize(544, 728, { fit: 'fill' }).png().toBuffer();
+  return sharp(small)
+    .composite([{ input: { create: { width: 75, height: 728, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }, left: 0, top: 0, blend: 'dest-out' }])
+    .png()
+    .toBuffer();
+}
+
+// Fleck im normierten Grundbild: Maßstab 992/960, Figur beginnt bei 100, Innenabstand 16.
+// x = (400-100)·1,0333+16 = 326 bis 388, y = (300-100)·1,0333+16 = 223 bis 264. Bereich mit 20 Pixel Luft.
+const MASTER_REGION = { x: 306, y: 203, w: 102, h: 81 };
+
+describe('overlayFromMasters', () => {
+  test('Variante in anderer Mastergröße: Ausschnitt sitzt richtig, kein Auffüllen von Hand', async () => {
+    const out = await overlayFromMasters(await makeMaster(false), await makeSmallVariant(), MASTER_REGION);
+    // Normiertes Grundbild: 680·992/960 = 703 breit plus zweimal 16.
+    expect([out.width, out.height]).toEqual([735, 1024]);
+    expect(Math.abs(out.offset.dx)).toBeLessThanOrEqual(1);
+    expect(Math.abs(out.offset.dy)).toBeLessThanOrEqual(1);
+    expect(out.amRand).toBe(false);
+    expect(out.costs.best).toBeLessThanOrEqual(out.costs.zero);
+    const { data, info } = await sharp(out.webp).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height]).toEqual([102, 81]);
+    const px = (x: number, y: number): number[] => [...data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 3)];
+    const [r, g, b] = px(51, 40) as [number, number, number];
+    expect(r).toBeGreaterThan(220);
+    expect(g).toBeLessThan(40);
+    expect(b).toBeLessThan(40);
+    // Die Ecke des Bereichs zeigt die Textur, nicht den Fleck (dort ist Grün = 255 − Rot).
+    const [cr, cg] = px(4, 4) as [number, number, number];
+    expect(Math.abs(cr + cg - 255)).toBeLessThan(60);
+  });
+
+  test('Bereich außerhalb des normierten Grundbilds wird abgelehnt', async () => {
+    await expect(overlayFromMasters(await makeMaster(false), await makeSmallVariant(), { x: 700, y: 0, w: 100, h: 50 })).rejects.toThrow(
+      /außerhalb/,
+    );
+  });
+});
+
+describe('defaultOverlayTarget', () => {
+  test('Zieldatei liegt unter content/images und heißt wie die Variante', () => {
+    expect(defaultOverlayTarget('art/kuh/kuh_augen-zu.webp').replaceAll('\\', '/')).toBe('content/images/kuh_augen-zu.webp');
+    expect(defaultOverlayTarget('C:\\x\\art\\koali\\koali_augen-zu.png').replaceAll('\\', '/')).toBe('content/images/koali_augen-zu.webp');
+  });
+});
+
 describe('Kommandozeile make-overlay', () => {
   test('schreibt Zieldatei und eine JSON-Zeile mit eyeOverlay', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'overlay-'));
@@ -144,6 +243,32 @@ describe('Kommandozeile make-overlay', () => {
       expect(json.offset).toEqual({ dx: 2, dy: 1 });
       const meta = await sharp(readFileSync(target)).metadata();
       expect(meta.width).toBe(40);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('--master: nimmt die Master, schreibt den Ausschnitt und meldet costs und amRand', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'overlay-'));
+    try {
+      const base = join(dir, 'figur_stehen.webp');
+      const variant = join(dir, 'figur_augen-zu.png');
+      const target = join(dir, 'out', 'figur_augen-zu.webp');
+      writeFileSync(base, await sharp(await makeMaster(false)).webp({ lossless: true }).toBuffer());
+      writeFileSync(variant, await makeSmallVariant());
+      const { x, y, w, h } = MASTER_REGION;
+      const out = execFileSync('node', ['scripts/make-overlay.ts', '--master', base, variant, `${x},${y},${w},${h}`, target], {
+        encoding: 'utf8',
+      });
+      const json = JSON.parse(out.trim());
+      expect(json.status).toBe('ok');
+      expect(json.eyeOverlay).toEqual({ image: 'figur_augen-zu', x, y, width: w, height: h });
+      expect(Math.abs(json.offset.dx)).toBeLessThanOrEqual(1);
+      expect(typeof json.costs.best).toBe('number');
+      expect(typeof json.costs.zero).toBe('number');
+      expect(json.amRand).toBe(false);
+      const meta = await sharp(readFileSync(target)).metadata();
+      expect([meta.width, meta.height]).toEqual([w, h]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

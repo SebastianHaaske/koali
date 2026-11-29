@@ -8,6 +8,8 @@
 // die Umgebung des Bereichs am besten zur Grundpose passt.
 
 import sharp from 'sharp';
+import { join } from 'node:path';
+import { applyTransform, DEFAULT_OPTIONS, measureTransform, type NormalizeOptions } from './normalize.ts';
 
 /** Rechteck in Pixeln des normierten Bilds. */
 export interface Region {
@@ -101,13 +103,34 @@ function lumaAt(img: RawImage, x: number, y: number): { a: number; l: number } {
   return { a, l };
 }
 
+/** Ergebnis der Ausrichtung mit den Angaben, an denen man ihre Güte ablesen kann. */
+export interface Alignment {
+  offset: Offset;
+  /**
+   * Kosten (Summe der Unterschiede im Rahmen) beim besten Versatz und ohne Versatz. Sind beide
+   * fast gleich, war die Variante schon deckungsgleich; ist `best` kaum kleiner als `zero`,
+   * obwohl ein großer Versatz gemeldet wird, ist die Schätzung unsicher.
+   */
+  costs: { best: number; zero: number };
+  /** true, wenn der beste Versatz am Rand des Suchfelds liegt: Der wahre Versatz kann größer sein. */
+  amRand: boolean;
+}
+
+/**
+ * Findet die Verschiebung der Variante gegenüber der Grundpose (je Achse höchstens ±`search`).
+ * Wie `alignDetails`, liefert aber nur den Versatz.
+ */
+export async function alignOffset(base: Buffer, variant: Buffer, region: Region, search = 12): Promise<Offset> {
+  return (await alignDetails(base, variant, region, search)).offset;
+}
+
 /**
  * Findet die Verschiebung der Variante gegenüber der Grundpose (je Achse höchstens ±`search`).
  * Verglichen wird ein Rahmen um `region` (der Bereich selbst zählt nicht, dort unterscheiden
  * sich die Bilder ja gewollt): Summe der Beträge der Alpha- und Helligkeitsunterschiede.
  * Bei Gleichstand gewinnt die kleinere Verschiebung, damit identische Bilder 0,0 ergeben.
  */
-export async function alignOffset(base: Buffer, variant: Buffer, region: Region, search = 12): Promise<Offset> {
+export async function alignDetails(base: Buffer, variant: Buffer, region: Region, search = 12): Promise<Alignment> {
   const b = await loadRaw(base);
   const v = await loadRaw(variant);
   assertSameSize(b, v);
@@ -136,6 +159,9 @@ export async function alignOffset(base: Buffer, variant: Buffer, region: Region,
 
   let best = candidates[0]!;
   let bestCost = Infinity;
+  // Der erste Kandidat ist 0,0 (kleinster Abstand); seine Kosten werden vollständig berechnet,
+  // weil es noch keinen Besten zum Abbrechen gibt.
+  let zeroCost = 0;
   for (const c of candidates) {
     let cost = 0;
     for (const p of frame) {
@@ -143,10 +169,57 @@ export async function alignOffset(base: Buffer, variant: Buffer, region: Region,
       cost += Math.abs(p.a - q.a) + Math.abs(p.l - q.l);
       if (cost >= bestCost) break; // schon schlechter als der bisher Beste
     }
+    if (c.dx === 0 && c.dy === 0) zeroCost = cost;
     if (cost < bestCost) {
       bestCost = cost;
       best = c;
     }
   }
-  return best;
+  return {
+    offset: best,
+    costs: { best: Math.round(bestCost), zero: Math.round(zeroCost) },
+    amRand: Math.abs(best.dx) === search || Math.abs(best.dy) === search,
+  };
+}
+
+/** Ergebnis von `overlayFromMasters`. */
+export interface MasterOverlay extends Alignment {
+  /** Der Augen-Ausschnitt als WebP. */
+  webp: Buffer;
+  /** Größe des normierten Grundbilds; in diesen Pixeln ist `region` angegeben. */
+  width: number;
+  height: number;
+}
+
+/**
+ * Erzeugt den Augen-Ausschnitt direkt aus den beiden Mastern unter art/ (Grundpose und Variante).
+ *
+ * Warum: Normiert man die Variante für sich, wird sie nach ihrem eigenen Umriss beschnitten und
+ * skaliert. Schon eine etwas andere Schwanz- oder Ohrenspitze verschiebt dann das ganze Bild, und
+ * die Breite stimmt nicht mehr mit der Grundpose überein. Hier bekommt die Variante deshalb genau
+ * die Transformation der Grundpose (gleicher Ausschnitt in Master-Pixeln, gleicher Maßstab,
+ * gleicher Innenabstand; bei anderer Mastergröße wird sie vorher auf die der Grundpose gebracht).
+ * Den Rest gleicht `alignDetails` aus, danach wird wie gewohnt geschnitten.
+ *
+ * `region` ist in Pixeln des normierten Grundbilds angegeben (so, wie es im Spiel liegt).
+ */
+export async function overlayFromMasters(
+  baseMaster: Buffer,
+  variantMaster: Buffer,
+  region: Region,
+  opts: NormalizeOptions = DEFAULT_OPTIONS,
+): Promise<MasterOverlay> {
+  const transform = await measureTransform(baseMaster, opts, 'Grundpose');
+  const base = await applyTransform(baseMaster, transform);
+  const variant = await applyTransform(variantMaster, transform);
+  const alignment = await alignDetails(base.png, variant.png, region);
+  const webp = await cropOverlay(base.png, variant.png, region, alignment.offset);
+  return { ...alignment, webp, width: base.width, height: base.height };
+}
+
+/** Zieldatei im Master-Modus, wenn keine angegeben ist: content/images/<name der Variante>.webp. */
+export function defaultOverlayTarget(variantPath: string): string {
+  // Beide Trennzeichen beachten, damit ein Windows-Pfad auf jedem System gleich zerlegt wird.
+  const file = variantPath.split(/[\\/]/).pop() ?? variantPath;
+  return join('content', 'images', `${file.replace(/\.[^.]+$/, '')}.webp`);
 }
