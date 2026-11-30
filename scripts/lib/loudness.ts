@@ -36,6 +36,8 @@ export function targetFor(kind: AudioKind): number {
  */
 export function kindOf(relPath: string): AudioKind {
   const parts = relPath.replace(/\\/g, '/').split('/');
+  // Sprachdateien liegen unter einem Sprachordner (de/voice/…): Er zählt nicht als Art-Ordner.
+  if (parts.length > 2 && /^[a-z]{2}$/.test(parts[0]!)) parts.shift();
   const kind = parts.length > 1 ? FOLDERS[parts[0]!] : undefined;
   if (!kind) {
     throw new Error(`${relPath}: Ordner nicht bekannt (erlaubt: ${Object.keys(FOLDERS).join(', ')})`);

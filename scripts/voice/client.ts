@@ -18,6 +18,18 @@ export interface VoiceInfo {
   description?: string | null;
   labels?: Record<string, string>;
   preview_url?: string | null;
+  /** Sprachen, in denen die Stimme geprüft ist (language "de", locale "de-DE" o. Ä.). */
+  verified_languages?: { language?: string; locale?: string }[] | null;
+}
+
+/**
+ * Spricht die Stimme diese Sprache? Maßgeblich ist verified_languages; das Label "language" zählt nur
+ * als Zusatz. Warum nicht der API-Filter language=: Die mitgelieferten Stimmen tragen das Label "en"
+ * und fallen dort durch, obwohl sie mit eleven_v4 Deutsch sprechen.
+ */
+export function speaksLanguage(v: VoiceInfo, language: string): boolean {
+  const hit = (s?: string): boolean => typeof s === 'string' && (s === language || s.startsWith(`${language}-`));
+  return (v.verified_languages ?? []).some((l) => hit(l.language) || hit(l.locale)) || hit(v.labels?.language);
 }
 
 export interface ModelInfo {
@@ -70,7 +82,8 @@ export function createClient(opts: { apiKey: string; fetchImpl?: typeof fetch })
       let token: string | undefined;
       // Paginierung: solange has_more gesetzt ist, mit next_page_token die nächste Seite holen.
       for (let page = 0; page < 50; page++) {
-        const q = new URLSearchParams({ language, page_size: '100' });
+        // Ohne language-Parameter abrufen und selbst filtern (siehe speaksLanguage).
+        const q = new URLSearchParams({ page_size: '100' });
         if (token) q.set('next_page_token', token);
         const body = (await (await call(`/v2/voices?${q.toString()}`)).json()) as {
           voices?: VoiceInfo[];
@@ -81,7 +94,7 @@ export function createClient(opts: { apiKey: string; fetchImpl?: typeof fetch })
         if (!body.has_more || !body.next_page_token) break;
         token = body.next_page_token;
       }
-      return voices;
+      return voices.filter((v) => speaksLanguage(v, language));
     },
 
     async listModels() {

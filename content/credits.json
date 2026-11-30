@@ -7,6 +7,11 @@
       "command": "ffmpeg -y -f lavfi -i \"aevalsrc=0.5*sin(2*PI*(880*t-1500*t*t))*exp(-t*22):d=0.12:s=44100\" -af \"afade=t=out:st=0.09:d=0.03\" -ac 1 -ar 44100 -c:a libmp3lame -b:a 64k content/audio/sfx/pop.mp3"
     },
     {
+      "file": "audio/de/voice/*.mp3",
+      "source": "ElevenLabs Text-zu-Sprache, Stimme Lucy Fennek (Voice Library, ID E0OS48T5F0KU7O2NInWS), Modell eleven_v4; erzeugt mit scripts/voice/generate.ts nach den Texten in content/locales/de/texte.json, Lautheit angeglichen mit scripts/audio/normalize.ts",
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen (bezahlter Tarif), Wortlaut vom Auftraggeber zu klären"
+    },
+    {
       "file": "icons/koali-*.png",
       "source": "erzeugt mit scripts/make-icons.ts aus der Koali-Grundpose images/koali_stehen.webp (Canva-Bild)",
       "license": "Nutzungsrechte der Canva-Bilder, Lizenzwortlaut vom Auftraggeber zu klären"

@@ -36,7 +36,7 @@ export class BootScene extends Phaser.Scene {
       console.warn(`Manifest nicht verfügbar, starte ohne Inhalte: ${(e as Error).message}`);
     }
     // Globale Ansagen (Start, Hub, Lob, Ermutigung, Hinweis, Fest) kommen aus dem Textkatalog.
-    // Die Dateien liegen erst nach der Sprachproduktion vor; bis dahin 404 und bleibt der Ton stumm.
+    // Fehlt eine Datei (404), bleibt der Ton stumm und das Spiel läuft weiter.
     const voice = voiceManifest(selectVoiceKeys(Object.keys(texteJson), GLOBAL_VOICE_PREFIXES));
     manifest = { images: manifest.images, audio: { ...manifest.audio, ...voice.audio } };
     void loadManifest(this, manifest).then(() => this.scene.start('start'));

@@ -29,16 +29,32 @@ describe('createClient (gemocktes fetch, kein Netz)', () => {
   test('listVoices folgt has_more und next_page_token', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(antwort(200, { voices: [{ voice_id: 'a', name: 'A' }], has_more: true, next_page_token: 'tok' }))
-      .mockResolvedValueOnce(antwort(200, { voices: [{ voice_id: 'b', name: 'B' }], has_more: false }));
+      .mockResolvedValueOnce(antwort(200, { voices: [{ voice_id: 'a', name: 'A', verified_languages: [{ language: 'de' }] }], has_more: true, next_page_token: 'tok' }))
+      .mockResolvedValueOnce(antwort(200, { voices: [{ voice_id: 'b', name: 'B', verified_languages: [{ language: 'de' }] }], has_more: false }));
     const c = createClient({ apiKey: KEY, fetchImpl: fetchMock as unknown as typeof fetch });
     const voices = await c.listVoices('de');
     expect(voices.map((v) => v.voice_id)).toEqual(['a', 'b']);
     const first = fetchMock.mock.calls[0]![0] as string;
     const second = fetchMock.mock.calls[1]![0] as string;
     expect(first).toContain('https://api.elevenlabs.io/v2/voices?');
-    expect(first).toContain('language=de');
+    expect(first).not.toContain('language=');
     expect(second).toContain('next_page_token=tok');
+  });
+
+  test('listVoices filtert selbst: verified_languages zählt, das Label "en" schadet nicht', async () => {
+    const fetchMock = vi.fn(async () =>
+      antwort(200, {
+        voices: [
+          { voice_id: 'premade', name: 'P', labels: { language: 'en' }, verified_languages: [{ language: 'en' }, { language: 'de', locale: 'de-DE' }] },
+          { voice_id: 'nur-en', name: 'E', labels: { language: 'en' }, verified_languages: [{ language: 'en' }] },
+          { voice_id: 'label-de', name: 'L', labels: { language: 'de' } },
+          { voice_id: 'ohne', name: 'O' },
+        ],
+        has_more: false,
+      }),
+    );
+    const c = createClient({ apiKey: KEY, fetchImpl: fetchMock as unknown as typeof fetch });
+    expect((await c.listVoices('de')).map((v) => v.voice_id)).toEqual(['premade', 'label-de']);
   });
 
   test('listModels ruft /v1/models', async () => {

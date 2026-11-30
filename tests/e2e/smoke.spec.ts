@@ -9,17 +9,15 @@ const hasAudio = (page: import('@playwright/test').Page, key: string): Promise<b
   page.evaluate((k) => window.__koali!.game.cache.audio.exists(k), key);
 
 // Sprachdateien werden über den Textkatalog geladen: Globale Ansagen holt die Lade-Szene, die
-// spielbezogenen die Tierwelt. Hier liefert page.route eine Testdatei, als wäre sie schon da.
-test('Sprachdatei lob.1 wird angefragt, geladen und nach einer richtigen Antwort gespielt', async ({ page }) => {
+// spielbezogenen die Tierwelt. Die echten Dateien liegen im Repo; dass sie angefragt wurden, zeigt der
+// Audio-Cache (Playwright meldet Medienanfragen ohne Route nicht als Request, darum keine waitForRequest).
+test('Sprachdatei lob.1 wird geladen und nach einer richtigen Antwort gespielt', async ({ page }) => {
   const errors: string[] = [];
   const warnings: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
-  await page.route(/\/voice\/lob\.\d+\.mp3$/, (r) => r.fulfill({ body: POP, contentType: 'audio/mpeg' }));
-  const request = page.waitForRequest(/\/voice\/lob\.1\.mp3$/);
   await enterAufgaben(page, 1);
-  await request;
-  expect(await hasAudio(page, 'voice/lob.1')).toBe(true);
+  await expect.poll(() => hasAudio(page, 'voice/lob.1')).toBe(true);
   // Eine richtige Antwort lösen: das Lob wird gesprochen (Protokoll) und seine Datei lag im Cache.
   const t = (await page.evaluate(() => window.__koali!.task()))!;
   // Erst antworten, wenn die Ansage der Aufgabe vorbei ist (Runde nicht mehr gesperrt); unter Last dauert das länger.

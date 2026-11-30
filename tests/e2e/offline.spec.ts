@@ -7,9 +7,6 @@ test('Offline: nach dem ersten Laden startet das Spiel und die Tierwelt öffnet 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  // Noch fehlende Sprachdateien beantwortet die gemeinsame 404-Route aus helpers.ts
-  // (sonst scheitert Chromiums Audio-Dekoder an der Startseite, die der Vorschau-Server liefert).
-
   // Online laden und warten, bis der Service Worker den Cache gefüllt hat und die Seite steuert.
   await page.goto('/?test=1');
   await expect.poll(() => activeScene(page)).toBe('start');
@@ -25,8 +22,16 @@ test('Offline: nach dem ersten Laden startet das Spiel und die Tierwelt öffnet 
   page.on('requestfailed', (r) => failed.push(r.url()));
   await enterTierwelt(page); // lädt neu mit ?test=1, Start -> Hub -> Tierwelt
   await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('tier:kuh') !== null)).toBe(true);
-  // Sprachdateien fehlen noch (Teil B liefert sie): Ihre Anfragen scheitern auch online mit 404 und
-  // bleiben still. Sobald sie existieren und vorab gecacht sind, fällt diese Ausnahme weg (Task 12).
-  expect(failed.filter((u) => !u.includes('/audio/de/voice/'))).toEqual([]);
+  // Auch die Sprachdateien müssen ohne Netz kommen. Einzige Ausnahme: die Futternamen (voice/futter.*),
+  // die laut Ruling I4b nicht erzeugt werden; ihre Anfragen scheitern auch online mit 404 und bleiben still.
+  expect(failed.filter((u) => !u.includes('/audio/de/voice/futter.'))).toEqual([]);
+  // Und sie liegen wirklich im Service-Worker-Cache (Antwort ohne Netz, echte MP3 statt Startseite).
+  const voice = await page.evaluate(async () => {
+    const r = await fetch('/audio/de/voice/lob.1.mp3');
+    return { ok: r.ok, type: r.headers.get('content-type'), size: (await r.arrayBuffer()).byteLength };
+  });
+  expect(voice.ok).toBe(true);
+  expect(voice.type).toContain('audio');
+  expect(voice.size).toBeGreaterThan(1000);
   expect(errors).toEqual([]);
 });

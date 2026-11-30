@@ -22,6 +22,11 @@ describe('kindOf / targetFor', () => {
     expect(targetFor('voice')).toBe(-16);
   });
 
+  test('Sprachordner de/ vor voice/ wird übersprungen', () => {
+    expect(kindOf('de/voice/lob.1.mp3')).toBe('voice');
+    expect(() => kindOf('de/x.mp3')).toThrow(/de\/x\.mp3/);
+  });
+
   test('Musik: −24 LUFS', () => {
     expect(kindOf('musik/tierwelt.mp3')).toBe('music');
     expect(targetFor('music')).toBe(-24);
