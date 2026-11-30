@@ -127,6 +127,24 @@ test('Tierwelt: wildes Tippen auf ein Tier stapelt keine Laute und ergibt genau 
   expect(log.filter((e) => e === 'hush').length).toBe(log.filter((e) => e === 'sfx:tier/kuh').length);
 });
 
+test('Tierwelt: beim ersten Besuch läuft die Musik, und ein Tierlaut startet beim Antippen', async ({ page }) => {
+  await enterTierwelt(page);
+  await waitForAnimals(page);
+  // Die Musik wird erst angefordert, wenn die Tierwelt fertig geladen ist (sonst wäre der erste Besuch stumm):
+  // Im Audio-Cache liegen dann Musik und Tierlaut. Dass der Ton wirklich erklingt, prüft dieser Test nicht;
+  // der Browser ohne Tonausgabe lässt Phaser den Ton gesperrt (HTML5 Audio, locked), das hört man nur auf dem Gerät.
+  await expect.poll(() => page.evaluate(() => window.__koali!.audioLog())).toContain('music:musik/tierwelt');
+  const cached = await page.evaluate(() => {
+    const cache = (window.__koali!.game as unknown as { cache: { audio: { exists(k: string): boolean } } }).cache.audio;
+    return ['musik/tierwelt', 'tier/kuh', 'sfx/richtig', 'sfx/fest'].map((k) => cache.exists(k));
+  });
+  expect(cached).toEqual([true, true, true, true]);
+  await page.evaluate(() => window.__koali!.audioLog(true));
+  const p = (await page.evaluate(() => window.__koali!.pointOf('tier:kuh')))!;
+  await page.mouse.click(p.x, p.y);
+  await expect.poll(() => page.evaluate(() => window.__koali!.audioLog())).toContain('sfx:tier/kuh');
+});
+
 test('Tierwelt: Zurück kurz nach dem Antippen, die Ansage redet nicht in den Hub hinein', async ({ page }) => {
   await enterTierwelt(page);
   await waitForAnimals(page);

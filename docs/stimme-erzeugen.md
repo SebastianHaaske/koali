@@ -89,3 +89,44 @@ Danach Bescheid geben: Der nächste Schritt (Sprachdateien in die App einbauen u
 - „Modell … kennt ElevenLabs nicht“: Die Meldung nennt die vorhandenen Modelle. Eine davon als `modelId` in `stimme.json` eintragen.
 - HTTP 429 oder Abbruch mitten im Lauf: einfach `npm run voice:generate -- --los` erneut starten. Fertige Texte werden nicht noch einmal berechnet.
 - „Noch keine Stimme gewählt“: Schritt 4 fehlt.
+
+## Geräusche und Musik erzeugen
+
+Tierlaute (`tier/<id>`), Effekte (`sfx/<name>`) und die Musik (`musik/tierwelt`) entstehen mit demselben Schlüssel (Schritt 1) und fast demselben Ablauf wie die Sprache. Die Beschreibungen („Prompts“) stehen in `content/locales/de/geraeusche.json`: je Ton ein Eintrag mit `art` (`sfx` oder `musik`), `sekunden` und `prompt`. Die Prompts sind englisch, weil das Modell damit am zuverlässigsten arbeitet. Sie beschreiben freundliche, nicht erschreckende Laute, ohne Künstler- oder Songnamen.
+
+1. Kosten ansehen (es wird nichts abgerufen, kein Schlüssel nötig):
+
+   ```
+   npm run sound:generate
+   ```
+
+   Geräusche kosten 40 Credits je Sekunde und Fassung, drei Fassungen je Ton. Die Musik zählt in Minuten des Monatskontingents (Starter: 17 Minuten), zwei Fassungen. Über 6.000 Credits oder 17 Minuten hält das Skript an.
+
+2. Echter Lauf (kostet Credits, die zwei Striche vor `--los` sind nötig):
+
+   ```
+   npm run sound:generate -- --los
+   ```
+
+   Die Fassungen liegen unter `art/sound-takes/<schluessel>/take-N.mp3` (nicht im Git). Nur neue oder geänderte Prompts werden erzeugt.
+
+3. Fassung wählen: Standard ist Take 1. Eine andere Nummer steht in `content/locales/de/geraeusche-auswahl.json`, zum Beispiel `{ "sfx/richtig": 2 }`.
+
+4. Übernehmen:
+
+   ```
+   npm run sound:select
+   ```
+
+   Das kopiert die Fassungen nach `content/audio/tier/`, `content/audio/sfx/` und `content/audio/musik/`. Die Musik wird dabei zur nahtlosen Schleife umgebaut (die letzten 2 Sekunden blenden in den Anfang über) und zusätzlich dreimal hintereinander als Hörprobe nach `art/musik-loop-pruefung.mp3` gelegt. Voraussetzung dafür: `ffmpeg` und `ffprobe` im PATH.
+
+5. Lautheit angleichen, danach `check-content`:
+
+   ```
+   npm run normalize-audio
+   npm run check-content -- --streng
+   ```
+
+   Wichtig reihenfolgenhalber: `sound:select` überschreibt die Dateien mit den rohen Fassungen, `normalize-audio` muss danach immer erneut laufen. Sehr kurze Klick-Töne ohne Nachklang lassen sich wegen der Spitzenbegrenzung kaum auf −16 LUFS bringen. Dann den Prompt um einen Nachklang ergänzen und neu erzeugen.
+
+Neue Töne brauchen außerdem einen Eintrag in `content/credits.json` (Quelle, Prompt, Lizenz) und einen Eintrag im Audio-Manifest (`content/games/tierwelt/manifest.json`).

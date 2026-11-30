@@ -51,5 +51,20 @@
     "futter_knochen": "images/futter_knochen.webp",
     "futter_fisch": "images/futter_fisch.webp"
   },
-  "audio": {}
+  "audio": {
+    "tier/kuh": "audio/tier/kuh.mp3",
+    "tier/schwein": "audio/tier/schwein.mp3",
+    "tier/schaf": "audio/tier/schaf.mp3",
+    "tier/pferd": "audio/tier/pferd.mp3",
+    "tier/huhn": "audio/tier/huhn.mp3",
+    "tier/ente": "audio/tier/ente.mp3",
+    "tier/hund": "audio/tier/hund.mp3",
+    "tier/katze": "audio/tier/katze.mp3",
+    "sfx/richtig": "audio/sfx/richtig.mp3",
+    "sfx/wackeln": "audio/sfx/wackeln.mp3",
+    "sfx/ziehen": "audio/sfx/ziehen.mp3",
+    "sfx/einrasten": "audio/sfx/einrasten.mp3",
+    "sfx/fest": "audio/sfx/fest.mp3",
+    "musik/tierwelt": "audio/musik/tierwelt.mp3"
+  }
 }

@@ -1,0 +1,17 @@
+{
+  "tier/kuh": { "art": "sfx", "sekunden": 2.2, "prompt": "A single friendly cow mooing once, a gentle clear low 'moo', calm farm, no background noise, close recording, soft and not scary" },
+  "tier/schwein": { "art": "sfx", "sekunden": 1.8, "prompt": "A single cheerful pig making a short happy oink-oink, friendly and cute, clear sound, no background noise, not scary" },
+  "tier/schaf": { "art": "sfx", "sekunden": 2.0, "prompt": "A single sheep bleating 'baaah' once, gentle and friendly, clear sound, no background noise, not scary" },
+  "tier/pferd": { "art": "sfx", "sekunden": 2.2, "prompt": "A single friendly horse whinny, short and soft, cheerful, clear sound, no background noise, not loud or scary" },
+  "tier/huhn": { "art": "sfx", "sekunden": 2.0, "prompt": "A single hen clucking happily, a few soft 'cluck cluck' sounds, friendly farm, clear sound, no background noise" },
+  "tier/ente": { "art": "sfx", "sekunden": 1.8, "prompt": "A single duck quacking twice, cheerful and friendly 'quack quack', clear sound, no background noise, not scary" },
+  "tier/hund": { "art": "sfx", "sekunden": 1.6, "prompt": "A single small friendly dog barking twice, playful happy 'woof woof', soft and not aggressive, clear sound, no background noise" },
+  "tier/katze": { "art": "sfx", "sekunden": 1.8, "prompt": "A single cute cat meowing once, gentle and friendly 'meow', clear sound, no background noise, not scary" },
+  "sfx/pop": { "art": "sfx", "sekunden": 0.5, "prompt": "A soft cute bubble pop, short and gentle, friendly cartoon style for a children's game" },
+  "sfx/richtig": { "art": "sfx", "sekunden": 1.2, "prompt": "A short happy rising chime, bright and friendly, two or three soft bell notes, a reward sound for a children's game" },
+  "sfx/wackeln": { "art": "sfx", "sekunden": 1.0, "prompt": "A gentle funny wobble sound, soft springy boing, playful and friendly, not a failure buzzer, for a children's game" },
+  "sfx/ziehen": { "art": "sfx", "sekunden": 0.8, "prompt": "A soft light swoosh as a small object is picked up, gentle and airy, for a children's game" },
+  "sfx/einrasten": { "art": "sfx", "sekunden": 1.0, "prompt": "A friendly warm 'bloop' of something settling into place, with a soft sustained glockenspiel note ringing out afterwards, full, round and gentle, for a children's game" },
+  "sfx/fest": { "art": "sfx", "sekunden": 3.0, "prompt": "A short joyful celebration fanfare with happy xylophone and soft bells, bright and cheerful, small children's party, not loud" },
+  "musik/tierwelt": { "art": "musik", "sekunden": 60, "prompt": "A calm, cheerful instrumental farm melody for small children, gentle acoustic guitar, soft ukulele, light xylophone and warm woodwinds, relaxed walking tempo, simple friendly tune, playful and warm, no vocals, no drums that are loud, seamless ending" }
+}

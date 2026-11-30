@@ -313,7 +313,7 @@ export class TaskScene extends Phaser.Scene {
     canAnswer: () => this.round !== null && !this.round.locked && !this.round.done && !this.leaving,
     answer: (correct, on, solution, happy) => this.onAnswer(correct, on, solution, happy),
     partial: (on) => {
-      getAudio(this)?.sfx('sfx/pop');
+      getAudio(this)?.sfx('sfx/einrasten'); // ein Tier ist im Korb eingerastet
       burstStars(this, on.x, on.y, this.currentLayout().unit * 0.6);
     },
   };
@@ -336,11 +336,13 @@ export class TaskScene extends Phaser.Scene {
         this.praise(on, happy);
         break;
       case 'encourage':
+        getAudio(this)?.sfx('sfx/wackeln');
         wobbleNo(this, on);
         this.sayEncouragement();
         this.lockFor(ENCOURAGE_LOCK_MS);
         break;
       case 'reveal':
+        getAudio(this)?.sfx('sfx/wackeln');
         wobbleNo(this, on);
         highlight(this, solution);
         this.sayEncouragement();
@@ -371,7 +373,7 @@ export class TaskScene extends Phaser.Scene {
     const index = this.round.index;
     clearHighlight(this);
     this.view?.freeze();
-    getAudio(this)?.sfx('sfx/pop');
+    getAudio(this)?.sfx('sfx/richtig');
     burstStars(this, on.x, on.y, this.currentLayout().unit);
     if (happy?.hasPose('freut-sich')) happy.showPose('freut-sich', PRAISE_MS);
     if (this.guide?.hasPose('jubeln')) this.guide.showPose('jubeln', PRAISE_MS);
@@ -412,6 +414,7 @@ export class TaskScene extends Phaser.Scene {
    */
   private finish(): void {
     const visit = this.visit;
+    getAudio(this)?.sfx('sfx/fest');
     celebrate(this, {
       guide: this.guide ?? undefined,
       question: 'voice/fest.nochmal',

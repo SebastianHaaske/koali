@@ -61,8 +61,7 @@ export interface KoaliHooks {
   /** Wie viele Ladeaufträge von loadGameContent gerade noch laufen (nach dem Verlassen der Szene muss es 0 sein). */
   pendingLoads(): number;
   /** Aufrufprotokoll des Audio-Dienstes ("sfx:<Schlüssel>", "say:<Schlüssel>", "hush"); mit `true` wird es danach geleert. */
-  audioLog(clear?: boolean): string[];
-  /** Wie viele Tipp-Funken seit dem Laden gezeigt wurden (jedes Antippen zeigt einen). */
+  audioLog(clear?: boolean): string[];  /** Wie viele Tipp-Funken seit dem Laden gezeigt wurden (jedes Antippen zeigt einen). */
   tapSparks(): number;
   /** Wie oft die Szene mit diesem Schlüssel seit dem Laden gestartet wurde. */
   sceneStarts(key: string): number;
@@ -205,11 +204,11 @@ export function installTestHooks(game: Phaser.Game): void {
   };
 
   // Aufrufprotokoll des Audio-Dienstes: Die Methoden werden an der Instanz umhüllt und rufen danach
-  // das Original. Einträge: "sfx:<Schlüssel>", "say:<Schlüssel>", "hush".
+  // das Original. Einträge: "sfx:<Schlüssel>", "say:<Schlüssel>", "music:<Schlüssel>", "hush".
   const audioCalls: string[] = [];
   const audio = game.registry.get('audio') as Record<string, unknown> | undefined;
   if (audio) {
-    for (const method of ['sfx', 'say', 'hush'] as const) {
+    for (const method of ['sfx', 'say', 'hush', 'music'] as const) {
       const original = (audio[method] as (...a: unknown[]) => unknown).bind(audio);
       audio[method] = (...args: unknown[]) => {
         audioCalls.push(method === 'hush' ? 'hush' : `${method}:${String(args[0])}`);
@@ -244,8 +243,7 @@ export function installTestHooks(game: Phaser.Game): void {
     // settings.data hält, was scene.start(key, data) übergeben hat (Phaser setzt es beim Start).
     sceneData: (key: string) => (game.scene.getScene(key)?.sys.settings.data ?? null),
     pendingLoads: pendingGameLoads,
-    audioLog: (clear = false) => (clear ? audioCalls.splice(0) : [...audioCalls]),
-    tapSparks: tapSparkCount,
+    audioLog: (clear = false) => (clear ? audioCalls.splice(0) : [...audioCalls]),    tapSparks: tapSparkCount,
     sceneStarts: (key: string) => starts.get(key) ?? 0,
     highlighted: () => {
       const scene = topScene();

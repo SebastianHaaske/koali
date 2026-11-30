@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { makeDraggable, type DragHandle, type DropTarget } from '../../core/drag';
 import { highlight } from '../../core/hint';
+import { getAudio } from '../../core/scene-utils';
 import type { AnimalCatalog } from './animals';
 import { createBasket, type Basket } from './baskets';
 import type { TierweltTask } from './levels';
@@ -57,6 +58,7 @@ export function createSortView(host: TaskHost, task: SortTask, catalog: AnimalCa
     });
     const handle = makeDraggable(scene, piece.obj, {
       targets: () => dropTargets,
+      onStart: () => getAudio(scene)?.sfx('sfx/ziehen'),
       onDrop: (key) => {
         // Neben jedem Korb losgelassen: kein Versuch, das Tier gleitet zurück.
         if (key === null) return;

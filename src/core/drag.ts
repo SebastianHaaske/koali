@@ -19,6 +19,8 @@ export type DragOptions = {
    * gleitet dann von selbst an seinen Platz zurück. Jede andere Rückgabe (auch keine) heißt angenommen.
    */
   onDrop: (targetId: string | null) => boolean | void;
+  /** Optional: Der Finger hat das Objekt gegriffen (z. B. für einen „Ziehen“-Ton). */
+  onStart?: () => void;
 };
 
 /** Griff auf ein ziehbar gemachtes Objekt (Rückgabe von `makeDraggable`). */
@@ -152,6 +154,7 @@ export function makeDraggable(scene: Phaser.Scene, obj: Phaser.GameObjects.GameO
     locks.set(scene, lock);
     grab = { x: pointer.worldX - item.x, y: pointer.worldY - item.y };
     last = { x: item.x, y: item.y };
+    opts.onStart?.();
   };
 
   const onMove = (pointer: Phaser.Input.Pointer): void => {

@@ -230,8 +230,8 @@ test('Aufgaben: zweimal falsch antippen, danach leuchtet die richtige Option', a
   await tap(page, t.wrong[0]!);
   await expect.poll(() => highlighted(page)).toBe(t.target);
   expect((await round(page))!.index).toBe(0);
-  // Kein Rot, kein Buzzer: Außer Ansagen und dem Pop spielt nichts.
-  for (const entry of await audioLog(page)) expect(entry).toMatch(/^(say:voice\/|sfx:sfx\/pop$|hush$)/);
+  // Kein Rot, kein Buzzer: Außer Ansagen, Pop, dem freundlichen Wackel-Ton und der Musik spielt nichts.
+  for (const entry of await audioLog(page)) expect(entry).toMatch(/^(say:voice\/|sfx:sfx\/(pop|wackeln)$|music:musik\/tierwelt$|hush$)/);
 
   // Die richtige Antwort zählt danach, das Leuchten endet.
   await waitOpen(page);

@@ -1,4 +1,5 @@
 import { makeDraggable, type DropTarget } from '../../core/drag';
+import { getAudio } from '../../core/scene-utils';
 import type { AnimalCatalog } from './animals';
 import type { TierweltTask } from './levels';
 import { figurePiece, foodPiece, shadowPiece, type Piece } from './pieces';
@@ -65,6 +66,7 @@ export function createDragView(host: TaskHost, task: DragTask, catalog: AnimalCa
   item.obj.setInteractive();
   const handle = makeDraggable(scene, item.obj, {
     targets: () => dropTargets,
+    onStart: () => getAudio(scene)?.sfx('sfx/ziehen'),
     onDrop: (id) => {
       // Neben jedem Ziel losgelassen: kein Versuch, der Baustein lässt die Figur zurückgleiten.
       if (id === null) return;

@@ -44,7 +44,11 @@ export interface Client {
   textToSpeech(voiceId: string, text: string, modelId: string, settings: VoiceSettings): Promise<Uint8Array>;
 }
 
-export function createClient(opts: { apiKey: string; fetchImpl?: typeof fetch }): Client {
+/**
+ * Der gemeinsame Aufrufer für alle ElevenLabs-Skripte (Sprache, Geräusche, Musik): setzt den Schlüssel
+ * in den Header, macht aus Netz- und HTTP-Fehlern bereinigte Fehler (ohne Schlüssel) und liefert die Antwort.
+ */
+export function createRequester(opts: { apiKey: string; fetchImpl?: typeof fetch }): (path: string, init?: { method?: string; body?: string }) => Promise<Response> {
   const apiKey = opts.apiKey;
   if (apiKey.trim() === '') throw new Error('ELEVENLABS_API_KEY ist nicht gesetzt.');
   const doFetch = opts.fetchImpl ?? fetch;
@@ -53,7 +57,7 @@ export function createClient(opts: { apiKey: string; fetchImpl?: typeof fetch })
   const scrub = (text: string): string => text.split(apiKey).join('***');
 
   /** Ein Aufruf; scheitert er (Netz oder HTTP-Status), wird ein bereinigter Fehler geworfen. */
-  async function call(path: string, init?: { method?: string; body?: string }): Promise<Response> {
+  return async function call(path: string, init?: { method?: string; body?: string }): Promise<Response> {
     let res: Response;
     try {
       res = await doFetch(`${BASE}${path}`, {
@@ -74,7 +78,11 @@ export function createClient(opts: { apiKey: string; fetchImpl?: typeof fetch })
       throw new Error(scrub(`ElevenLabs HTTP ${res.status} ${res.statusText}${detail ? `: ${detail}` : ''}`));
     }
     return res;
-  }
+  };
+}
+
+export function createClient(opts: { apiKey: string; fetchImpl?: typeof fetch }): Client {
+  const call = createRequester(opts);
 
   return {
     async listVoices(language) {
