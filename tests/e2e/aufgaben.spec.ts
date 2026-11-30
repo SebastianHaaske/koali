@@ -231,7 +231,7 @@ test('Aufgaben: zweimal falsch antippen, danach leuchtet die richtige Option', a
   await expect.poll(() => highlighted(page)).toBe(t.target);
   expect((await round(page))!.index).toBe(0);
   // Kein Rot, kein Buzzer: Außer Ansagen, Pop, dem freundlichen Wackel-Ton und der Musik spielt nichts.
-  for (const entry of await audioLog(page)) expect(entry).toMatch(/^(say:voice\/|sfx:sfx\/(pop|wackeln)$|music:musik\/tierwelt$|hush$)/);
+  for (const entry of await audioLog(page)) expect(entry).toMatch(/^(say:voice\/|sfx:sfx\/(pop|wackeln)$|music:musik\/tierwelt$|hush$|stopSfx$)/);
 
   // Die richtige Antwort zählt danach, das Leuchten endet.
   await waitOpen(page);
@@ -585,6 +585,9 @@ test('Aufgaben: Geräusch-Rätsel zählt erst, wenn der Tierlaut zu hören war, 
   const lastEncouragement = log.map((l) => l.startsWith('say:voice/ermutigung.')).lastIndexOf(true);
   expect(lastEncouragement).toBeGreaterThanOrEqual(0);
   expect(lastSound).toBeGreaterThan(lastEncouragement);
+  // Ein laufender Tierlaut wird beendet, bevor Ermutigung oder Ansage sprechen (nicht darüber hinweg).
+  const firstSound = log.findIndex((l) => l.startsWith('sfx:tier/'));
+  expect(log.slice(firstSound, lastEncouragement)).toContain('stopSfx');
 
   // Die richtige Antwort zählt danach.
   await waitOpen(page);

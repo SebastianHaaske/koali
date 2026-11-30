@@ -14,6 +14,7 @@ import { BG_HEIGHT, BG_WIDTH, computeLayout, type Layout } from '../../core/layo
 import { pickLine } from '../../core/lines';
 import { answer, lock, nextTask, startRound, unlock, type AnswerOutcome, type RoundState } from '../../core/round';
 import { sayWith } from '../../core/say';
+import { stopAnimalSound } from './say-after';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { parseSeed, seededRandom } from '../../core/seed';
 import { buildAfterLoad } from './music';
@@ -279,6 +280,8 @@ export class TaskScene extends Phaser.Scene {
     if (!this.round) return;
     const task = this.tasks[this.round.index]!;
     const promptNo = ++this.promptNo;
+    // Eine neue Zeile beendet einen noch laufenden Tierlaut (er käme sonst über die Ansage oder doppelt).
+    stopAnimalSound(getAudio(this));
     const visit = this.visit;
     const current = (): boolean => promptNo === this.promptNo && visit === this.visit && !this.leaving;
     void sayWith(this, this.guide ?? undefined, line)
@@ -331,6 +334,7 @@ export class TaskScene extends Phaser.Scene {
     if (result.outcome === 'ignore') return 'ignore';
     // Eine gezählte Antwort löst die Ansage ab; ein noch ausstehender Tierlaut entfällt.
     this.promptNo++;
+    stopAnimalSound(getAudio(this)); // Ermutigung und Lob sprechen nicht über den Tierlaut
     switch (result.outcome) {
       case 'praise':
         this.praise(on, happy);

@@ -1,5 +1,23 @@
 import { describe, expect, test, vi } from 'vitest';
-import { AnimalTapSound, SAY_FALLBACK_MS, SAY_GAP_MS, sayAfterSound } from '../../src/games/tierwelt/say-after';
+import { AudioService, type SoundBackend, type SoundHandle } from '../../src/core/audio';
+import { AnimalTapSound, SAY_FALLBACK_MS, SAY_GAP_MS, sayAfterSound, stopAnimalSound } from '../../src/games/tierwelt/say-after';
+
+describe('stopAnimalSound (Geräusch-Rätsel)', () => {
+  test('beendet einen laufenden Tierlaut, lässt Klick-Töne ausklingen, ohne Audio passiert nichts', () => {
+    const stops: string[] = [];
+    const backend: SoundBackend = {
+      play: (key) => ({ stop: () => stops.push(key), once: () => undefined }) as SoundHandle,
+      has: () => true,
+      resume: async () => undefined,
+    };
+    const audio = new AudioService(backend);
+    void audio.sfx('tier/kuh');
+    void audio.sfx('sfx/wackeln');
+    stopAnimalSound(audio);
+    expect(stops).toEqual(['tier/kuh']);
+    expect(() => stopAnimalSound(undefined)).not.toThrow();
+  });
+});
 
 describe('sayAfterSound', () => {
   test('mit Laut: Ansage erst nach dem Ende des Lauts plus kleiner Pause', async () => {

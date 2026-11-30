@@ -1,5 +1,7 @@
 // Zeitpunkt der Namensansage nach einem Tierlaut. Bewusst ohne Phaser, damit es in Node testbar ist.
 
+import { isAnimalSound } from '../../core/audio';
+
 /** Kleine Pause zwischen dem Ende des Tierlauts und der Ansage, damit beides nicht ineinanderläuft. */
 export const SAY_GAP_MS = 250;
 
@@ -48,6 +50,15 @@ export type TapAudio = {
   sfx(key: string): Promise<void>;
   say(key: string): Promise<void>;
 };
+
+/**
+ * Beendet einen laufenden Tierlaut, lässt aber Klick-Töne (Pop, Wackeln, Lob-Klang) ausklingen.
+ * Warum: Im Geräusch-Rätsel sprechen Ermutigung, Lob und Koali-Ansage sonst über den Laut, und
+ * ein wiederholter Laut überlagerte sich mit sich selbst.
+ */
+export function stopAnimalSound(audio: { stopSfx(filter?: (key: string) => boolean): void } | undefined): void {
+  audio?.stopSfx(isAnimalSound);
+}
 
 /**
  * Ablauf beim Antippen eines Tiers: Laut spielen, danach den Namen sprechen.

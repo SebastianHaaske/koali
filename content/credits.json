@@ -4,91 +4,91 @@
       "file": "audio/tier/kuh.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single friendly cow mooing once, a gentle clear low 'moo', calm farm, no background noise, close recording, soft and not scary",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/tier/schwein.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single cheerful pig making a short happy oink-oink, friendly and cute, clear sound, no background noise, not scary",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/tier/schaf.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single sheep bleating 'baaah' once, gentle and friendly, clear sound, no background noise, not scary",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/tier/pferd.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single friendly horse whinny, short and soft, cheerful, clear sound, no background noise, not loud or scary",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/tier/huhn.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single hen clucking happily, a few soft 'cluck cluck' sounds, friendly farm, clear sound, no background noise",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/tier/ente.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single duck quacking twice, cheerful and friendly 'quack quack', clear sound, no background noise, not scary",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/tier/hund.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single small friendly dog barking twice, playful happy 'woof woof', soft and not aggressive, clear sound, no background noise",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/tier/katze.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A single cute cat meowing once, gentle and friendly 'meow', clear sound, no background noise, not scary",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/sfx/pop.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts (ersetzt den früheren, mit ffmpeg selbst erzeugten Ton)",
       "prompt": "A soft cute bubble pop, short and gentle, friendly cartoon style for a children's game",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/sfx/richtig.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A short happy rising chime, bright and friendly, two or three soft bell notes, a reward sound for a children's game",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/sfx/wackeln.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A gentle funny wobble sound, soft springy boing, playful and friendly, not a failure buzzer, for a children's game",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/sfx/ziehen.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A soft light swoosh as a small object is picked up, gentle and airy, for a children's game",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/sfx/einrasten.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A friendly warm 'bloop' of something settling into place, with a soft sustained glockenspiel note ringing out afterwards, full, round and gentle, for a children's game",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/sfx/fest.mp3",
       "source": "ElevenLabs Sound Effects, Modell eleven_text_to_sound_v3; erzeugt mit scripts/sound/generate.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A short joyful celebration fanfare with happy xylophone and soft bells, bright and cheerful, small children's party, not loud",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif"
     },
     {
       "file": "audio/musik/tierwelt.mp3",
       "source": "ElevenLabs Eleven Music, Modell music_v2_5; erzeugt mit scripts/sound/generate.ts, zur nahtlosen Schleife umgebaut (2 s Überblendung Ende in Anfang) mit scripts/sound/select.ts, Lautheit angeglichen mit scripts/audio/normalize.ts",
       "prompt": "A calm, cheerful instrumental farm melody for small children, gentle acoustic guitar, soft ukulele, light xylophone and warm woodwinds, relaxed walking tempo, simple friendly tune, playful and warm, no vocals, no drums that are loud, seamless ending",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen, Starter-Tarif; Musik gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
+      "license": "Nutzung gemäß Music Terms (Online-Nutzung, keine Monetarisierung)"
     },
     {
       "file": "audio/de/voice/*.mp3",
