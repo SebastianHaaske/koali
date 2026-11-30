@@ -10,7 +10,7 @@ import { activeScene, test } from './helpers';
 // anders endet; auf dem echten iPad ist Web Audio aktiv.
 test('Laden: eine hängende Sprachdatei hält den Start nur etwa 8 Sekunden auf', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-offline', 'Web-Audio-Weg nur im Chromium-Projekt');
-  // Seitenrouten gelten vor der 404-Route des Kontexts. Der Handler antwortet absichtlich nie.
+  // Der Handler antwortet absichtlich nie.
   await page.route(/\/voice\/lob\.1\.mp3$/, () => {});
   const t0 = Date.now();
   await page.goto('/?test=1');

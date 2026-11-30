@@ -22,9 +22,8 @@ test('Offline: nach dem ersten Laden startet das Spiel und die Tierwelt öffnet 
   page.on('requestfailed', (r) => failed.push(r.url()));
   await enterTierwelt(page); // lädt neu mit ?test=1, Start -> Hub -> Tierwelt
   await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('tier:kuh') !== null)).toBe(true);
-  // Auch die Sprachdateien müssen ohne Netz kommen. Einzige Ausnahme: die Futternamen (voice/futter.*),
-  // die laut Ruling I4b nicht erzeugt werden; ihre Anfragen scheitern auch online mit 404 und bleiben still.
-  expect(failed.filter((u) => !u.includes('/audio/de/voice/futter.'))).toEqual([]);
+  // Auch die Sprachdateien müssen ohne Netz kommen, ohne Ausnahme.
+  expect(failed).toEqual([]);
   // Und sie liegen wirklich im Service-Worker-Cache (Antwort ohne Netz, echte MP3 statt Startseite).
   const voice = await page.evaluate(async () => {
     const r = await fetch('/audio/de/voice/lob.1.mp3');

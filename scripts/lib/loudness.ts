@@ -66,6 +66,21 @@ export function normalizeArgs(input: string, output: string, target: number, m: 
   return ['-hide_banner', '-nostats', '-y', '-i', input, '-af', filter, '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', '-f', 'mp3', output];
 }
 
+/**
+ * Ersatzverfahren für Dateien, die loudnorm nicht ans Ziel bringt (kurze Sprachschnipsel: die
+ * Spitzengrenze TP=-1,5 verhindert dort die Anhebung). Fester Verstärkungsfaktor in dB, danach ein
+ * Limiter, der die Spitzen bei −1,5 dB (Faktor 0,84) festhält.
+ */
+export function gainArgs(input: string, output: string, gainDb: number): string[] {
+  const filter = `volume=${gainDb.toFixed(2)}dB,alimiter=limit=0.84:attack=2:release=50:level=disabled`;
+  return ['-hide_banner', '-nostats', '-y', '-i', input, '-af', filter, '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', '-f', 'mp3', output];
+}
+
+/** Nächster Verstärkungsversuch: bisheriger Wert plus die verbleibende Abweichung vom Ziel (in dB). */
+export function nextGain(previousGainDb: number, measured: number, target: number): number {
+  return previousGainDb + (target - measured);
+}
+
 /** Liest den JSON-Block, den loudnorm am Ende der ffmpeg-Ausgabe (stderr) ausgibt. */
 export function parseMeasurement(stderr: string): Measurement {
   const match = stderr.match(/\{[^{}]*"input_i"[^{}]*\}/);

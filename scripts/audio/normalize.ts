@@ -22,7 +22,9 @@ import { existsSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  gainArgs,
   isWithinTolerance,
+  nextGain,
   kindOf,
   measureArgs,
   normalizeArgs,
@@ -86,6 +88,21 @@ function main(): void {
       const tmp = `${f.full}.tmp`; // ohne .mp3-Endung, damit ein Rest nach Abbruch nie als Tondatei gilt
       try {
         ffmpeg(normalizeArgs(f.full, tmp, target, m));
+        // Nachmessen: loudnorm meldet Erfolg auch dann, wenn es das Ziel (z. B. wegen der Spitzengrenze
+        // bei kurzen Sprachdateien) nicht erreicht hat.
+        let after = Number(parseMeasurement(ffmpeg(measureArgs(tmp, target))).input_i);
+        if (!isWithinTolerance(after, target)) {
+          // Ersatzverfahren: feste Verstärkung plus Limiter, bis zu drei Versuche, jeweils vom Original aus.
+          let gain = target - Number(m.input_i);
+          for (let i = 0; i < 3 && !isWithinTolerance(after, target); i++) {
+            ffmpeg(gainArgs(f.full, tmp, gain));
+            after = Number(parseMeasurement(ffmpeg(measureArgs(tmp, target))).input_i);
+            if (!isWithinTolerance(after, target)) gain = nextGain(gain, after, target);
+          }
+          if (!isWithinTolerance(after, target)) {
+            throw new Error(`${f.rel}: nach dem Normieren ${after.toFixed(2)} LUFS statt ${target} (±1 LU)`);
+          }
+        }
         renameSync(tmp, f.full);
       } finally {
         if (existsSync(tmp)) unlinkSync(tmp);

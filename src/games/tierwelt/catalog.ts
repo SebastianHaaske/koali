@@ -3,7 +3,7 @@ import manifestJson from '../../../content/games/tierwelt/manifest.json';
 import spielJson from '../../../content/config/spiel.json';
 import texteJson from '../../../content/locales/de/texte.json';
 import { validateGameConfig, validateManifest, type AssetManifest } from '../../core/content';
-import { selectVoiceKeys, voiceManifest } from '../../core/voice-keys';
+import { requiredVoiceKeys, selectVoiceKeys, voiceManifest } from '../../core/voice-keys';
 import { checkAnimalCount, validateAnimals } from './animals';
 import { feedbackKeysIn } from './levels';
 
@@ -39,7 +39,8 @@ export const CATALOG = (() => {
  * (der Lader bleibt dann still, die Ansage stumm).
  */
 export const GAME_MANIFEST: AssetManifest = (() => {
-  const voice = voiceManifest(selectVoiceKeys(Object.keys(texteJson), VOICE_PREFIXES));
+  // requiredVoiceKeys lässt voice/futter.* weg: Diese Dateien gibt es laut Ruling I4b nie, also keine Anfrage.
+  const voice = voiceManifest(requiredVoiceKeys(selectVoiceKeys(Object.keys(texteJson), VOICE_PREFIXES)));
   return { images: MANIFEST.images, audio: { ...MANIFEST.audio, ...voice.audio } };
 })();
 

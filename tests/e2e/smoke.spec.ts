@@ -3,7 +3,7 @@ import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von windo
 import { readFileSync } from 'node:fs';
 import { activeScene, enterAufgaben, enterTierwelt, tapStartUntilHub, test } from './helpers';
 
-// Kurzer Ton als Ersatz für noch nicht gelieferte Sprachdateien (derselbe wie das Plopp).
+// Kurzer Ton als Ersatz für eine Sprachdatei, wo ein Test eine bestimmte Antwort erzwingen will (derselbe wie das Plopp).
 const POP = readFileSync('content/audio/sfx/pop.mp3');
 const hasAudio = (page: import('@playwright/test').Page, key: string): Promise<boolean> =>
   page.evaluate((k) => window.__koali!.game.cache.audio.exists(k), key);
@@ -34,13 +34,12 @@ test('Sprachdatei lob.1 wird geladen und nach einer richtigen Antwort gespielt',
 test('spielbezogene Sprachdatei tier.kuh lädt die Tierwelt, fehlende Dateien stören nicht', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  // Alle übrigen Sprachdateien beantwortet die gemeinsame 404-Route (helpers.ts); nur die Kuh liegt vor.
+  // Die Kuh-Ansage wird durch eine Testdatei ersetzt; die übrigen kommen als echte Dateien.
   await page.route(/\/voice\/tier\.kuh\.mp3$/, (r) => r.fulfill({ body: POP, contentType: 'audio/mpeg' }));
   await enterTierwelt(page);
   expect(await activeScene(page)).toBe('tierwelt-frei');
   await expect.poll(() => hasAudio(page, 'voice/tier.kuh')).toBe(true);
-  // Alle anderen Sprachdateien gibt es noch nicht (404): das Spiel läuft trotzdem, Tiere stehen da.
-  // (Ob WebKit für 404-Töne einen leeren Cache-Eintrag anlegt, ist Sache von Phaser, darum keine Prüfung darauf.)
+  // Das Spiel läuft, die Tiere stehen da.
   await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('tier:kuh') !== null)).toBe(true);
   expect(errors).toEqual([]);
 });

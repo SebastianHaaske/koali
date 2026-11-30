@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
+  gainArgs,
+  nextGain,
   isWithinTolerance,
   kindOf,
   measureArgs,
@@ -20,6 +22,20 @@ describe('kindOf / targetFor', () => {
   test('Stimme: −16 LUFS', () => {
     expect(kindOf('voice/tier.kuh.mp3')).toBe('voice');
     expect(targetFor('voice')).toBe(-16);
+  });
+
+  test('Nachmessung: Toleranz ±1 LU und Folgeverstärkung', () => {
+    expect(isWithinTolerance(-19.67, -16)).toBe(false);
+    expect(isWithinTolerance(-16.9, -16)).toBe(true);
+    // Messwert −19,7 bei 3 dB Verstärkung: weitere 3,7 dB nötig.
+    expect(nextGain(3, -19.7, -16)).toBeCloseTo(6.7);
+    expect(nextGain(6.7, -15.5, -16)).toBeCloseTo(6.2);
+  });
+
+  test('gainArgs: Verstärkung plus Limiter bei −1,5 dB', () => {
+    const a = gainArgs('in.mp3', 'out.tmp', 3.456);
+    expect(a).toContain('volume=3.46dB,alimiter=limit=0.84:attack=2:release=50:level=disabled');
+    expect(a.at(-1)).toBe('out.tmp');
   });
 
   test('Sprachordner de/ vor voice/ wird übersprungen', () => {

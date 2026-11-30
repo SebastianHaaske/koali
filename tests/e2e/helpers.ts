@@ -1,23 +1,8 @@
 import { expect, test as base, type Page } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
 
-/**
- * Gemeinsames `test` für alle Specs: Es sperrt vor jedem Test die Futternamen (voice/futter.*) mit 404.
- * Warum: Diese Sprachdateien werden laut Ruling I4b bewusst nicht erzeugt, das Spiel fragt sie aber an.
- * Der Vorschau-Server beantwortet fehlende Dateien mit der Startseite (Status 200), das echte Hosting
- * mit 404; ohne Nachstellen hängt der Audio-Dekoder und der Start verzögert sich. Alle übrigen
- * Sprachdateien liegen im Repo und werden nicht mehr gesperrt. Die Route hängt am Kontext, damit sie
- * auch im Offline-Test gilt. Entfällt, sobald die Futternamen erzeugt werden.
- */
-export const test = base.extend<{ futter404: void }>({
-  futter404: [
-    async ({ context }, use) => {
-      await context.route(/\/audio\/de\/voice\/futter\./, (r) => r.fulfill({ status: 404 }));
-      await use();
-    },
-    { auto: true },
-  ],
-});
+/** Gemeinsames `test` für alle Specs (die Sprachdateien liegen im Repo, das Spiel fragt keine fehlenden mehr an). */
+export const test = base;
 
 /** Liefert den Schlüssel der aktiven Szene. */
 export function activeScene(page: Page): Promise<string> {

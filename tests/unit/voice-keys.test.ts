@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { GLOBAL_VOICE_PREFIXES, isVoiceKey, selectVoiceKeys, voiceManifest, voicePath } from '../../src/core/voice-keys';
 
+describe('Ladeliste der Tierwelt', () => {
+  test('GAME_MANIFEST enthält keine voice/futter.*, aber Tiernamen und Aufgaben', async () => {
+    const { GAME_MANIFEST } = await import('../../src/games/tierwelt/catalog');
+    const keys = Object.keys(GAME_MANIFEST.audio);
+    expect(keys.filter((k) => k.startsWith('voice/futter.'))).toEqual([]);
+    expect(keys).toContain('voice/tier.kuh');
+    expect(keys.some((k) => k.startsWith('voice/aufgabe.'))).toBe(true);
+  });
+});
+
 describe('voiceManifest und selectVoiceKeys', () => {
   test('voiceManifest macht aus Schlüsseln ein Audio-Manifest ohne Bilder', () => {
     expect(voiceManifest(['voice/lob.1'])).toEqual({ images: {}, audio: { 'voice/lob.1': 'audio/de/voice/lob.1.mp3' } });
