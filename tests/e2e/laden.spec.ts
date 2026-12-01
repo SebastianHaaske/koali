@@ -5,18 +5,25 @@ import { activeScene, enterHub, tapIntoTierwelt, test } from './helpers';
 // Dauert das Laden der Tierwelt länger (erster Besuch, langsames Netz), erscheint ein Ladezeichen
 // (pulsierender Stern, kein Text) und verschwindet, sobald alles da ist. Das Hintergrundbild wird
 // absichtlich 6 s zurückgehalten (lang genug, damit auch ein langsamer Testrechner das Zeichen noch sieht).
-test('Laden: bei langsamem Laden erscheint das Ladezeichen und verschwindet danach wieder', async ({ page }) => {
-  await page.route(/\/tierwelt_hintergrund\.webp$/, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 6_000));
-    await route.continue().catch(() => {});
+// Der Service Worker ist hier gesperrt: Im Projekt chromium-offline ist er sonst aktiv und liefert die Bilder
+// aus dem Offline-Speicher, ohne dass page.route sie je sieht (belegt: 0 Treffer der Sperre, sobald er die Seite
+// steuert). Auf einem schnellen Rechner ist er fertig, bevor die Tierwelt betreten wird, dann fehlt das Zeichen
+// zu Recht, weil nichts langsam lädt. Der erste Besuch ohne Service Worker ist genau der Fall, den der Test prüft.
+test.describe('Ladezeichen ohne Service Worker', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('Laden: bei langsamem Laden erscheint das Ladezeichen und verschwindet danach wieder', async ({ page }) => {
+    await page.route(/\/tierwelt_hintergrund\.webp$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 6_000));
+      await route.continue().catch(() => {});
+    });
+    await enterHub(page);
+    await tapIntoTierwelt(page);
+    const hasIndicator = (): Promise<boolean> => page.evaluate(() => window.__koali!.boundsOf('lade-zeichen') !== null);
+    await expect.poll(hasIndicator, { timeout: 5_000 }).toBe(true);
+    // Danach steht die Wiese (Stern-Knopf), und das Ladezeichen ist weg.
+    await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('start-runde') !== null), { timeout: 25_000 }).toBe(true);
+    expect(await hasIndicator()).toBe(false);
   });
-  await enterHub(page);
-  await tapIntoTierwelt(page);
-  const hasIndicator = (): Promise<boolean> => page.evaluate(() => window.__koali!.boundsOf('lade-zeichen') !== null);
-  await expect.poll(hasIndicator, { timeout: 5_000 }).toBe(true);
-  // Danach steht die Wiese (Stern-Knopf), und das Ladezeichen ist weg.
-  await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('start-runde') !== null), { timeout: 25_000 }).toBe(true);
-  expect(await hasIndicator()).toBe(false);
 });
 
 // Eine Sprachdatei, auf die nie eine Antwort kommt, darf den Start nicht aufhalten: Nach dem
