@@ -86,9 +86,10 @@ function frac(v: number): number {
  * Phaser gibt einen Tipp nur dem obersten Objekt, ein Tier davor bekommt ihn also zuerst.
  * Der Tipp-Funke kommt wie überall von `installTapSpark` der Szene, hier wird er nicht doppelt gezeigt.
  *
- * Verborgene App: Phaser hält dabei die Schleife an (Ereignis `hidden` am Spiel). Zusätzlich werden hier die
- * eigenen Tweens und Zeitgeber ausdrücklich angehalten und danach wieder aufgenommen (nur die, die vorher liefen),
- * damit nach der Rückkehr kein Sprung und kein Flug aus der Zwischenzeit entsteht.
+ * Verborgene App: Phaser selbst hält die Schleife dabei nicht an, das tut erst der Browser (er drosselt die
+ * Bildfolge versteckter Seiten). Darum werden hier (Ereignis `hidden` am Spiel) die eigenen Tweens und Zeitgeber
+ * ausdrücklich angehalten und danach wieder aufgenommen (nur die, die vorher liefen), damit nach der Rückkehr
+ * kein Sprung und kein Flug aus der Zwischenzeit entsteht.
  *
  * @param rand Zufallsgeber für die Flüge (Standard `Math.random`).
  */

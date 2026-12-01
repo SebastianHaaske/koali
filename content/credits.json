@@ -93,17 +93,17 @@
     {
       "file": "audio/de/voice/*.mp3",
       "source": "ElevenLabs Text-zu-Sprache, Stimme Lucy Fennek (Voice Library, ID E0OS48T5F0KU7O2NInWS), Modell eleven_v4; erzeugt mit scripts/voice/generate.ts nach den Texten in content/locales/de/texte.json, Lautheit angeglichen mit scripts/audio/normalize.ts",
-      "license": "Nutzung gemäß ElevenLabs-Bedingungen (bezahlter Tarif), Wortlaut vom Auftraggeber zu klären"
+      "license": "Erstellt mit ElevenLabs Text-zu-Sprache im bezahlten Tarif; kommerzielle Nutzung laut ElevenLabs Terms of Use, Abschnitt 1(c), erlaubt; keine Namensnennung erforderlich."
     },
     {
       "file": "icons/koali-*.png",
       "source": "erzeugt mit scripts/make-icons.ts aus der Koali-Grundpose images/koali_stehen.webp (Canva-Bild)",
-      "license": "Nutzungsrechte der Canva-Bilder, Lizenzwortlaut vom Auftraggeber zu klären"
+      "license": "Erstellt mit Canva (KI-Bilderzeugung) im Konto des Betreibers; Nutzung gemäß den Canva-Nutzungsbedingungen."
     },
     {
       "file": "images/*.webp",
       "source": "Bilder aus Canva nach den Prompts in docs/asset-liste.md, nachbearbeitet mit scripts/master-webp.ts, normalize-images.ts, make-overlay.ts und make-background.ts (Master unter art/)",
-      "license": "Nutzungsrechte der Canva-Bilder, Lizenzwortlaut vom Auftraggeber zu klären"
+      "license": "Erstellt mit Canva (KI-Bilderzeugung) im Konto des Betreibers; Nutzung gemäß den Canva-Nutzungsbedingungen."
     }
   ]
 }

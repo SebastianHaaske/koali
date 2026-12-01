@@ -63,3 +63,21 @@ Vorab: Sprache fehlt noch, es ist nur das Plopp zu hören. Die Stufe 2 (Geräusc
 - [ x] Statusleiste: Das Spielbild läuft hinter Uhr und Akku weiter (Home-Bildschirm-App neu vom Home-Bildschirm starten, falls die alte Version noch zwischengespeichert ist)
 
 Notizen:
+- 
+
+## Meilenstein 2, Teil B: Grafik, Stimme und Töne
+
+Vorab: Die neue Version erscheint erst nach dem Aktualisieren. Dafür die App zweimal ganz schließen und wieder öffnen (der erste Start lädt, der zweite zeigt sie). Ladezeit am besten mit gelöschter App oder frischem Start prüfen.
+
+- [ ] Echte Grafiken sind scharf (Hub, Tierwelt, Tiere, Knöpfe, Fest)
+- [ ] Die Landschaft bewegt sich ruhig und ruckelt nicht
+- [ ] Koalis Stimme ist verständlich, die Lautstärke ist angenehm
+- [ ] Tierlaute, Effekte und Musik sind hörbar, nichts überlagert sich störend
+- [ ] Die Musik läuft beim ersten Besuch der Tierwelt
+- [ ] Ladezeit beim ersten Öffnen nach dem Update ist in Ordnung
+- [ ] Ladezeit beim ersten Tierwelt-Besuch ist in Ordnung (bei längerem Laden pulsiert ein Stern, danach erscheint die Wiese)
+- [ ] Stumm-Schalter am iPhone: Was passiert mit Stimme, Effekten und Musik?
+- [ ] Offline mit Ton: Flugmodus an, App ganz schließen und neu öffnen, Stimme, Tierlaute, Effekte und Musik sind zu hören
+
+Notizen:
+- 

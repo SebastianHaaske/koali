@@ -62,7 +62,9 @@ export default defineConfig({
     {
       name: 'chromium-offline',
       testMatch: /(offline|laden)\.spec\.ts/, // laden.spec.ts überspringt sich in den anderen Projekten selbst
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1180, height: 820 } },
+      // --mute-audio: Der Testbrowser läuft stumm, damit beim Testen nichts aus den Lautsprechern kommt.
+      // Für die WebKit-Projekte gibt es keine gleichwertige Startoption (Playwrights WebKit kennt kein Stummschalten).
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1180, height: 820 }, launchOptions: { args: ['--mute-audio'] } },
     },
   ],
 });

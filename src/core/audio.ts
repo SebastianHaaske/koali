@@ -35,6 +35,21 @@ export function isAnimalSound(key: string): boolean {
   return key.startsWith('tier/');
 }
 
+/**
+ * Der kurze Klick-Ton (Plopp), der beim Antippen von Knöpfen läuft. Er dauert unter einer halben Sekunde
+ * und soll beim Szenenwechsel zu Ende klingen, sonst wirkt der Knopf stumm.
+ */
+export const CLICK_SOUND = 'sfx/pop';
+
+/**
+ * Soll dieser Effekt beim Szenenwechsel stoppen? Ja für alles Längere (Tierlaute, die Fest-Fanfare mit
+ * drei Sekunden, Wackel- und Zieh-Töne), nein nur für den kurzen Klick-Ton. Warum: Sonst klänge die
+ * Fanfare nach dem Tippen auf „Home" noch in den Hub hinein.
+ */
+export function stopsOnSceneChange(key: string): boolean {
+  return key !== CLICK_SOUND;
+}
+
 export class AudioService {
   private readonly volumes: Record<Channel, number> = { ...DEFAULT_VOLUMES };
   /** Alle gerade laufenden Effekte, damit sich ein Tierlaut vorzeitig stoppen lässt. */

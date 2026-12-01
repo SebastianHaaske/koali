@@ -1,6 +1,23 @@
 import { expect } from '@playwright/test';
 import type {} from '../../src/test-hooks'; // nur die Typ-Deklaration von window.__koali
-import { activeScene, test } from './helpers';
+import { activeScene, enterHub, tapIntoTierwelt, test } from './helpers';
+
+// Dauert das Laden der Tierwelt länger (erster Besuch, langsames Netz), erscheint ein Ladezeichen
+// (pulsierender Stern, kein Text) und verschwindet, sobald alles da ist. Das Hintergrundbild wird
+// absichtlich 6 s zurückgehalten (lang genug, damit auch ein langsamer Testrechner das Zeichen noch sieht).
+test('Laden: bei langsamem Laden erscheint das Ladezeichen und verschwindet danach wieder', async ({ page }) => {
+  await page.route(/\/tierwelt_hintergrund\.webp$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 6_000));
+    await route.continue().catch(() => {});
+  });
+  await enterHub(page);
+  await tapIntoTierwelt(page);
+  const hasIndicator = (): Promise<boolean> => page.evaluate(() => window.__koali!.boundsOf('lade-zeichen') !== null);
+  await expect.poll(hasIndicator, { timeout: 5_000 }).toBe(true);
+  // Danach steht die Wiese (Stern-Knopf), und das Ladezeichen ist weg.
+  await expect.poll(() => page.evaluate(() => window.__koali!.boundsOf('start-runde') !== null), { timeout: 25_000 }).toBe(true);
+  expect(await hasIndicator()).toBe(false);
+});
 
 // Eine Sprachdatei, auf die nie eine Antwort kommt, darf den Start nicht aufhalten: Nach dem
 // Zeitlimit von 8 s (ohne Wiederholungen) läuft die Lade-Szene weiter. Mit Phasers Standard von

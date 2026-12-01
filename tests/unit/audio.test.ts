@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
-import { AudioService, isAnimalSound, type SoundBackend, type SoundHandle } from '../../src/core/audio';
+import { AudioService, isAnimalSound, stopsOnSceneChange, type SoundBackend, type SoundHandle } from '../../src/core/audio';
 
 // Fake-Handle: merkt sich stop() und lässt den Test "complete" auslösen.
 type FakeHandle = SoundHandle & { stop: Mock<() => void>; setVolume: Mock<(v: number) => void>; finish: () => void; halt: () => void };
@@ -193,6 +193,16 @@ describe('AudioService', () => {
     // Der Klick-Ton bleibt in der Liste und wird von einem späteren stopSfx ohne Filter erfasst.
     service.stopSfx();
     expect(handles.get('sfx/pop')!.stop).toHaveBeenCalledOnce();
+  });
+
+  test('Szenenwechsel: Fest-Fanfare und Tierlaut stoppen, der kurze Klick-Ton klingt aus', () => {
+    void service.sfx('sfx/fest');
+    void service.sfx('tier/kuh');
+    void service.sfx('sfx/pop');
+    service.stopSfx(stopsOnSceneChange);
+    expect(handles.get('sfx/fest')!.stop).toHaveBeenCalledOnce();
+    expect(handles.get('tier/kuh')!.stop).toHaveBeenCalledOnce();
+    expect(handles.get('sfx/pop')!.stop).not.toHaveBeenCalled();
   });
 
   test('gleiche Musik läuft weiter, statt neu zu starten (Wechsel innerhalb der Tierwelt)', () => {

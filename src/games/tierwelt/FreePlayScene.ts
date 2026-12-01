@@ -7,6 +7,7 @@ import { readDpr } from '../../core/dpr';
 import { addHomeButton, installTapSpark } from '../../core/feedback';
 import { loadGameContent } from '../../core/game-assets';
 import { readSafeInsets } from '../../core/insets';
+import { showLoadingIndicator } from '../../core/loading-indicator';
 import { BG_HEIGHT, BG_WIDTH, computeLayout, type Layout } from '../../core/layout';
 import { FADE_COLOR, FADE_MS, fadeTo, getAudio } from '../../core/scene-utils';
 import { applyTouchArea } from '../../core/touch';
@@ -92,8 +93,10 @@ export class FreePlayScene extends Phaser.Scene {
     // `false` vom Laden: Wer inzwischen zurück zum Hub gegangen ist oder die Tierwelt erneut betreten hat,
     // bekommt aus dem alten Ladevorgang keine Tiere mehr (sie stünden sonst doppelt) und keine Musik.
     // Die Musik startet erst nach dem Laden, weil ihre Datei dann erst im Cache liegt.
+    // Ladezeichen (pulsierender Stern): erscheint nur, wenn das Laden länger als ca. 300 ms dauert (erster Besuch).
+    const stopLoadingIndicator = showLoadingIndicator(this);
     void buildAfterLoad(
-      loadGameContent(this, { manifest: GAME_MANIFEST, characters: CHARACTERS }),
+      loadGameContent(this, { manifest: GAME_MANIFEST, characters: CHARACTERS }).finally(stopLoadingIndicator),
       getAudio(this),
       TIERWELT_MUSIC,
       () => this.buildScene(),
